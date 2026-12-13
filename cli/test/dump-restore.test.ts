@@ -544,7 +544,7 @@ describe("tshop store dump & restore CLI commands", () => {
       sizeBytes: 1234,
       minSdk: 28,
       upstreamUrl:
-        "https://github.com/anaisbetts/tshop/releases/download/v0.4.0/tshop-v0.4.0.apk",
+        "https://github.com/tshop-app/tshop/releases/download/v0.4.0/tshop-v0.4.0.apk",
       r2Key: `${prodClientSha}.apk`,
       isCurrent: true,
       minSupportedVersionCode: 400,

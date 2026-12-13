@@ -178,7 +178,7 @@ void main() {
     // Down -> Source code -> Enter opens GitHub repo.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
     await _pressKey(tester, LogicalKeyboardKey.enter);
-    expect(launchedUris.last, Uri.parse('https://github.com/anaisbetts/tshop'));
+    expect(launchedUris.last, Uri.parse('https://github.com/tshop-app/tshop'));
 
     // Shoulder keys switch tabs.
     await _pressKey(tester, LogicalKeyboardKey.bracketLeft);

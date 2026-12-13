@@ -220,7 +220,7 @@ Map<String, dynamic> _sampleCatalogJson() {
       'sha256': '1' * 64,
       'sizeBytes': 15200000,
       'minSdk': 29,
-      'upstreamUrl': 'https://github.com/anaisbetts/tshop/releases/v1.0.2.apk',
+      'upstreamUrl': 'https://github.com/tshop-app/tshop/releases/v1.0.2.apk',
     },
     'capabilityTags': <Map<String, dynamic>>[
       <String, dynamic>{

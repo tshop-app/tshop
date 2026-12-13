@@ -2,7 +2,7 @@
 
 ### Is tShop free? Are there ads or accounts?
 
-Yes - tShop is completely free and open-source software (licensed under AGPL-3.0). There are no accounts, no ads, and no tracking SDKs. You can inspect the [source code on GitHub](https://github.com/anaisbetts/tshop) or check out the [Stats](/stats) page and [Security FAQ](/security-faq) to see the minimal anonymized download counts tShop keeps.
+Yes - tShop is completely free and open-source software (licensed under AGPL-3.0). There are no accounts, no ads, and no tracking SDKs. You can inspect the [source code on GitHub](https://github.com/tshop-app/tshop) or check out the [Stats](/stats) page and [Security FAQ](/security-faq) to see the minimal anonymized download counts tShop keeps.
 
 ### Where are the ROMs / BIOS files / games?
 

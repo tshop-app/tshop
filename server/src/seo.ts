@@ -17,7 +17,7 @@ export const OG_IMAGE_ALT =
   "tShop storefront showing curated Android handheld emulators, launchers, and homebrew games";
 export const ICON_512_PATH = "/icon-512.png";
 export const OEMBED_ENDPOINT_PATH = "/oembed.json";
-export const GITHUB_REPO_URL = "https://github.com/anaisbetts/tshop";
+export const GITHUB_REPO_URL = "https://github.com/tshop-app/tshop";
 export const AGPL_LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.en.html";
 
 const ROBOTS_INDEX_CONTENT =

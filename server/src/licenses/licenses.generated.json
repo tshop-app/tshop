@@ -4,7 +4,7 @@
     "name": "tShop",
     "version": "0.5.2",
     "license": "AGPL-3.0-or-later",
-    "repositoryUrl": "https://github.com/anaisbetts/tshop",
+    "repositoryUrl": "https://github.com/tshop-app/tshop",
     "licenseTextId": "08e6596265f7"
   },
   "client": {

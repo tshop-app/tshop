@@ -32,7 +32,7 @@ sha256sum tshop.apk
 
 ## What is tShop?
 
-Use [Stats](/stats) or [GitHub](https://github.com/anaisbetts/tshop) or [Bad](javascript:alert(1)).`,
+Use [Stats](/stats) or [GitHub](https://github.com/tshop-app/tshop) or [Bad](javascript:alert(1)).`,
       }),
     );
 
@@ -47,7 +47,7 @@ Use [Stats](/stats) or [GitHub](https://github.com/anaisbetts/tshop) or [Bad](ja
     expect(html).toContain("text-align:right");
     expect(html).toContain('href="/stats"');
     expect(html).toContain(
-      'href="https://github.com/anaisbetts/tshop" target="_blank" rel="noreferrer"',
+      'href="https://github.com/tshop-app/tshop" target="_blank" rel="noreferrer"',
     );
     expect(html).not.toContain("javascript:");
     expect(html).toContain("Bad");

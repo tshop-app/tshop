@@ -19,7 +19,7 @@ import type {
 
 const PROJECT_NAME = "tShop";
 const PROJECT_LICENSE = "AGPL-3.0-or-later";
-const PROJECT_REPOSITORY_URL = "https://github.com/anaisbetts/tshop";
+const PROJECT_REPOSITORY_URL = "https://github.com/tshop-app/tshop";
 const FLUTTER_HOMEPAGE_URL = "https://flutter.dev";
 const FLUTTER_DESCRIPTION =
   "UI toolkit for building natively compiled applications for mobile, web, and desktop.";

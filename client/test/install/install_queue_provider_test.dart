@@ -713,7 +713,7 @@ void main() {
           sha256: 'b' * 64,
           sizeBytes: 2048,
           minSdk: 26,
-          upstreamUrl: 'https://github.com/anaisbetts/tshop/releases/download/v1.2.0/tshop.apk',
+          upstreamUrl: 'https://github.com/tshop-app/tshop/releases/download/v1.2.0/tshop.apk',
         );
         final selfEntry = buildSelfUpdateCatalogEntry(
           config: TshopConfig(
@@ -762,7 +762,7 @@ void main() {
           fakeDownloader.requests.map((r) => r.uri.toString()).toList(),
           <String>[
             'https://github.com/example/app/releases/download/v2/app.apk',
-            'https://github.com/anaisbetts/tshop/releases/download/v1.2.0/tshop.apk',
+            'https://github.com/tshop-app/tshop/releases/download/v1.2.0/tshop.apk',
           ],
         );
       },

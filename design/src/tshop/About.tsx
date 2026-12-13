@@ -5,7 +5,7 @@ import { Legend, Screen, TopBar, type Canvas, type Mode } from './Chrome.tsx'
 
 const ROWS = [
   { id: 'licenses', title: 'Open-source licenses', value: '›' },
-  { id: 'source', title: 'Source code', value: 'github.com/anaisbetts/tshop ↗' },
+  { id: 'source', title: 'Source code', value: 'github.com/tshop-app/tshop ↗' },
   { id: 'support', title: 'Support', value: 'Opens in your browser ↗' },
   { id: 'stats', title: 'Public stats', value: 'Every number tShop has ↗' },
 ] as const

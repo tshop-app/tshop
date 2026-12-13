@@ -13,7 +13,7 @@ export const SITE_LINKS = {
   securityFaq: '/security-faq',
   stats: '/stats',
   licenses: '/licenses',
-  github: 'https://github.com/anaisbetts/tshop',
+  github: 'https://github.com/tshop-app/tshop',
 } as const
 
 export const TSHOP_ICON_URL = tshopIconUrl

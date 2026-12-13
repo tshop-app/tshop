@@ -442,7 +442,7 @@ describe("Admin Worker catalog dump and restore API", () => {
         is_current, min_supported_version_code
       ) VALUES (
         99, 500, '0.4.0', '2026-12-08T00:00:00.000Z', '{"en":["Prod release"]}',
-        '${prodClientSha}', 4096, 28, 'https://github.com/anaisbetts/tshop/releases/download/v0.4.0/tshop-v0.4.0.apk',
+        '${prodClientSha}', 4096, 28, 'https://github.com/tshop-app/tshop/releases/download/v0.4.0/tshop-v0.4.0.apk',
         '${prodClientSha}.apk', 1, 400
       );
       INSERT INTO store_settings (key, value_json, updated_by, updated_at)

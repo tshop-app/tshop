@@ -28,7 +28,7 @@ tShop verifies a cryptographic chain of trust from the catalog pointer all the w
 
 Because the Ed25519 signing key isn't on the server, an attacker who breaks into the Cloudflare Worker or R2 buckets still can't forge a valid `pointer.json`. Existing tShop installs will reject tampered catalogs and tampered APKs rather than silently installing malicious code.
 
-To be completely honest about the limits of that model: a compromised server could still serve stale catalogs (a freeze attack) or tamper with the initial `tshop.apk` download on the website for brand-new users. If you're installing tShop for the first time and want to be extra cautious, you can always compare the APK hash against the official release on [GitHub](https://github.com/anaisbetts/tshop/releases).
+To be completely honest about the limits of that model: a compromised server could still serve stale catalogs (a freeze attack) or tamper with the initial `tshop.apk` download on the website for brand-new users. If you're installing tShop for the first time and want to be extra cautious, you can always compare the APK hash against the official release on [GitHub](https://github.com/tshop-app/tshop/releases).
 
 ### What if an upstream developer's GitHub account gets hijacked?
 
@@ -94,7 +94,7 @@ tShop only calls that service when you explicitly kick off an install or update 
 
 ### Is tShop open source? Can I audit it myself?
 
-Yes - the tShop client, Cloudflare Worker server, CLI, and catalog validation tooling are all Free Software under **AGPL-3.0**. You can inspect the full [source code on GitHub](https://github.com/anaisbetts/tshop), browse the third-party dependencies on the [Licenses](/licenses) page, and inspect the live numbers on [Stats](/stats).
+Yes - the tShop client, Cloudflare Worker server, CLI, and catalog validation tooling are all Free Software under **AGPL-3.0**. You can inspect the full [source code on GitHub](https://github.com/tshop-app/tshop), browse the third-party dependencies on the [Licenses](/licenses) page, and inspect the live numbers on [Stats](/stats).
 
 ### How do I report a security issue or a suspicious app?
 

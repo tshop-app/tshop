@@ -40,7 +40,7 @@ const List<String> _shortMonths = <String>[
   'Nov',
   'Dec',
 ];
-final Uri _sourceCodeUri = Uri.parse('https://github.com/anaisbetts/tshop');
+final Uri _sourceCodeUri = Uri.parse('https://github.com/tshop-app/tshop');
 
 /// Callback invoked when [SettingsPage] opens an external URL.
 typedef SettingsUrlLauncher = Future<bool> Function(Uri uri);
@@ -297,7 +297,7 @@ class SettingsPage extends HookConsumerWidget {
         description: 'Browse the source repository and report issues on GitHub.',
         focused: effectiveFocus == _SettingsRowId.sourceCode,
         onTap: () => unawaited(openExternal(_sourceCodeUri, _SettingsRowId.sourceCode)),
-        trailing: const TshopRowValue('github.com/anaisbetts/tshop ↗'),
+        trailing: const TshopRowValue('github.com/tshop-app/tshop ↗'),
       ),
       TshopSettingsRow(
         key: rowKeys[_SettingsRowId.licenses],

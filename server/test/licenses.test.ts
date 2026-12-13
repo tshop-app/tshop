@@ -310,7 +310,7 @@ dev_dependencies:
           name: "tShop",
           version: "0.3.0",
           license: "AGPL-3.0-or-later",
-          repositoryUrl: "https://github.com/anaisbetts/tshop",
+          repositoryUrl: "https://github.com/tshop-app/tshop",
           licenseTextId: "missing-key",
         },
         client: { scope: "client", packages: [] },
