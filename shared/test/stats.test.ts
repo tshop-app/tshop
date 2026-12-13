@@ -65,14 +65,14 @@ describe("stats document and static page generation", () => {
       },
     ];
 
-    // generatedAt = 2026-11-30 -> 7d window = 2026-11-23 .. 2026-11-29 (inclusive).
+    // generatedAt = 2026-11-30 -> 7d window = 2026-11-24 .. 2026-11-30 (inclusive).
     const completions: Array<PublishCompletionRow> = [
       // Outside 7d window (all-time only)
       { sha256: SHA_POPULAR, utc_day: "2026-11-10", intent: "install", n: 40 },
       // Inside 7d window (Monday 2026-11-23 week)
       { sha256: SHA_POPULAR, utc_day: "2026-11-24", intent: "install", n: 20 },
       { sha256: SHA_POPULAR, utc_day: "2026-11-25", intent: "update", n: 10 },
-      // Same-day (2026-11-30): included in all-time & weekly, excluded from finished 7d window
+      // Same-day (2026-11-30): included in 7d window, all-time, and weekly series
       { sha256: SHA_POPULAR, utc_day: "2026-11-30", intent: "install", n: 5 },
       // Small app: 3 installs + 2 updates in 7d -> shown as actual counts (3 and 2), allTime = 5
       { sha256: SHA_SMALL, utc_day: "2026-11-28", intent: "install", n: 3 },
@@ -87,8 +87,8 @@ describe("stats document and static page generation", () => {
     });
 
     expect(doc.window7d).toEqual({
-      startUtcDay: "2026-11-23",
-      endUtcDay: "2026-11-29",
+      startUtcDay: "2026-11-24",
+      endUtcDay: "2026-11-30",
     });
 
     expect(doc.categories).toEqual([
@@ -114,7 +114,7 @@ describe("stats document and static page generation", () => {
           iconScale: 1,
         },
         isWarm: true,
-        installs7d: 20,
+        installs7d: 25,
         updates7d: 10,
         allTime: 75,
         failures7d: 0,
@@ -176,7 +176,7 @@ describe("stats document and static page generation", () => {
 
     // Headline totals include all counts, including low-volume cells (3 and 2).
     expect(doc.totals).toEqual({
-      last7Days: 35, // 20 + 10 + 3 + 2
+      last7Days: 40, // 25 + 10 + 3 + 2
       allTime: 80, // 75 + 5
       failuresLast7Days: 0,
       failuresAllTime: 0,
@@ -414,8 +414,8 @@ describe("stats document and static page generation", () => {
 
     expect(doc.generatedAt).toBe("2026-12-05T12:00:00Z");
     expect(doc.window7d).toEqual({
-      startUtcDay: "2026-11-28",
-      endUtcDay: "2026-12-04",
+      startUtcDay: "2026-11-29",
+      endUtcDay: "2026-12-05",
     });
     expect(doc.weeks[11]).toBe("2026-11-30");
     expect(doc.rows[0]?.installs7d).toBe(12);

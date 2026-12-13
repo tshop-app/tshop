@@ -203,8 +203,8 @@ export function buildStatsArtifacts(input: BuildStatsInput): StatsArtifacts {
 export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
   const generatedAt = input.generatedAt ?? input.catalog.generatedAt;
   const todayIndex = parseUtcDayIndex(generatedAt);
-  const windowEndIndex = todayIndex - 1;
-  const windowStartIndex = todayIndex - DAYS_IN_7D_WINDOW;
+  const windowEndIndex = todayIndex;
+  const windowStartIndex = todayIndex - (DAYS_IN_7D_WINDOW - 1);
   const weeks = buildRecentUtcWeeks(todayIndex, STATS_CHART_WEEKS);
   const recentWeekSet = new Set<string>(weeks);
 
