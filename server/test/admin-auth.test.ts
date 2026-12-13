@@ -605,7 +605,7 @@ describe("CI_CLIENT_RELEASE_TOKEN and CATALOG_SYNC_TOKEN scoping", () => {
     }
   });
 
-  it("allows CATALOG_SYNC_TOKEN only on whoami, dump, catalogOnly restore, apk/asset uploads, and publish endpoints", async () => {
+  it("allows CATALOG_SYNC_TOKEN only on whoami, dump, catalogOnly restore, apk/asset uploads, publish, and gc endpoints", async () => {
     const syncToken = "tshop_catalog_sync_super_secret_token";
     const { env, ctx, assetsBucket } = createTestHarness({
       CATALOG_SYNC_TOKEN: syncToken,
@@ -753,13 +753,27 @@ describe("CI_CLIENT_RELEASE_TOKEN and CATALOG_SYNC_TOKEN scoping", () => {
     );
     expect(bundleRes.status).toBe(200);
 
+    // GC endpoint succeeds.
+    const gcRes = await worker.fetch(
+      new Request(`${BASE_URL}/api/admin/gc`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${syncToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ dryRun: true }),
+      }),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(gcRes.status).toBe(200);
+
     // Client releases and general admin endpoints MUST return 403 forbidden.
     for (const [method, path] of [
       ["GET", "/api/admin/client-releases"],
       ["POST", "/api/admin/client-releases"],
       ["POST", "/api/admin/client-releases/1/set-current"],
       ["GET", "/api/admin/apps"],
-      ["POST", "/api/admin/gc"],
       ["GET", "/api/admin/settings/degrade"],
       ["GET", "/api/admin/audit-log"],
       ["GET", "/api/admin/alerts"],

@@ -408,11 +408,12 @@ secret and verified on each request via constant-time SHA-256 comparison
     `POST /api/admin/restore`, `/api/admin/uploads/apk/*`,
     `PUT /api/admin/assets/*`
   - Publish: `/api/admin/publish/*`, `GET /api/admin/assets/art/:filename`
+  - GC: `POST /api/admin/gc`
 - **Server-enforced invariant:** When authenticated as `catalog_sync`,
   `POST /api/admin/restore` **must** require `catalogOnly === true` (returning
   `403 forbidden` if omitted or `false`), so it can never overwrite
   `client_releases`, `/tshop.apk`, analytics, or `store_settings`. All other
-  admin routes (`/api/admin/apps/*`, certs, releases, GC, settings, crashes)
+  admin routes (`/api/admin/apps/*`, certs, releases, settings, crashes)
   return `403 forbidden`.
 
 #### 3. Content-hash change detection (avoiding false triggers)
@@ -476,8 +477,14 @@ overlapping executions):
    pubkey="$(TSHOP_SIGNING_PRIVATE_KEY="$TSHOP_PROD_SIGNING_PRIVATE_KEY" bun run cli/src/bin.ts publish keys pubkey)"
    bun run cli/src/bin.ts publish keys verify https://tshop.dev/pointer.json --pubkey "$pubkey"
    ```
-6. **Persist state:** Atomically write `contentHash` to
-   `<state-dir>/last-synced-content-sha256` only after verification succeeds.
+6. **Run store GC on prod:**
+   ```bash
+   TSHOP_URL=https://tshop.dev \
+   TSHOP_TOKEN="$TSHOP_CATALOG_SYNC_TOKEN" \
+     bun run cli/src/bin.ts store gc
+   ```
+7. **Persist state:** Atomically write `contentHash` to
+   `<state-dir>/last-synced-content-sha256` only after verification and GC succeed.
 
 #### Concurrency with Plane 2 (`release-client.yml`)
 
