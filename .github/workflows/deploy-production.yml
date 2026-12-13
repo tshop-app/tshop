@@ -437,11 +437,38 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TARGET_SHA: ${{ needs.plan.outputs.target_sha }}
         run: |
+          set -euo pipefail
           deployed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          bun run --cwd server -- wrangler deploy \
+          short_sha="${TARGET_SHA:0:7}"
+          output_file="$RUNNER_TEMP/wrangler-prod-upload.jsonl"
+          rm -f "$output_file"
+
+          WRANGLER_OUTPUT_FILE_PATH="$output_file" \
+            bun run --cwd server -- wrangler versions upload \
+              --config wrangler.prod.jsonc \
+              --tag "$short_sha" \
+              --message "Production deploy (${short_sha})" \
+              --var "TSHOP_COMMIT:${TARGET_SHA}" \
+              --var "TSHOP_DEPLOYED_AT:${deployed_at}"
+
+          version_id="$(OUTPUT_FILE="$output_file" bun -e '
+            const text = await Bun.file(process.env.OUTPUT_FILE!).text();
+            for (const line of text.trim().split("\n")) {
+              if (!line) continue;
+              const entry = JSON.parse(line);
+              if (entry.type === "version-upload" && typeof entry.version_id === "string") {
+                process.stdout.write(entry.version_id);
+                process.exit(0);
+              }
+            }
+            console.error("Failed to read version_id from Wrangler output file");
+            process.exit(1);
+          ')"
+
+          bun run --cwd server -- wrangler versions deploy "${version_id}@100" \
             --config wrangler.prod.jsonc \
-            --var "TSHOP_COMMIT:${TARGET_SHA}" \
-            --var "TSHOP_DEPLOYED_AT:${deployed_at}"
+            --yes \
+            --message "Production deploy (${short_sha})"
 
       - name: Smoke check tshop.dev (with automatic rollback on failure)
         env:
