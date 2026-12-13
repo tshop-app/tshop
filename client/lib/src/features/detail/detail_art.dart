@@ -27,6 +27,34 @@ const List<String> _monthAbbreviations = <String>[
   'Dec',
 ];
 
+/// Resolved capability requirement for display on the app detail screen.
+@immutable
+final class DetailCapabilityRequirement {
+  /// Creates a resolved capability requirement.
+  const DetailCapabilityRequirement({
+    required this.tag,
+    required this.label,
+    required this.met,
+  });
+
+  /// Machine-readable capability tag from the catalog.
+  final String tag;
+
+  /// Human-readable localized label for this capability.
+  final String label;
+
+  /// Whether the current device satisfies this capability.
+  final bool met;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) || other is DetailCapabilityRequirement && other.tag == tag && other.label == label && other.met == met;
+  }
+
+  @override
+  int get hashCode => Object.hash(tag, label, met);
+}
+
 /// Shared-element [Hero] flying a screenshot thumbnail to and from fullscreen.
 Widget screenshotHero(
   BuildContext context, {
@@ -226,6 +254,30 @@ List<String> resolveCapabilityLabels(
   };
   return List<String>.unmodifiable(<String>[
     for (final tag in tags) byTag[tag] ?? tag,
+  ]);
+}
+
+/// Resolves every required capability in [requiredTags] against catalog
+/// [definitions], marking each as met or unmet relative to [unmetTags].
+List<DetailCapabilityRequirement> resolveCapabilityRequirements({
+  required List<String> requiredTags,
+  required List<String> unmetTags,
+  required List<CatalogCapabilityTag> definitions,
+}) {
+  if (requiredTags.isEmpty) {
+    return const <DetailCapabilityRequirement>[];
+  }
+  final unmetSet = unmetTags.toSet();
+  final byTag = <String, String>{
+    for (final def in definitions) def.tag: def.label.resolve(),
+  };
+  return List<DetailCapabilityRequirement>.unmodifiable(<DetailCapabilityRequirement>[
+    for (final tag in requiredTags)
+      DetailCapabilityRequirement(
+        tag: tag,
+        label: byTag[tag] ?? tag,
+        met: !unmetSet.contains(tag),
+      ),
   ]);
 }
 

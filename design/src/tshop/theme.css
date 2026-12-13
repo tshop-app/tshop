@@ -1000,8 +1000,20 @@
   display: block;
 }
 
+.ts-need--met {
+  color: #138a55;
+}
+
 .ts-need--unmet {
-  color: var(--ts-bad);
+  color: #c62f2f;
+}
+
+.ts-root[data-mode='night'] .ts-need--met {
+  color: #4fdc9a;
+}
+
+.ts-root[data-mode='night'] .ts-need--unmet {
+  color: #ff8080;
 }
 
 .ts-root--square .ts-detail__head {

@@ -40,12 +40,15 @@ export type Entry = {
   installedVersion?: string
   progress?: number
   failure?: string
+  capabilities?: CapabilityRequirement[]
   unmet?: string[]
   /** Publisher-only entry (03): same tile and detail, primary action is Go to Publisher. */
   landingPage?: string
   /** Only set when the catalog marks the release's APKs as a genuine user choice. */
   variants?: Variant[]
 }
+
+export type CapabilityRequirement = { label: string; met: boolean }
 
 export type Variant = { label: string; note: string; size: string }
 

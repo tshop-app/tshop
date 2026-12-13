@@ -11,6 +11,7 @@ import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/tshop_button.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
@@ -554,6 +555,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('✕ Vulkan 1.1 GPU driver'), findsOneWidget);
+        expect(find.text('✓ Nothing special'), findsNothing);
 
         // Press [X] -> launches homepageUrl.
         await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
@@ -564,6 +566,88 @@ void main() {
           harness.launchedUrls,
           <Uri>[Uri.parse('https://wayfinder.example.com')],
         );
+      },
+    );
+
+    testWidgets(
+      'lists all capability tags with checkmarks even when device meets all requirements',
+      (tester) async {
+        final entry = buildWayfinderEntry(
+          capabilities: const <String>['dual-screen', 'touchscreen'],
+        );
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            capabilities: const <String>{'dual-screen', 'touchscreen'},
+          ),
+          capabilityTags: <CatalogCapabilityTag>[
+            CatalogCapabilityTag(
+              tag: 'dual-screen',
+              label: LocalizedText(const <String, String>{'en': 'Dual screen'}),
+            ),
+            CatalogCapabilityTag(
+              tag: 'touchscreen',
+              label: LocalizedText(const <String, String>{'en': 'Touchscreen'}),
+            ),
+          ],
+        );
+
+        expect(find.text('✓ Nothing special'), findsNothing);
+        expect(find.text('✓ Dual screen'), findsOneWidget);
+        expect(find.text('✓ Touchscreen'), findsOneWidget);
+        expect(
+          find.textContaining("This device doesn't report it."),
+          findsNothing,
+        );
+
+        final dualScreenText = tester.widget<Text>(find.text('✓ Dual screen'));
+        expect(dualScreenText.style?.color, TshopTokens.day.goodInk);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'shows both met and unmet capability tags with distinct marks and colors',
+      (tester) async {
+        final entry = buildWayfinderEntry(
+          capabilities: const <String>['dual-screen', 'camera', 'custom-cap'],
+        );
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            capabilities: const <String>{'dual-screen', 'custom-cap'},
+          ),
+          capabilityTags: <CatalogCapabilityTag>[
+            CatalogCapabilityTag(
+              tag: 'dual-screen',
+              label: LocalizedText(const <String, String>{'en': 'Dual screen'}),
+            ),
+            CatalogCapabilityTag(
+              tag: 'camera',
+              label: LocalizedText(const <String, String>{'en': 'Camera'}),
+            ),
+          ],
+          brightness: Brightness.dark,
+        );
+
+        expect(find.text('✓ Nothing special'), findsNothing);
+        expect(find.text('✓ Dual screen'), findsOneWidget);
+        expect(find.text('✕ Camera'), findsOneWidget);
+        expect(find.text('✓ custom-cap'), findsOneWidget);
+        expect(
+          find.text("Needs Camera. This device doesn't report it."),
+          findsOneWidget,
+        );
+
+        final metText = tester.widget<Text>(find.text('✓ Dual screen'));
+        final unmetText = tester.widget<Text>(find.text('✕ Camera'));
+        expect(metText.style?.color, TshopTokens.night.goodInk);
+        expect(unmetText.style?.color, TshopTokens.night.badInk);
+        expect(tester.takeException(), isNull);
       },
     );
 

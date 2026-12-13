@@ -250,6 +250,11 @@ class DetailPage extends HookConsumerWidget {
       appState.unmetCapabilities,
       capabilityDefs,
     );
+    final capabilityRequirements = resolveCapabilityRequirements(
+      requiredTags: entry.capabilities,
+      unmetTags: appState.unmetCapabilities,
+      definitions: capabilityDefs,
+    );
     final canUninstall =
         _isInstalledStatus(appState.status) ||
         (appState.status == AppCatalogStatus.failed && (appState.activeTask?.isOtherSourceFailure ?? false));
@@ -557,7 +562,7 @@ class DetailPage extends HookConsumerWidget {
                                   start: 0.34,
                                   child: _DetailCardsGrid(
                                     appState: appState,
-                                    unmetCapabilityLabels: unmetCapabilityLabels,
+                                    capabilityRequirements: capabilityRequirements,
                                     compact: compact,
                                   ),
                                 ),
@@ -1393,12 +1398,12 @@ class _ScrollEdgeFade extends HookWidget {
 class _DetailCardsGrid extends StatelessWidget {
   const _DetailCardsGrid({
     required this.appState,
-    required this.unmetCapabilityLabels,
+    required this.capabilityRequirements,
     required this.compact,
   });
 
   final ResolvedAppState appState;
-  final List<String> unmetCapabilityLabels;
+  final List<DetailCapabilityRequirement> capabilityRequirements;
   final bool compact;
 
   @override
@@ -1477,7 +1482,7 @@ class _DetailCardsGrid extends StatelessWidget {
         releasedText: releasedText,
         sizeText: sizeText,
         installedText: installedText,
-        unmetCapabilityLabels: unmetCapabilityLabels,
+        capabilityRequirements: capabilityRequirements,
       ),
     );
 
@@ -1515,18 +1520,18 @@ class _DetailFactsSection extends StatelessWidget {
   const _DetailFactsSection({
     required this.releasedText,
     required this.sizeText,
-    required this.unmetCapabilityLabels,
+    required this.capabilityRequirements,
     this.installedText,
   });
 
   final String releasedText;
   final String sizeText;
   final String? installedText;
-  final List<String> unmetCapabilityLabels;
+  final List<DetailCapabilityRequirement> capabilityRequirements;
 
   @override
   Widget build(BuildContext context) {
-    if (unmetCapabilityLabels.isEmpty) {
+    if (capabilityRequirements.isEmpty) {
       return TshopFacts(<(String, String)>[
         ('Released', releasedText),
         ('Size', sizeText),
@@ -1558,10 +1563,12 @@ class _DetailFactsSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 2,
           children: [
-            for (final label in unmetCapabilityLabels)
+            for (final requirement in capabilityRequirements)
               Text(
-                '✕ $label',
-                style: style?.copyWith(color: TshopBrand.bad),
+                '${requirement.met ? '✓' : '✕'} ${requirement.label}',
+                style: style?.copyWith(
+                  color: requirement.met ? tokens.goodInk : tokens.badInk,
+                ),
               ),
           ],
         ),
