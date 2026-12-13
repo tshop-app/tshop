@@ -6,7 +6,7 @@ set -euo pipefail
 # Polls staging.tshop.dev's public pointer/catalog, strips volatile metadata
 # (`generatedAt` and `client`), hashes the remaining catalog content, and only
 # runs incremental `store dump` -> `store restore --catalog-only` -> `publish`
-# when app catalog content has actually changed.
+# -> `store gc` when app catalog content has actually changed.
 #
 # Required environment variables (only read when a sync is needed):
 #   TSHOP_CATALOG_SYNC_TOKEN       Shared CATALOG_SYNC_TOKEN (raw or op:// ref)
@@ -129,12 +129,12 @@ fi
 
 echo "Staging catalog content changed (${last_hash:0:12} -> ${content_hash:0:12}); starting sync..."
 
-echo "1/4 Incremental dump from ${STAGING_URL} into ${CACHE_DIR}..."
+echo "1/5 Incremental dump from ${STAGING_URL} into ${CACHE_DIR}..."
 TSHOP_URL="$STAGING_URL" \
 TSHOP_TOKEN="$sync_token" \
   bun run "$CLI_BIN" store dump "$CACHE_DIR" --prune
 
-echo "2/4 Incremental catalog-only restore into ${PROD_URL}..."
+echo "2/5 Incremental catalog-only restore into ${PROD_URL}..."
 TSHOP_URL="$PROD_URL" \
 TSHOP_TOKEN="$sync_token" \
   bun run "$CLI_BIN" store restore "$CACHE_DIR" \
@@ -142,7 +142,7 @@ TSHOP_TOKEN="$sync_token" \
     --catalog-only \
     --reason "Hourly catalog sync from staging (${content_hash:0:12})"
 
-echo "3/4 Publishing signed production catalog on ${PROD_URL}..."
+echo "3/5 Publishing signed production catalog on ${PROD_URL}..."
 publish_args=()
 if [[ -n "${TSHOP_PROD_SIGNING_KEY_ID:-}" ]]; then
   publish_args+=(--key-id "$TSHOP_PROD_SIGNING_KEY_ID")
@@ -152,9 +152,14 @@ TSHOP_TOKEN="$sync_token" \
 TSHOP_SIGNING_PRIVATE_KEY="$TSHOP_PROD_SIGNING_PRIVATE_KEY" \
   bun run "$CLI_BIN" publish "${publish_args[@]}"
 
-echo "4/4 Verifying ${PROD_URL}/pointer.json..."
+echo "4/5 Verifying ${PROD_URL}/pointer.json..."
 pubkey="$(TSHOP_SIGNING_PRIVATE_KEY="$TSHOP_PROD_SIGNING_PRIVATE_KEY" bun run "$CLI_BIN" publish keys pubkey)"
 bun run "$CLI_BIN" publish keys verify "${PROD_URL}/pointer.json" --pubkey "$pubkey"
+
+echo "5/5 Running store GC on ${PROD_URL}..."
+TSHOP_URL="$PROD_URL" \
+TSHOP_TOKEN="$sync_token" \
+  bun run "$CLI_BIN" store gc
 
 tmp_state="${STATE_FILE}.tmp.$$"
 printf '%s\n' "$content_hash" > "$tmp_state"

@@ -201,7 +201,8 @@ function isCatalogSyncScopedPath(pathname: string): boolean {
     pathname.startsWith(DUMP_APK_PREFIX) ||
     pathname === ADMIN_PATHS.RESTORE_CHECK_BLOBS ||
     pathname === ADMIN_PATHS.RESTORE ||
-    pathname === ADMIN_PATHS.UPLOAD_ASSET
+    pathname === ADMIN_PATHS.UPLOAD_ASSET ||
+    pathname === ADMIN_PATHS.GC
   );
 }
 
@@ -288,6 +289,10 @@ async function dispatchCatalogSyncRoute(
 
   if (pathname === ADMIN_PATHS.UPLOAD_ASSET) {
     return handleUploadAsset(request, env);
+  }
+
+  if (pathname === ADMIN_PATHS.GC) {
+    return handleRunGc(request, env, auth);
   }
 
   return adminError("not_found", `Route "${pathname}" not found.`, 404);
@@ -408,10 +413,6 @@ async function dispatchAdminRoute(
 
   if (pathname === ADMIN_PATHS.SETTINGS_DEGRADE) {
     return handleDegradeSettings(request, env, auth);
-  }
-
-  if (pathname === ADMIN_PATHS.GC) {
-    return handleRunGc(request, env, auth);
   }
 
   if (pathname === ADMIN_PATHS.PUBLISH_HISTORY) {
