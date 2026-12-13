@@ -34,6 +34,8 @@ export function Detail({
   onShot,
 }: DetailProps) {
   const shotCount = art?.shots.length ?? 0
+  const capabilities =
+    entry.capabilities ?? entry.unmet?.map((label) => ({ label, met: false })) ?? []
   const [focus, setFocus] = useState<DetailFocus>(initialFocus)
   const [picking, setPicking] = useState(choosingVariant && Boolean(entry.variants))
   const [variant, setVariant] = useState(0)
@@ -181,10 +183,13 @@ export function Detail({
               ) : null}
               <dt>Needs</dt>
               <dd>
-                {entry.unmet?.length
-                  ? entry.unmet.map((need) => (
-                      <span className="ts-need ts-need--unmet" key={need}>
-                        ✕ {need}
+                {capabilities.length
+                  ? capabilities.map((cap) => (
+                      <span
+                        className={`ts-need ${cap.met ? 'ts-need--met' : 'ts-need--unmet'}`}
+                        key={cap.label}
+                      >
+                        {cap.met ? '✓' : '✕'} {cap.label}
                       </span>
                     ))
                   : '✓ Nothing special'}

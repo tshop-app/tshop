@@ -9,6 +9,7 @@ import {
 import type {
   AdminApp,
   AdminAppAsset,
+  AdminCapabilityTag,
   AdminReleaseWithVariants,
 } from "@tshop/shared";
 import { useState } from "react";
@@ -61,8 +62,9 @@ export function mapAppToDesignPreview(input: {
   assets: ReadonlyArray<AdminAppAsset>;
   approvedRelease: AdminReleaseWithVariants | null;
   categoryLabel?: string;
+  capabilityTags?: ReadonlyArray<AdminCapabilityTag>;
 }): DesignPreviewBundle {
-  const { app, assets, approvedRelease } = input;
+  const { app, assets, approvedRelease, capabilityTags = [] } = input;
   const iconAsset = assets.find((a) => a.kind === "icon");
   const featureAsset = assets.find((a) => a.kind === "feature");
   const screenshots = [...assets]
@@ -91,6 +93,18 @@ export function mapAppToDesignPreview(input: {
         }))
       : undefined;
 
+  const capabilityLabels = new Map<string, string>();
+  for (const item of capabilityTags) {
+    capabilityLabels.set(item.tag, item.label.en);
+  }
+  const capabilities =
+    app.capabilities.length > 0
+      ? app.capabilities.map((tag) => ({
+          label: capabilityLabels.get(tag) ?? tag,
+          met: true,
+        }))
+      : undefined;
+
   const entry: DesignEntry = {
     id: app.packageName,
     name: app.name.en,
@@ -106,6 +120,7 @@ export function mapAppToDesignPreview(input: {
       ? localArtUrl(`${iconAsset.webpSha256}.webp`)
       : FALLBACK_ICON_DATA_URI,
     status: "available",
+    capabilities,
     landingPage:
       app.rehostMode === "landing"
         ? (app.landingUrl ?? app.homepageUrl)
@@ -233,6 +248,7 @@ export function StorefrontPreviewDrawer({
   assets,
   approvedRelease,
   categoryLabel,
+  capabilityTags,
 }: {
   opened: boolean;
   onClose: () => void;
@@ -240,6 +256,7 @@ export function StorefrontPreviewDrawer({
   assets: ReadonlyArray<AdminAppAsset>;
   approvedRelease: AdminReleaseWithVariants | null;
   categoryLabel?: string;
+  capabilityTags?: ReadonlyArray<AdminCapabilityTag>;
 }) {
   const [canvas, setCanvas] = useState<Canvas>("thor");
   const [mode, setMode] = useState<Mode>("day");
@@ -250,6 +267,7 @@ export function StorefrontPreviewDrawer({
     assets,
     approvedRelease,
     categoryLabel,
+    capabilityTags,
   });
 
   const detailArt = art.feature || art.shots.length > 0 ? art : undefined;

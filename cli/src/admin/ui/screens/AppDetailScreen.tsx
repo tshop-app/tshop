@@ -376,6 +376,7 @@ export function AppDetailScreen({
         assets={assets}
         approvedRelease={approvedRelease}
         categoryLabel={categoryLabel}
+        capabilityTags={capabilityTagsQuery.data?.capabilityTags ?? []}
       />
 
       <Modal
