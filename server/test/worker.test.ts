@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vite-plus/test";
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vite-plus/test";
 import securityHeaders from "../middleware/00.security-headers";
 import { jsonResponse } from "../src/http";
 import {
@@ -19,6 +19,10 @@ const SAMPLE_ART_SHA =
 const SAMPLE_APK_BYTES = new TextEncoder().encode(
   "PK\u0003\u0004fake-android-apk-payload-0123456789",
 );
+
+interface MockEdgeCacheHandle {
+  putCount: number;
+}
 
 describe("worker routing and /health", () => {
   it("returns 200 JSON on GET /health with CORS and local provenance defaults", async () => {
@@ -114,7 +118,31 @@ describe("worker routing and /health", () => {
         );
       }
     }
+    expect(rules).toContain(
+      "/assets/*\n  Cache-Control: public, max-age=31536000, immutable",
+    );
     expect(await context.res.text()).toBe("page");
+  });
+
+  it("excludes static assets and public files from run_worker_first in staging and prod wrangler configs", () => {
+    const publicFiles = readdirSync(new URL("../public", import.meta.url))
+      .filter((name) => name !== "_headers")
+      .sort();
+
+    for (const configFile of [
+      "../wrangler.prod.jsonc",
+      "../wrangler.staging.jsonc",
+    ]) {
+      const raw = readFileSync(new URL(configFile, import.meta.url), "utf8");
+      const runWorkerFirst = parseRunWorkerFirst(raw);
+      expect(runWorkerFirst).toContain("/*");
+      expect(runWorkerFirst).toContain("!/assets/*");
+      expect(runWorkerFirst).toContain("!/demo");
+      expect(runWorkerFirst).toContain("!/demo/*");
+      for (const file of publicFiles) {
+        expect(runWorkerFirst).toContain(`!/${file}`);
+      }
+    }
   });
 
   it("preserves explicit public caching on JSON responses", () => {
@@ -328,6 +356,148 @@ describe("static routes (/pointer.json, /catalog/*, /art/*)", () => {
       );
       expect(badRes.status).toBe(404);
     }
+  });
+
+  it("edge-caches /art/*, /catalog/*, and /pointer.json in caches.default without hitting R2 on hits", async () => {
+    const { env, ctx, assetsBucket } = createTestHarness();
+    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x01, 0x02]);
+    const storedArt = assetsBucket.seed(
+      `public/art/${SAMPLE_ART_SHA}.webp`,
+      webpBytes,
+      "art-v1",
+    );
+    const catalogJson = JSON.stringify({ schemaVersion: 1, entries: [] });
+    assetsBucket.seed(
+      `public/catalog/catalog-${SAMPLE_CATALOG_SHA}.json`,
+      catalogJson,
+      "cat-v1",
+    );
+    const pointerJson = JSON.stringify({ schemaVersion: 1 });
+    assetsBucket.seed("public/pointer.json", pointerJson, "ptr-v1");
+
+    const getSpy = vi.spyOn(assetsBucket, "get");
+    const headSpy = vi.spyOn(assetsBucket, "head");
+
+    await withMockEdgeCache(async (edgeCache) => {
+      const firstArt = await worker.fetch(
+        new Request(`${BASE_URL}/art/${SAMPLE_ART_SHA}.webp`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      await ctx.flush();
+
+      expect(firstArt.status).toBe(200);
+      expect(new Uint8Array(await firstArt.arrayBuffer())).toEqual(webpBytes);
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(headSpy).toHaveBeenCalledTimes(0);
+      expect(edgeCache.putCount).toBe(1);
+
+      const cachedArt = await worker.fetch(
+        new Request(`${BASE_URL}/art/${SAMPLE_ART_SHA}.webp?ignored=1`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(cachedArt.status).toBe(200);
+      expect(cachedArt.headers.get("Content-Type")).toBe("image/webp");
+      expect(cachedArt.headers.get("ETag")).toBe(storedArt.httpEtag);
+      expect(cachedArt.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(new Uint8Array(await cachedArt.arrayBuffer())).toEqual(webpBytes);
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(headSpy).toHaveBeenCalledTimes(0);
+
+      const cached304 = await worker.fetch(
+        new Request(`${BASE_URL}/art/${SAMPLE_ART_SHA}.webp`, {
+          headers: { "If-None-Match": storedArt.httpEtag },
+        }),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(cached304.status).toBe(304);
+      expect(cached304.headers.get("ETag")).toBe(storedArt.httpEtag);
+      expect(cached304.headers.get("Cache-Control")).toBe(
+        "public, max-age=31536000, immutable",
+      );
+      expect(await cached304.text()).toBe("");
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(headSpy).toHaveBeenCalledTimes(0);
+
+      const cachedHead = await worker.fetch(
+        new Request(`${BASE_URL}/art/${SAMPLE_ART_SHA}.webp`, {
+          method: "HEAD",
+        }),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(cachedHead.status).toBe(200);
+      expect(cachedHead.headers.get("Content-Length")).toBe(
+        String(webpBytes.byteLength),
+      );
+      expect(await cachedHead.text()).toBe("");
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(headSpy).toHaveBeenCalledTimes(0);
+
+      const missingRes = await worker.fetch(
+        new Request(`${BASE_URL}/art/${"b".repeat(64)}.webp`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      await ctx.flush();
+      expect(missingRes.status).toBe(404);
+      expect(edgeCache.putCount).toBe(1);
+
+      const firstCatalog = await worker.fetch(
+        new Request(`${BASE_URL}/catalog/catalog-${SAMPLE_CATALOG_SHA}.json`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      await ctx.flush();
+      expect(await firstCatalog.text()).toBe(catalogJson);
+
+      const secondCatalog = await worker.fetch(
+        new Request(`${BASE_URL}/catalog/catalog-${SAMPLE_CATALOG_SHA}.json`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(await secondCatalog.text()).toBe(catalogJson);
+
+      const firstPointer = await worker.fetch(
+        new Request(`${BASE_URL}/pointer.json`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      await ctx.flush();
+      expect(await firstPointer.text()).toBe(pointerJson);
+
+      const secondPointer = await worker.fetch(
+        new Request(`${BASE_URL}/pointer.json`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(await secondPointer.text()).toBe(pointerJson);
+      expect(getSpy).toHaveBeenCalledTimes(4);
+      expect(edgeCache.putCount).toBe(3);
+    });
+  });
+
+  it("falls back to R2 when caches.default rejects", async () => {
+    const { env, ctx, assetsBucket } = createTestHarness();
+    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46]);
+    assetsBucket.seed(`public/art/${SAMPLE_ART_SHA}.webp`, webpBytes);
+
+    await withMockEdgeCache(
+      async () => {
+        const res = await worker.fetch(
+          new Request(`${BASE_URL}/art/${SAMPLE_ART_SHA}.webp`),
+          env,
+          ctx.asExecutionContext(),
+        );
+        await ctx.flush();
+
+        expect(res.status).toBe(200);
+        expect(new Uint8Array(await res.arrayBuffer())).toEqual(webpBytes);
+      },
+      { failAll: true },
+    );
   });
 });
 
@@ -863,3 +1033,72 @@ describe("install failure analytics (/analytics/install-failure)", () => {
     expect(analyticsDb.queryInstallFailures()).toEqual([]);
   });
 });
+
+async function withMockEdgeCache(
+  run: (handle: MockEdgeCacheHandle) => Promise<void>,
+  options: { failAll?: boolean } = {},
+): Promise<void> {
+  const entries = new Map<
+    string,
+    { status: number; headers: Array<[string, string]>; body: Uint8Array }
+  >();
+  const handle: MockEdgeCacheHandle = { putCount: 0 };
+
+  const defaultCache = {
+    async match(request: Request): Promise<Response | undefined> {
+      if (options.failAll) {
+        throw new Error("cache match unavailable");
+      }
+      const stored = entries.get(request.url);
+      if (!stored) {
+        return undefined;
+      }
+      const copy = new Uint8Array(stored.body.byteLength);
+      copy.set(stored.body);
+      return new Response(copy, {
+        status: stored.status,
+        headers: stored.headers,
+      });
+    },
+    async put(request: Request, response: Response): Promise<void> {
+      if (options.failAll) {
+        throw new Error("cache put unavailable");
+      }
+      handle.putCount += 1;
+      const body = new Uint8Array(await response.arrayBuffer());
+      entries.set(request.url, {
+        status: response.status,
+        headers: [...response.headers.entries()],
+        body,
+      });
+    },
+  };
+
+  const previousDescriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "caches",
+  );
+  Object.defineProperty(globalThis, "caches", {
+    value: { default: defaultCache },
+    configurable: true,
+    writable: true,
+  });
+
+  try {
+    await run(handle);
+  } finally {
+    if (previousDescriptor) {
+      Object.defineProperty(globalThis, "caches", previousDescriptor);
+    } else {
+      Reflect.deleteProperty(globalThis, "caches");
+    }
+  }
+}
+
+function parseRunWorkerFirst(jsonc: string): Array<string> {
+  const match = /"run_worker_first"\s*:\s*\[([\s\S]*?)\]/.exec(jsonc);
+  if (match === null) {
+    return [];
+  }
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((entry) => entry[1]);
+}

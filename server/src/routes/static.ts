@@ -4,7 +4,7 @@ import {
   jsonResponse,
   methodNotAllowedResponse,
 } from "../http";
-import type { StaticAssetsEnv } from "../types";
+import type { StaticAssetsEnv, WaitUntilContext } from "../types";
 
 const POINTER_PATH = "/pointer.json";
 const POINTER_R2_KEY = "public/pointer.json";
@@ -22,9 +22,15 @@ interface StaticAssetTarget {
   cacheControl: string;
 }
 
+interface EdgeCache {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
 export async function handleStaticRequest(
   request: Request,
   env: StaticAssetsEnv,
+  ctx?: WaitUntilContext,
 ): Promise<Response> {
   if (request.method === "OPTIONS") {
     return corsPreflightResponse();
@@ -39,15 +45,26 @@ export async function handleStaticRequest(
     return jsonResponse({ error: "not_found" }, 404);
   }
 
-  return serveStaticAsset(request, env, target);
+  return serveStaticAsset(request, url, env, target, ctx);
 }
 
 async function serveStaticAsset(
   request: Request,
+  url: URL,
   env: StaticAssetsEnv,
   target: StaticAssetTarget,
+  ctx?: WaitUntilContext,
 ): Promise<Response> {
   const ifNoneMatch = request.headers.get("If-None-Match");
+  const cache = getDefaultCache();
+  const cacheKey = buildCacheKey(url);
+
+  if (cache !== null) {
+    const cached = await cache.match(cacheKey).catch(() => undefined);
+    if (cached !== undefined) {
+      return serveCachedAsset(request, cached, target, ifNoneMatch);
+    }
+  }
 
   if (request.method === "HEAD" || ifNoneMatch !== null) {
     const head = await env.ASSETS_BUCKET.head(target.r2Key);
@@ -56,7 +73,7 @@ async function serveStaticAsset(
     }
 
     if (ifNoneMatch !== null && etagMatches(ifNoneMatch, head.httpEtag)) {
-      return notModifiedResponse(head, target);
+      return notModifiedResponse(head.httpEtag, target);
     }
 
     if (request.method === "HEAD") {
@@ -71,7 +88,47 @@ async function serveStaticAsset(
   }
 
   const headers = buildStaticHeaders(object, target);
-  return new Response(object.body, { status: 200, headers });
+  const response = new Response(object.body, { status: 200, headers });
+
+  if (cache !== null) {
+    const putPromise = cache
+      .put(cacheKey, response.clone())
+      .catch(() => undefined);
+    if (ctx) {
+      ctx.waitUntil(putPromise);
+    } else {
+      await putPromise;
+    }
+  }
+
+  return response;
+}
+
+function serveCachedAsset(
+  request: Request,
+  cached: Response,
+  target: StaticAssetTarget,
+  ifNoneMatch: string | null,
+): Response {
+  const cachedEtag = cached.headers.get("ETag");
+  if (
+    ifNoneMatch !== null &&
+    cachedEtag !== null &&
+    etagMatches(ifNoneMatch, cachedEtag)
+  ) {
+    void cached.body?.cancel();
+    return notModifiedResponse(cachedEtag, target);
+  }
+
+  if (request.method === "HEAD") {
+    void cached.body?.cancel();
+    return new Response(null, {
+      status: 200,
+      headers: new Headers(cached.headers),
+    });
+  }
+
+  return cached;
 }
 
 function resolveStaticTarget(pathname: string): StaticAssetTarget | null {
@@ -152,15 +209,38 @@ function buildStaticHeaders(
 }
 
 function notModifiedResponse(
-  object: R2Object,
+  etag: string,
   target: StaticAssetTarget,
 ): Response {
   const headers = new Headers();
   headers.set("Cache-Control", target.cacheControl);
-  headers.set("ETag", object.httpEtag);
+  headers.set("ETag", etag);
   applyCorsHeaders(headers);
   headers.set("Access-Control-Expose-Headers", "ETag");
   return new Response(null, { status: 304, headers });
+}
+
+function buildCacheKey(url: URL): Request {
+  return new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+}
+
+function getDefaultCache(): EdgeCache | null {
+  if (typeof caches === "undefined" || !("default" in caches)) {
+    return null;
+  }
+  const candidate: unknown = caches.default;
+  return isEdgeCache(candidate) ? candidate : null;
+}
+
+function isEdgeCache(value: unknown): value is EdgeCache {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "match" in value &&
+    typeof value.match === "function" &&
+    "put" in value &&
+    typeof value.put === "function"
+  );
 }
 
 function etagMatches(ifNoneMatch: string, etag: string): boolean {
