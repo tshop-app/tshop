@@ -22,7 +22,7 @@ import {
 import type { AdminEnv, WaitUntilContext } from "./types";
 
 export const STATS_JSON_R2_KEY = "public/stats/stats.json";
-export const STATS_REVALIDATE_MS = 6 * 60 * 60 * 1000;
+export const STATS_REVALIDATE_MS = 15 * 60 * 1000;
 export const STATS_LOCK_TTL_MS = 2 * 60 * 1000;
 
 const POINTER_R2_KEY = "public/pointer.json";
