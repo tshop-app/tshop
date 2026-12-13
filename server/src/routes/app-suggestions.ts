@@ -6,8 +6,10 @@ import type {
 import {
   APP_SUGGESTION_MAX_BODY_BYTES,
   APP_SUGGESTION_MAX_DESCRIPTION_CHARS,
+  APP_SUGGESTION_MAX_EMAIL_CHARS,
   APP_SUGGESTION_MAX_NAME_CHARS,
   APP_SUGGESTION_MAX_URL_CHARS,
+  isValidAppSuggestionReplyEmail,
 } from "@tshop/shared";
 import {
   adminError,
@@ -32,9 +34,10 @@ const INSERT_APP_SUGGESTION_SQL = `INSERT INTO app_suggestions (
   app_name,
   homepage_url,
   whats_cool,
+  reply_email,
   email_status,
   created_at
-) VALUES (?, ?, ?, 'skipped', ?)
+) VALUES (?, ?, ?, ?, 'skipped', ?)
 RETURNING id, created_at`;
 
 const UPDATE_APP_SUGGESTION_EMAIL_STATUS_SQL = `UPDATE app_suggestions
@@ -56,6 +59,7 @@ interface ValidatedSuggestion {
   appName: string;
   homepageUrl: string;
   whatsCool: string;
+  replyEmail: string | null;
 }
 
 interface EmailNotificationOutcome {
@@ -138,7 +142,13 @@ export async function handlePublicAppSuggestion(
   const inserted = await queryOne<InsertedSuggestionRow>(
     env.CATALOG_DB,
     INSERT_APP_SUGGESTION_SQL,
-    [suggestion.appName, suggestion.homepageUrl, suggestion.whatsCool, now],
+    [
+      suggestion.appName,
+      suggestion.homepageUrl,
+      suggestion.whatsCool,
+      suggestion.replyEmail,
+      now,
+    ],
   );
 
   if (inserted === null) {
@@ -159,6 +169,7 @@ export async function handlePublicAppSuggestion(
       appName: suggestion.appName,
       homepageUrl: suggestion.homepageUrl,
       whatsCool: suggestion.whatsCool,
+      replyEmail: suggestion.replyEmail,
     });
     try {
       await executeSql(env.CATALOG_DB, UPDATE_APP_SUGGESTION_EMAIL_STATUS_SQL, [
@@ -185,6 +196,7 @@ async function sendSuggestionEmail(
     appName: string;
     homepageUrl: string;
     whatsCool: string;
+    replyEmail: string | null;
   },
 ): Promise<EmailNotificationOutcome> {
   if (env.EMAIL === undefined) {
@@ -203,17 +215,23 @@ async function sendSuggestionEmail(
       : DEFAULT_SUGGESTION_FROM_EMAIL;
 
   const subject = `[tShop] New app suggestion: ${suggestion.appName}`;
-  const text = [
+  const textLines = [
     "New app suggestion submitted on tShop:",
     "",
     `App name: ${suggestion.appName}`,
     `Homepage: ${suggestion.homepageUrl}`,
+  ];
+  if (suggestion.replyEmail !== null) {
+    textLines.push(`Reply email: ${suggestion.replyEmail}`);
+  }
+  textLines.push(
     "",
     "What's cool about this app?",
     suggestion.whatsCool,
     "",
     `Suggestion #${suggestion.id} · ${suggestion.createdAt}`,
-  ].join("\n");
+  );
+  const text = textLines.join("\n");
 
   const escapedName = escapeHtml(suggestion.appName);
   const escapedUrl = escapeHtml(suggestion.homepageUrl);
@@ -221,14 +239,23 @@ async function sendSuggestionEmail(
   const escapedMeta = escapeHtml(
     `Suggestion #${suggestion.id} · ${suggestion.createdAt}`,
   );
-  const html = [
+  const htmlLines = [
     "<h2>New app suggestion for tShop</h2>",
     `<p><strong>App name:</strong> ${escapedName}</p>`,
     `<p><strong>Homepage:</strong> <a href="${escapedUrl}">${escapedUrl}</a></p>`,
+  ];
+  if (suggestion.replyEmail !== null) {
+    const escapedReplyEmail = escapeHtml(suggestion.replyEmail);
+    htmlLines.push(
+      `<p><strong>Reply email:</strong> <a href="mailto:${escapedReplyEmail}">${escapedReplyEmail}</a></p>`,
+    );
+  }
+  htmlLines.push(
     "<p><strong>What's cool about this app?</strong></p>",
     `<blockquote>${escapedCool}</blockquote>`,
     `<p><small>${escapedMeta}</small></p>`,
-  ].join("\n");
+  );
+  const html = htmlLines.join("\n");
 
   try {
     await env.EMAIL.send({
@@ -305,6 +332,7 @@ function validateSuggestionFields(
         appName: "",
         homepageUrl: "",
         whatsCool: "",
+        replyEmail: null,
       },
     };
   }
@@ -411,6 +439,45 @@ function validateSuggestionFields(
     };
   }
 
+  const rawReplyEmail = body.replyEmail;
+  let replyEmail: string | null = null;
+  if (rawReplyEmail !== undefined && rawReplyEmail !== null) {
+    if (typeof rawReplyEmail !== "string") {
+      return {
+        ok: false,
+        response: adminError(
+          "bad_request",
+          "Please enter a valid reply email address.",
+          400,
+        ),
+      };
+    }
+    const trimmedEmail = rawReplyEmail.trim();
+    if (trimmedEmail.length > 0) {
+      if (trimmedEmail.length > APP_SUGGESTION_MAX_EMAIL_CHARS) {
+        return {
+          ok: false,
+          response: adminError(
+            "bad_request",
+            `Reply email must be ${APP_SUGGESTION_MAX_EMAIL_CHARS} characters or fewer.`,
+            400,
+          ),
+        };
+      }
+      if (!isValidAppSuggestionReplyEmail(trimmedEmail)) {
+        return {
+          ok: false,
+          response: adminError(
+            "bad_request",
+            "Please enter a valid reply email address.",
+            400,
+          ),
+        };
+      }
+      replyEmail = trimmedEmail;
+    }
+  }
+
   return {
     ok: true,
     value: {
@@ -418,6 +485,7 @@ function validateSuggestionFields(
       appName,
       homepageUrl,
       whatsCool,
+      replyEmail,
     },
   };
 }

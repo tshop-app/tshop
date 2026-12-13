@@ -53,6 +53,7 @@ export const APP_SUGGESTION_MAX_BODY_BYTES = 16 * 1024;
 export const APP_SUGGESTION_MAX_NAME_CHARS = 120;
 export const APP_SUGGESTION_MAX_URL_CHARS = 500;
 export const APP_SUGGESTION_MAX_DESCRIPTION_CHARS = 2000;
+export const APP_SUGGESTION_MAX_EMAIL_CHARS = 254;
 
 export const ADMIN_PATHS = {
   AUTH_CLI: "/auth/cli",
@@ -1037,6 +1038,7 @@ export interface SubmitAppSuggestionRequest {
   appName: string;
   homepageUrl: string;
   whatsCool: string;
+  replyEmail?: string;
   website?: string;
 }
 
@@ -1661,6 +1663,43 @@ export function resolveAppGitHubRepo(app: {
   }
 
   return null;
+}
+
+const REPLY_EMAIL_LOCAL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
+const REPLY_EMAIL_DOMAIN_LABEL_PATTERN =
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+
+export function isValidAppSuggestionReplyEmail(raw: string): boolean {
+  if (raw.length === 0 || raw.length > APP_SUGGESTION_MAX_EMAIL_CHARS) {
+    return false;
+  }
+  const atIndex = raw.indexOf("@");
+  if (atIndex <= 0 || atIndex !== raw.lastIndexOf("@")) {
+    return false;
+  }
+  const local = raw.slice(0, atIndex);
+  const domain = raw.slice(atIndex + 1);
+  if (
+    local.length > 64 ||
+    local.startsWith(".") ||
+    local.endsWith(".") ||
+    local.includes("..") ||
+    !REPLY_EMAIL_LOCAL_PATTERN.test(local)
+  ) {
+    return false;
+  }
+  if (domain.length === 0 || domain.length > 253) {
+    return false;
+  }
+  const labels = domain.split(".");
+  if (labels.length < 2) {
+    return false;
+  }
+  const tld = labels.at(-1);
+  if (tld === undefined || tld.length < 2) {
+    return false;
+  }
+  return labels.every((label) => REPLY_EMAIL_DOMAIN_LABEL_PATTERN.test(label));
 }
 
 export function isAdminErrorBody(value: unknown): value is AdminApiErrorBody {

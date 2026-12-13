@@ -67,6 +67,11 @@
   color: var(--ts-accent);
 }
 
+.ts-suggest__opt {
+  font-weight: 600;
+  color: var(--ts-ink-3);
+}
+
 .ts-suggest__counter {
   font-size: 12px;
   font-weight: 700;

@@ -1,8 +1,10 @@
 import {
   APP_SUGGESTION_MAX_DESCRIPTION_CHARS,
+  APP_SUGGESTION_MAX_EMAIL_CHARS,
   APP_SUGGESTION_MAX_NAME_CHARS,
   APP_SUGGESTION_MAX_URL_CHARS,
   APP_SUGGESTION_PATH,
+  isValidAppSuggestionReplyEmail,
 } from "@tshop/shared/admin-api";
 import type { SubmitAppSuggestionRequest } from "@tshop/shared/admin-api";
 import { useState } from "react";
@@ -43,6 +45,7 @@ type FormStatus = "idle" | "submitting" | "success" | "error";
 interface SubmittedSummary {
   appName: string;
   homepageUrl: string;
+  replyEmail: string | null;
 }
 
 interface EligibilityRequirement {
@@ -66,6 +69,7 @@ export function SuggestAppPageView({
   const [appName, setAppName] = useState("");
   const [homepageUrl, setHomepageUrl] = useState("");
   const [whatsCool, setWhatsCool] = useState("");
+  const [replyEmail, setReplyEmail] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<FormStatus>(
     initialSubmitted ? "success" : "idle",
@@ -86,6 +90,7 @@ export function SuggestAppPageView({
       appName,
       homepageUrl,
       whatsCool,
+      replyEmail,
     );
     if (validationError !== null) {
       setErrorMessage(validationError);
@@ -96,6 +101,7 @@ export function SuggestAppPageView({
     const trimmedName = appName.trim();
     const trimmedUrl = homepageUrl.trim();
     const trimmedCool = whatsCool.trim();
+    const trimmedReplyEmail = replyEmail.trim();
 
     setStatus("submitting");
     setErrorMessage(null);
@@ -105,6 +111,9 @@ export function SuggestAppPageView({
       homepageUrl: trimmedUrl,
       whatsCool: trimmedCool,
     };
+    if (trimmedReplyEmail.length > 0) {
+      payload.replyEmail = trimmedReplyEmail;
+    }
     if (honeypot.length > 0) {
       payload.website = honeypot;
     }
@@ -129,10 +138,12 @@ export function SuggestAppPageView({
       setSubmittedSummary({
         appName: trimmedName,
         homepageUrl: trimmedUrl,
+        replyEmail: trimmedReplyEmail.length > 0 ? trimmedReplyEmail : null,
       });
       setAppName("");
       setHomepageUrl("");
       setWhatsCool("");
+      setReplyEmail("");
       setHoneypot("");
       setStatus("success");
     } catch {
@@ -264,6 +275,37 @@ export function SuggestAppPageView({
                 />
               </div>
 
+              <div className="ts-suggest__field">
+                <label
+                  className="ts-suggest__label"
+                  htmlFor="ts-suggest-reply-email"
+                >
+                  Reply email{" "}
+                  <span className="ts-suggest__opt">(optional)</span>
+                </label>
+                <input
+                  id="ts-suggest-reply-email"
+                  name="replyEmail"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  className="ts-suggest__input"
+                  placeholder="you@example.com"
+                  maxLength={APP_SUGGESTION_MAX_EMAIL_CHARS}
+                  disabled={isSubmitting}
+                  aria-describedby="ts-suggest-reply-email-hint"
+                  value={replyEmail}
+                  onChange={(event) => setReplyEmail(event.target.value)}
+                />
+                <p
+                  id="ts-suggest-reply-email-hint"
+                  className="ts-suggest__hint"
+                >
+                  Leave an address if you&apos;d like to hear back about your
+                  suggestion.
+                </p>
+              </div>
+
               <div className="ts-suggest__hp" aria-hidden="true">
                 <label htmlFor="ts-suggest-website">Website</label>
                 <input
@@ -367,6 +409,14 @@ function SubmissionSuccessCard({
             <strong>{summary.appName}</strong>. We&apos;ll check out{" "}
             <span className="ts-mono">{summary.homepageUrl}</span> and review it
             against the tShop eligibility criteria.
+            {summary.replyEmail !== null ? (
+              <>
+                {" "}
+                We&apos;ll reply to{" "}
+                <span className="ts-mono">{summary.replyEmail}</span> if we have
+                an update.
+              </>
+            ) : null}
           </>
         ) : (
           "We've received your suggestion and will review it against the tShop eligibility criteria."
@@ -407,6 +457,7 @@ function validateClientFields(
   appName: string,
   homepageUrl: string,
   whatsCool: string,
+  replyEmail: string,
 ): string | null {
   const trimmedName = appName.trim();
   if (trimmedName.length === 0) {
@@ -433,6 +484,16 @@ function validateClientFields(
   }
   if (trimmedCool.length > APP_SUGGESTION_MAX_DESCRIPTION_CHARS) {
     return `Description must be ${APP_SUGGESTION_MAX_DESCRIPTION_CHARS} characters or fewer.`;
+  }
+
+  const trimmedEmail = replyEmail.trim();
+  if (trimmedEmail.length > 0) {
+    if (trimmedEmail.length > APP_SUGGESTION_MAX_EMAIL_CHARS) {
+      return `Reply email must be ${APP_SUGGESTION_MAX_EMAIL_CHARS} characters or fewer.`;
+    }
+    if (!isValidAppSuggestionReplyEmail(trimmedEmail)) {
+      return "Please enter a valid reply email address.";
+    }
   }
 
   return null;

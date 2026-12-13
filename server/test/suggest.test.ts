@@ -1,5 +1,6 @@
 import {
   APP_SUGGESTION_MAX_BODY_BYTES,
+  APP_SUGGESTION_MAX_EMAIL_CHARS,
   APP_SUGGESTION_MAX_NAME_CHARS,
   APP_SUGGESTION_PATH,
 } from "@tshop/shared";
@@ -18,6 +19,7 @@ interface StoredSuggestionRow {
   app_name: string;
   homepage_url: string;
   whats_cool: string;
+  reply_email: string | null;
   email_status: string;
   email_error: string | null;
   created_at: string;
@@ -33,6 +35,10 @@ describe("/suggest SSR page", () => {
     expect(html).toContain('name="appName"');
     expect(html).toContain('name="homepageUrl"');
     expect(html).toContain('name="whatsCool"');
+    expect(html).toContain('name="replyEmail"');
+    expect(html).toContain('type="email"');
+    expect(html).toContain("Reply email");
+    expect(html).toContain("(optional)");
     expect(html).toContain("What&#x27;s cool about this app?");
     expect(html).toContain("Eligibility requirements");
     expect(html).toContain("Must have an open LICENSE file");
@@ -87,7 +93,7 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
     expect(Date.parse(body.createdAt)).not.toBeNaN();
 
     const rows = harness.catalogDb.queryRows<StoredSuggestionRow>(
-      "SELECT id, app_name, homepage_url, whats_cool, email_status, email_error, created_at FROM app_suggestions",
+      "SELECT id, app_name, homepage_url, whats_cool, reply_email, email_status, email_error, created_at FROM app_suggestions",
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -96,6 +102,7 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
       homepage_url: "https://github.com/example/dusklight",
       whats_cool:
         "Great controller navigation and native handheld performance.",
+      reply_email: null,
       email_status: "skipped",
       email_error: null,
     });
@@ -137,13 +144,59 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
     expect(sentMessages[0]?.text).toContain(
       "https://example.org/cool-launcher",
     );
+    expect(sentMessages[0]?.text).not.toContain("Reply email:");
     expect(sentMessages[0]?.html).toContain("Cool &lt;Launcher&gt;");
     expect(sentMessages[0]?.html).not.toContain("<d-pad>");
+    expect(sentMessages[0]?.html).not.toContain("Reply email:");
 
     const rows = harness.catalogDb.queryRows<StoredSuggestionRow>(
       "SELECT email_status, email_error FROM app_suggestions",
     );
     expect(rows[0]).toEqual({ email_status: "sent", email_error: null });
+  });
+
+  it("persists an optional reply email and includes it in the notification email body", async () => {
+    const sentMessages: Array<EmailMessageBuilder> = [];
+    const mockEmailBinding: SendEmail = {
+      send: async (message: EmailMessage | EmailMessageBuilder) => {
+        if ("subject" in message) {
+          sentMessages.push(message);
+        }
+        return { messageId: "msg-reply-123" };
+      },
+    };
+    const harness = createTestHarness({ EMAIL: mockEmailBinding });
+
+    const res = await worker.fetch(
+      new Request(`${BASE_URL}${APP_SUGGESTION_PATH}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: "Handheld Notes",
+          homepageUrl: "https://example.org/handheld-notes",
+          whatsCool: "Quick controller-friendly note taking.",
+          replyEmail: "  player+tshop@example.org  ",
+        }),
+      }),
+      harness.env,
+      harness.ctx.asExecutionContext(),
+    );
+
+    expect(res.status).toBe(201);
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).toContain(
+      "Reply email: player+tshop@example.org",
+    );
+    expect(sentMessages[0]?.html).toContain(
+      '<p><strong>Reply email:</strong> <a href="mailto:player+tshop@example.org">player+tshop@example.org</a></p>',
+    );
+
+    const rows = harness.catalogDb.queryRows<StoredSuggestionRow>(
+      "SELECT reply_email, email_status FROM app_suggestions",
+    );
+    expect(rows).toEqual([
+      { reply_email: "player+tshop@example.org", email_status: "sent" },
+    ]);
   });
 
   it("still persists suggestion and returns 201 if EMAIL.send throws", async () => {
@@ -187,6 +240,7 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
       appName: "Retro Tool",
       homepageUrl: "https://github.com/example/retro-tool",
       whatsCool: "Syncs saves cleanly over Syncthing.",
+      replyEmail: "",
     });
 
     const res = await worker.fetch(
@@ -206,10 +260,11 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
     expect(res.headers.get("Location")).toBe("/suggest?submitted=1");
 
     const rows = harness.catalogDb.queryRows<StoredSuggestionRow>(
-      "SELECT app_name FROM app_suggestions",
+      "SELECT app_name, reply_email FROM app_suggestions",
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.app_name).toBe("Retro Tool");
+    expect(rows[0]?.reply_email).toBeNull();
   });
 
   it("silently ignores honeypot submissions without storing or emailing", async () => {
@@ -291,6 +346,30 @@ describe("public app suggestion API (POST /api/app-suggestions)", () => {
         appName: "Cool App",
         homepageUrl: "https://example.com",
         whatsCool: "   ",
+      },
+      {
+        appName: "Cool App",
+        homepageUrl: "https://example.com",
+        whatsCool: "Nice app",
+        replyEmail: "not-an-email",
+      },
+      {
+        appName: "Cool App",
+        homepageUrl: "https://example.com",
+        whatsCool: "Nice app",
+        replyEmail: "user@localhost",
+      },
+      {
+        appName: "Cool App",
+        homepageUrl: "https://example.com",
+        whatsCool: "Nice app",
+        replyEmail: `a@${"b".repeat(APP_SUGGESTION_MAX_EMAIL_CHARS)}.com`,
+      },
+      {
+        appName: "Cool App",
+        homepageUrl: "https://example.com",
+        whatsCool: "Nice app",
+        replyEmail: 42,
       },
     ];
 
