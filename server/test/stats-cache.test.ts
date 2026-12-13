@@ -19,8 +19,8 @@ const ICON_SHA = "1".repeat(64);
 const SHA_APP_V2 = "a".repeat(64);
 const BASE_NOW_MS = Date.parse("2026-12-08T12:00:00.000Z");
 
-describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
-  it("builds stats.json on cold cache miss, serves HIT within 6h, and honors If-None-Match 304", async () => {
+describe("public stats 15-minute R2 SWR cache and dashboard SSR", () => {
+  it("builds stats.json on cold cache miss, serves HIT within 15m, and honors If-None-Match 304", async () => {
     const harness = createTestHarness();
     seedStorefrontFixture(harness);
 
@@ -69,7 +69,7 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
     expect(doc.rows[0]?.variants[0]?.current).toBe(true);
     expect(doc.rows[0]?.variants[0]?.abis).toEqual(["arm64-v8a"]);
 
-    // Insert more completions into D1; a request 1 hour later must still serve the warm R2 HIT.
+    // Insert more completions into D1; a request 5 minutes later must still serve the warm R2 HIT.
     harness.analyticsDb.exec(
       `INSERT INTO completions (sha256, utc_day, intent, n) VALUES ('${SHA_APP_V2}', '2026-12-07', 'install', 99);`,
     );
@@ -78,7 +78,7 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
       new Request("https://tshop.example/stats/stats.json"),
       harness.env,
       harness.ctx,
-      { nowMs: BASE_NOW_MS + 60 * 60 * 1000 },
+      { nowMs: BASE_NOW_MS + 5 * 60 * 1000 },
     );
 
     expect(hitRes.status).toBe(200);
@@ -92,14 +92,14 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
       }),
       harness.env,
       harness.ctx,
-      { nowMs: BASE_NOW_MS + 60 * 60 * 1000 },
+      { nowMs: BASE_NOW_MS + 5 * 60 * 1000 },
     );
     expect(notModifiedRes.status).toBe(304);
     expect(notModifiedRes.headers.get("X-Stats-Cache")).toBe("HIT");
     expect(await notModifiedRes.text()).toBe("");
   });
 
-  it("serves stale snapshot immediately after 6h and refreshes R2 in background via waitUntil", async () => {
+  it("serves stale snapshot immediately after 15m and refreshes R2 in background via waitUntil", async () => {
     const harness = createTestHarness();
     seedStorefrontFixture(harness);
 
