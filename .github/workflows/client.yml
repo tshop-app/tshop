@@ -113,7 +113,7 @@ jobs:
             chmod 600 "$RUNNER_TEMP/release.jks"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           elif [[ "${{ inputs.upload_artifacts }}" != "true" ]]; then
-            echo "::notice::Signing secrets unavailable (likely fork PR); building with debug signing."
+            echo "::notice::Signing secrets unavailable (PR or non-deploy build); building with debug signing."
           else
             echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing"
             exit 1

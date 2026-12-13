@@ -104,25 +104,38 @@ jobs:
       always() &&
       !cancelled() &&
       (
-        github.event_name == 'push' ||
-        (github.event_name == 'workflow_dispatch' && (inputs.client || !inputs.server)) ||
-        (github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.changes.outputs.client == 'true')
+        (github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.changes.outputs.client == 'true') ||
+        (github.event_name == 'workflow_dispatch' && (inputs.client || !inputs.server) && (github.ref != 'refs/heads/main' || !inputs.deploy_staging))
       )
     uses: ./.github/workflows/client.yml
     with:
-      build_apk: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.build_apk == 'true' }}
-      upload_artifacts: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_staging) }}
+      build_apk: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.build_apk == 'true' }}
+      upload_artifacts: false
+
+  client-staging:
+    name: Client (staging)
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy_staging && (inputs.client || !inputs.server))
+      )
+    uses: ./.github/workflows/client.yml
+    with:
+      build_apk: true
+      upload_artifacts: true
     secrets: inherit
 
   deploy-staging:
     name: Deploy Staging
-    needs: [changes, server, client]
+    needs: [server, client-staging]
     if: >-
       always() &&
       !cancelled() &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_staging)) &&
       (needs.server.result == 'success' || needs.server.result == 'skipped') &&
-      (needs.client.result == 'success' || needs.client.result == 'skipped')
+      (needs.client-staging.result == 'success' || needs.client-staging.result == 'skipped')
     uses: ./.github/workflows/deploy-staging.yml
     with:
       run_migrations: ${{ github.event_name == 'push' || inputs.server || !inputs.client }}
