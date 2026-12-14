@@ -6,5 +6,139 @@ if ! command -v fvm >/dev/null 2>&1; then
   exit 1
 fi
 
+detect_dev_host() {
+  local ts_json host
+  if command -v tailscale >/dev/null 2>&1; then
+    ts_json="$(tailscale status --peers=false --json 2>/dev/null || true)"
+    if [[ "$ts_json" == *'"BackendState": "Running"'* ]]; then
+      host="$(printf '%s\n' "$ts_json" | sed -n 's/^[[:space:]]*"DNSName":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+      host="${host%.}"
+      if [[ -n "$host" ]]; then
+        printf '%s\n' "$host"
+        return 0
+      fi
+      host="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+      if [[ -n "$host" ]]; then
+        printf '%s\n' "$host"
+        return 0
+      fi
+    fi
+  fi
+
+  if command -v ip >/dev/null 2>&1; then
+    host="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.*src \([0-9.]*\).*/\1/p' | head -n 1 || true)"
+    if [[ -n "$host" ]]; then
+      printf '%s\n' "$host"
+      return 0
+    fi
+  elif command -v ipconfig >/dev/null 2>&1; then
+    host="$(ipconfig getifaddr en0 2>/dev/null || true)"
+    if [[ -n "$host" ]]; then
+      printf '%s\n' "$host"
+      return 0
+    fi
+  fi
+
+  host="$(hostname 2>/dev/null || true)"
+  if [[ -n "$host" ]]; then
+    printf '%s\n' "$host"
+  fi
+}
+
+should_inject_dev_device_url() {
+  local subcmd="" channel="" mode="" has_url_define=0
+  local next_is_define=0 next_is_value=0 arg def key val
+
+  for arg in "$@"; do
+    if ((next_is_define)); then
+      next_is_define=0
+      def="$arg"
+      key="${def%%=*}"
+      val="${def#*=}"
+      case "$key" in
+        TSHOP_CHANNEL) channel="$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')" ;;
+        TSHOP_CATALOG_BASE_URL|TSHOP_DEV_DEVICE_CATALOG_BASE_URL) has_url_define=1 ;;
+      esac
+      continue
+    fi
+    if ((next_is_value)); then
+      next_is_value=0
+      continue
+    fi
+
+    case "$arg" in
+      --) break ;;
+      -h|--help) return 1 ;;
+      --dart-define=*)
+        def="${arg#--dart-define=}"
+        key="${def%%=*}"
+        val="${def#*=}"
+        case "$key" in
+          TSHOP_CHANNEL) channel="$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')" ;;
+          TSHOP_CATALOG_BASE_URL|TSHOP_DEV_DEVICE_CATALOG_BASE_URL) has_url_define=1 ;;
+        esac
+        ;;
+      --dart-define)
+        next_is_define=1
+        ;;
+      -d|--device-id|--device-timeout|--device-connection|--local-engine|--local-engine-src-path|--local-engine-host|--local-web-sdk)
+        next_is_value=1
+        ;;
+      --debug) mode="debug" ;;
+      --profile) mode="profile" ;;
+      --release) mode="release" ;;
+      -*) ;;
+      *)
+        if [[ -z "$subcmd" ]]; then
+          subcmd="$arg"
+        fi
+        ;;
+    esac
+  done
+
+  if ((has_url_define)); then
+    return 1
+  fi
+
+  case "$subcmd" in
+    run|build) ;;
+    *) return 1 ;;
+  esac
+
+  case "$channel" in
+    dev) return 0 ;;
+    staging|release) return 1 ;;
+    "")
+      if [[ "$subcmd" == "run" ]]; then
+        [[ "$mode" != "release" ]]
+      else
+        [[ "$mode" == "debug" || "$mode" == "profile" ]]
+      fi
+      ;;
+    *) return 1 ;;
+  esac
+}
+
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if should_inject_dev_device_url "$@"; then
+  dev_host="$(detect_dev_host)"
+  if [[ -n "$dev_host" ]]; then
+    define_arg="--dart-define=TSHOP_DEV_DEVICE_CATALOG_BASE_URL=http://${dev_host}:8787"
+    args=()
+    inserted=0
+    for arg in "$@"; do
+      if [[ "$arg" == "--" && "$inserted" -eq 0 ]]; then
+        args+=("$define_arg")
+        inserted=1
+      fi
+      args+=("$arg")
+    done
+    if [[ "$inserted" -eq 0 ]]; then
+      args+=("$define_arg")
+    fi
+    exec fvm flutter "${args[@]}"
+  fi
+fi
+
 exec fvm flutter "$@"

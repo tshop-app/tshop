@@ -45,7 +45,7 @@ self-updated across three isolated channels.
 | Android launcher label | `tShop Dev` | `tShop Staging` | `tShop` |
 | `versionCode` | `git rev-list --count HEAD` | `git rev-list --count HEAD` | `git rev-list --count HEAD` |
 | `versionName` | `<package.json>` | `<package.json>-staging` | `<package.json>` |
-| Default catalog origin | `http://tisiphone.snowy-sole.ts.net:8787` (Android)<br>`http://127.0.0.1:8787` (web/desktop) | `https://staging.tshop.dev` | `https://tshop.dev` |
+| Default catalog origin | `http://<build-host>:8787` (Android, injected by `./flutterw` at build time; fallback `http://127.0.0.1:8787`)<br>`http://127.0.0.1:8787` (web/desktop) | `https://staging.tshop.dev` | `https://tshop.dev` |
 | Catalog origin override | `--dart-define=TSHOP_CATALOG_BASE_URL=...` | `--dart-define=TSHOP_CATALOG_BASE_URL=...` | `--dart-define=TSHOP_CATALOG_BASE_URL=...` |
 | Trusted Ed25519 key(s) | `tshop-dev-1` (`DEV_PUBLIC_KEY_BASE64`) | `tshop-2026-11-30` (`iG11H92PIst5XqlMPa6zhWwmS6esMtZ8yKKGE59FBOo=`) | Production key(s) TBD (isolated from dev & staging) |
 | Build-time key injection | Optional (`TSHOP_TRUSTED_KEY_ID` + `TSHOP_TRUSTED_PUBLIC_KEY`) | Optional (merges with burned-in staging key for rotation) | Optional (merges with burned-in release key for rotation) |
@@ -90,6 +90,7 @@ All three channels coexist safely on the same device:
 | --- | --- | --- |
 | `TSHOP_CHANNEL` | Selects `dev`, `staging`, or `release`. Read by both Dart (`TshopConfig`) and Gradle (`build.gradle.kts`). | `dev` in debug/profile mode; `release` in `--release` mode |
 | `TSHOP_CATALOG_BASE_URL` | Overrides the channel's default catalog base URL. | Channel default from the matrix above |
+| `TSHOP_DEV_DEVICE_CATALOG_BASE_URL` | Default Android dev catalog base URL injected by `./flutterw` from the build machine's Tailscale DNS name / LAN IP (never passed for staging/release builds). | `http://127.0.0.1:8787` |
 | `TSHOP_TRUSTED_KEY_ID` | Optional Ed25519 `keyId` added to the channel's trusted key map at build time (must be paired with `TSHOP_TRUSTED_PUBLIC_KEY`). | Empty |
 | `TSHOP_TRUSTED_PUBLIC_KEY` | Optional base64 raw 32-byte Ed25519 public key paired with `TSHOP_TRUSTED_KEY_ID`. | Empty |
 
