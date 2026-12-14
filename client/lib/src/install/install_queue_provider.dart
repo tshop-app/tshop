@@ -414,7 +414,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
     bool? privacyMode,
   }) async {
     final existing = state.taskFor(entry.packageName);
-    final effectiveVariant = variantOverride ?? existing?.variant;
+    final effectiveVariant = variantOverride ?? (existing?.failureReason == InstallFailureReason.incompatible ? null : existing?.variant);
     if (existing != null && existing.stage == InstallTaskStage.failed) {
       _removeTask(entry.packageName);
     }

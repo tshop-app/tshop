@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/platform/app_services.dart';
 
+const String _universalAbi = 'universal';
+
 /// Result of matching a [CatalogRelease]'s variants against a [DeviceInfo].
 @immutable
 final class VariantSelection {
@@ -138,19 +140,26 @@ int? _abiPriority(List<String> variantAbis, List<String> normalizedDeviceAbis) {
   if (normalizedDeviceAbis.isEmpty) {
     return 0;
   }
-  if (variantAbis.isEmpty) {
+
+  final normalizedVariantAbis = <String>{
+    for (final abi in variantAbis)
+      if (abi.trim().isNotEmpty) abi.trim().toLowerCase(),
+  };
+  if (normalizedVariantAbis.isEmpty) {
     // Universal APKs match every device, ranked after exact ABI matches.
     return normalizedDeviceAbis.length;
   }
-
-  final normalizedVariantAbis = <String>{
-    for (final abi in variantAbis) abi.trim().toLowerCase(),
-  };
 
   for (var i = 0; i < normalizedDeviceAbis.length; i++) {
     if (normalizedVariantAbis.contains(normalizedDeviceAbis[i])) {
       return i;
     }
+  }
+
+  if (normalizedVariantAbis.contains(_universalAbi)) {
+    // Catalog variants tagged with ["universal"] match every device, ranked
+    // after exact ABI matches.
+    return normalizedDeviceAbis.length;
   }
   return null;
 }
