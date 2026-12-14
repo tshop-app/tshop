@@ -60,32 +60,32 @@ void main() {
     });
 
     test('resolves relative asset and apkBaseUrl paths cleanly', () {
-      final base = Uri.parse('http://tisiphone.snowy-sole.ts.net:8787');
+      final base = Uri.parse('http://devbox.example.test:8787');
       final resolved = CatalogDocument.fromJson(
         _sampleCatalogJson(),
       ).resolveUrls(base);
 
       expect(
         resolved.apkBaseUrl,
-        'http://tisiphone.snowy-sole.ts.net:8787/apk',
+        'http://devbox.example.test:8787/apk',
       );
 
       final wayfinder = resolved.entryByPackageName('dev.anais.thorwayfinder')!;
       expect(
         wayfinder.tile.iconUrl,
-        'http://tisiphone.snowy-sole.ts.net:8787/art/wayfinder-icon.webp',
+        'http://devbox.example.test:8787/art/wayfinder-icon.webp',
       );
       expect(
         wayfinder.featureUrl,
-        'http://tisiphone.snowy-sole.ts.net:8787/art/wayfinder-feature.webp',
+        'http://devbox.example.test:8787/art/wayfinder-feature.webp',
       );
       expect(
         wayfinder.screenshots.single.thumbUrl,
-        'http://tisiphone.snowy-sole.ts.net:8787/art/shot1-thumb.webp',
+        'http://devbox.example.test:8787/art/shot1-thumb.webp',
       );
       expect(
         wayfinder.screenshots.single.fullUrl,
-        'http://tisiphone.snowy-sole.ts.net:8787/art/shot1-full.webp',
+        'http://devbox.example.test:8787/art/shot1-full.webp',
       );
 
       final landing = resolved.entryByPackageName('org.example.landingapp')!;

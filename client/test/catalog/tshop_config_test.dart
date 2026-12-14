@@ -18,9 +18,24 @@ void main() {
       expect(config.userAgent, 'tShop/1.0.0 (Web)');
     });
 
-    test('uses debug device default when not release and Android', () {
+    test('uses build-time dev device default when not release and Android', () {
+      const injectedDevUrl = 'http://devbox.example.test:8787';
       final config = TshopConfig.fromEnvironment(
         catalogBaseUrlOverride: '',
+        devDeviceCatalogBaseUrlOverride: injectedDevUrl,
+        isReleaseMode: false,
+        isWeb: false,
+        targetPlatform: TargetPlatform.android,
+      );
+
+      expect(config.catalogBaseUrl, Uri.parse(injectedDevUrl));
+      expect(config.userAgent, 'tShop/1.0.0 (Android)');
+    });
+
+    test('falls back to localhost when dev device define is empty on Android', () {
+      final config = TshopConfig.fromEnvironment(
+        catalogBaseUrlOverride: '',
+        devDeviceCatalogBaseUrlOverride: '',
         isReleaseMode: false,
         isWeb: false,
         targetPlatform: TargetPlatform.android,
@@ -28,9 +43,9 @@ void main() {
 
       expect(
         config.catalogBaseUrl,
-        Uri.parse(defaultDebugDeviceCatalogBaseUrl),
+        Uri.parse(defaultDebugWebCatalogBaseUrl),
       );
-      expect(config.userAgent, 'tShop/1.0.0 (Android)');
+      expect(defaultDebugDeviceCatalogBaseUrl, defaultDebugWebCatalogBaseUrl);
     });
 
     test('uses local debug default when not release and Linux desktop', () {
@@ -48,11 +63,13 @@ void main() {
       expect(config.userAgent, 'tShop/1.0.0 (Linux)');
     });
 
-    test('uses release default in release mode', () {
+    test('uses release default in release mode even if dev device define is set', () {
       final config = TshopConfig.fromEnvironment(
         catalogBaseUrlOverride: '',
+        devDeviceCatalogBaseUrlOverride: 'http://devbox.example.test:8787',
         isReleaseMode: true,
         isWeb: false,
+        targetPlatform: TargetPlatform.android,
       );
 
       expect(
@@ -146,30 +163,30 @@ void main() {
 
     test('resolveUrl resolves relative paths and leaves absolute URLs', () {
       final config = TshopConfig(
-        catalogBaseUrl: Uri.parse('http://tisiphone.snowy-sole.ts.net:8787'),
+        catalogBaseUrl: Uri.parse('http://devbox.example.test:8787'),
       );
 
       expect(
         config.pointerUri,
-        Uri.parse('http://tisiphone.snowy-sole.ts.net:8787/pointer.json'),
+        Uri.parse('http://devbox.example.test:8787/pointer.json'),
       );
       expect(
         config.statsUri,
-        Uri.parse('http://tisiphone.snowy-sole.ts.net:8787/stats'),
+        Uri.parse('http://devbox.example.test:8787/stats'),
       );
       expect(
         config.resolveUrl('/catalog/catalog-abc123.json'),
         Uri.parse(
-          'http://tisiphone.snowy-sole.ts.net:8787/catalog/catalog-abc123.json',
+          'http://devbox.example.test:8787/catalog/catalog-abc123.json',
         ),
       );
       expect(
         config.resolveUrl('/art/deadbeef.webp'),
-        Uri.parse('http://tisiphone.snowy-sole.ts.net:8787/art/deadbeef.webp'),
+        Uri.parse('http://devbox.example.test:8787/art/deadbeef.webp'),
       );
       expect(
         config.resolveUrl('/apk'),
-        Uri.parse('http://tisiphone.snowy-sole.ts.net:8787/apk'),
+        Uri.parse('http://devbox.example.test:8787/apk'),
       );
       expect(
         config.resolveUrl('https://cdn.tshop.example/apk'),

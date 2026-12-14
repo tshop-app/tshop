@@ -23,7 +23,15 @@ const String _trustedPublicKeyDefine = String.fromEnvironment(
 const String defaultDebugWebCatalogBaseUrl = 'http://127.0.0.1:8787';
 
 /// Default catalog origin used for local dev Android device builds.
-const String defaultDebugDeviceCatalogBaseUrl = 'http://helios.snowy-sole.ts.net:8787';
+///
+/// Populated at build time via `--dart-define=TSHOP_DEV_DEVICE_CATALOG_BASE_URL=...`
+/// (set automatically by `./flutterw` for dev builds from the build machine's
+/// host) and falls back to [defaultDebugWebCatalogBaseUrl] when unset so
+/// staging and release builds never embed a build host or tailnet name.
+const String defaultDebugDeviceCatalogBaseUrl = String.fromEnvironment(
+  'TSHOP_DEV_DEVICE_CATALOG_BASE_URL',
+  defaultValue: defaultDebugWebCatalogBaseUrl,
+);
 
 /// Default catalog origin used for Staging builds (`main` branch).
 const String defaultStagingCatalogBaseUrl = 'https://staging.tshop.dev';
@@ -90,6 +98,7 @@ class TshopConfig {
   factory TshopConfig.fromEnvironment({
     String? channelOverride,
     String? catalogBaseUrlOverride,
+    String? devDeviceCatalogBaseUrlOverride,
     String? trustedKeyIdOverride,
     String? trustedPublicKeyOverride,
     bool? isReleaseMode,
@@ -105,12 +114,14 @@ class TshopConfig {
     final channel = _resolveChannel(rawChannel, isReleaseMode: release);
 
     final urlOverride = (catalogBaseUrlOverride ?? _catalogBaseUrlDefine).trim();
+    final devDeviceUrl = (devDeviceCatalogBaseUrlOverride ?? defaultDebugDeviceCatalogBaseUrl).trim();
     final rawUrl = urlOverride.isNotEmpty
         ? urlOverride
         : _defaultCatalogBaseUrl(
             channel: channel,
             isWeb: web,
             targetPlatform: platform,
+            devDeviceCatalogBaseUrl: devDeviceUrl.isNotEmpty ? devDeviceUrl : defaultDebugWebCatalogBaseUrl,
           );
 
     final keyId = (trustedKeyIdOverride ?? _trustedKeyIdDefine).trim();
@@ -203,10 +214,10 @@ String _defaultCatalogBaseUrl({
   required TshopChannel channel,
   required bool isWeb,
   required TargetPlatform targetPlatform,
+  required String devDeviceCatalogBaseUrl,
 }) {
   return switch (channel) {
-    TshopChannel.dev =>
-      (isWeb || targetPlatform != TargetPlatform.android) ? defaultDebugWebCatalogBaseUrl : defaultDebugDeviceCatalogBaseUrl,
+    TshopChannel.dev => (isWeb || targetPlatform != TargetPlatform.android) ? defaultDebugWebCatalogBaseUrl : devDeviceCatalogBaseUrl,
     TshopChannel.staging => defaultStagingCatalogBaseUrl,
     TshopChannel.release => defaultReleaseCatalogBaseUrl,
   };
