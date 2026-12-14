@@ -881,7 +881,8 @@ class CatalogVariant {
   /// APK file size in bytes.
   final int sizeBytes;
 
-  /// Supported CPU ABIs (empty means architecture-independent).
+  /// Supported CPU ABIs (empty or containing `'universal'` means
+  /// architecture-independent).
   final List<String> abis;
 
   /// Minimum supported Android SDK level.

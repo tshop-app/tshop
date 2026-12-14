@@ -29,6 +29,57 @@ void main() {
       expect(pickBestVariant(release, x86Device), universal);
     });
 
+    test('universal APK (abis: ["universal"]) matches any device and ranks after exact ABIs', () {
+      final universal = _variant(
+        sha256: 'aaaa',
+        abis: const <String>['universal'],
+        minSdk: 33,
+      );
+      final mixedCaseUniversal = _variant(
+        sha256: 'bbbb',
+        abis: const <String>[' Universal '],
+      );
+      final arm64Variant = _variant(
+        sha256: 'cccc',
+        abis: const <String>['arm64-v8a'],
+      );
+
+      const thorDevice = DeviceInfo(
+        supportedAbis: <String>['arm64-v8a', 'armeabi-v7a'],
+        sdkInt: 33,
+        hasPServiceBridge: true,
+      );
+      const olderDevice = DeviceInfo(
+        supportedAbis: <String>['arm64-v8a'],
+        sdkInt: 32,
+        hasPServiceBridge: false,
+      );
+      const x86Device = DeviceInfo(
+        supportedAbis: <String>['x86_64'],
+        sdkInt: 34,
+        hasPServiceBridge: false,
+      );
+
+      final universalOnly = _release(variants: <CatalogVariant>[universal]);
+      expect(selectCompatibleVariants(universalOnly, thorDevice), [universal]);
+      expect(pickBestVariant(universalOnly, thorDevice), universal);
+      expect(selectCompatibleVariants(universalOnly, x86Device), [universal]);
+      expect(pickBestVariant(universalOnly, x86Device), universal);
+      // minSdk is still enforced for universal APKs.
+      expect(selectCompatibleVariants(universalOnly, olderDevice), isEmpty);
+      expect(pickBestVariant(universalOnly, olderDevice), isNull);
+
+      final mixed = _release(
+        variants: <CatalogVariant>[universal, arm64Variant, mixedCaseUniversal],
+      );
+      expect(selectCompatibleVariants(mixed, thorDevice), [
+        arm64Variant,
+        universal,
+        mixedCaseUniversal,
+      ]);
+      expect(pickBestVariant(mixed, thorDevice), arm64Variant);
+    });
+
     test('prioritizes device ABI order and filters incompatible ABIs', () {
       final x86Variant = _variant(
         sha256: '1111',

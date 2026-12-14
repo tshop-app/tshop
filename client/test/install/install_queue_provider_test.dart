@@ -1394,6 +1394,108 @@ void main() {
         );
       },
     );
+
+    test(
+      'installs universal APK tagged with abis: ["universal"] on first try',
+      () async {
+        final fakeServices = _FakeAppServices(
+          device: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a', 'armeabi-v7a'],
+            sdkInt: 33,
+            hasPServiceBridge: true,
+          ),
+        );
+        final fakeDownloader = _FakeApkDownloader(
+          onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+        );
+        final gameTwin = _makeEntry(
+          packageName: 'com.twinlore.app',
+          name: 'Game Twin',
+          versionCode: 26,
+          sha256: 'a' * 64,
+          abis: const <String>['universal'],
+          minSdk: 33,
+        );
+
+        final container = _createTestContainer(
+          services: fakeServices,
+          downloader: fakeDownloader,
+          entries: <CatalogEntry>[gameTwin],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await fakeServices.close();
+        });
+
+        await container.read(catalogProvider.future);
+        await container.read(installedPackagesProvider.future);
+        await container.read(deviceInfoProvider.future);
+
+        await container.read(installQueueProvider.notifier).enqueueInstall(gameTwin);
+        await _pumpMicrotasks();
+
+        expect(
+          container.read(installQueueProvider).taskFor('com.twinlore.app')?.stage,
+          InstallTaskStage.installing,
+        );
+        expect(fakeServices.installedFileCalls, hasLength(1));
+      },
+    );
+
+    test(
+      'retryTask re-evaluates compatibility instead of bypassing pickBestVariant after an incompatible failure',
+      () async {
+        final fakeServices = _FakeAppServices(
+          device: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a'],
+            sdkInt: 33,
+            hasPServiceBridge: true,
+          ),
+        );
+        final fakeDownloader = _FakeApkDownloader(
+          onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+        );
+        final incompatibleApp = _makeEntry(
+          packageName: 'org.example.too_new',
+          name: 'Too New',
+          versionCode: 1,
+          sha256: 'b' * 64,
+          minSdk: 35,
+        );
+
+        final container = _createTestContainer(
+          services: fakeServices,
+          downloader: fakeDownloader,
+          entries: <CatalogEntry>[incompatibleApp],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await fakeServices.close();
+        });
+
+        await container.read(catalogProvider.future);
+        await container.read(installedPackagesProvider.future);
+        await container.read(deviceInfoProvider.future);
+
+        final notifier = container.read(installQueueProvider.notifier);
+        await notifier.enqueueInstall(incompatibleApp);
+        await _pumpMicrotasks();
+
+        final firstFailure = container.read(installQueueProvider).taskFor('org.example.too_new');
+        expect(firstFailure?.stage, InstallTaskStage.failed);
+        expect(firstFailure?.failureReason, InstallFailureReason.incompatible);
+        expect(fakeDownloader.requests, isEmpty);
+
+        await notifier.retryTask(incompatibleApp);
+        await _pumpMicrotasks();
+
+        final retryFailure = container.read(installQueueProvider).taskFor('org.example.too_new');
+        expect(retryFailure?.stage, InstallTaskStage.failed);
+        expect(retryFailure?.failureReason, InstallFailureReason.incompatible);
+        expect(fakeDownloader.requests, isEmpty);
+        expect(fakeServices.installedFileCalls, isEmpty);
+      },
+    );
   });
 
   group('IoApkDownloader & StubApkDownloader', () {
@@ -1714,6 +1816,8 @@ CatalogEntry _makeEntry({
   required String sha256,
   String upstreamUrl = 'https://upstream.example/app.apk',
   List<String> allowedSigningCerts = const <String>['aabbccdd'],
+  List<String> abis = const <String>['arm64-v8a'],
+  int minSdk = 24,
 }) {
   return CatalogEntry(
     packageName: packageName,
@@ -1747,8 +1851,8 @@ CatalogEntry _makeEntry({
         CatalogVariant(
           sha256: sha256,
           sizeBytes: 1024,
-          abis: const <String>['arm64-v8a'],
-          minSdk: 24,
+          abis: abis,
+          minSdk: minSdk,
           targetSdk: 35,
           upstreamUrl: upstreamUrl,
         ),
