@@ -6,11 +6,14 @@ import 'package:tshop/src/crash/crash_report.dart';
 import 'package:tshop/src/crash/crash_reporter.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/routing/app_routes.dart';
+import 'package:tshop/src/routing/web_routing_stub.dart' if (dart.library.js_interop) 'package:tshop/src/routing/web_routing.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final standaloneWeb = configureWebRouting();
   final talker = createAppTalker();
   final appServices = bindAppServices(talker: talker);
   final settingsStore = createDefaultSettingsStore();
@@ -32,6 +35,7 @@ Future<void> main() async {
 
   final container = ProviderContainer(
     overrides: [
+      standaloneWebProvider.overrideWithValue(standaloneWeb),
       talkerProvider.overrideWithValue(talker),
       appServicesProvider.overrideWithValue(appServices),
       settingsStoreProvider.overrideWithValue(settingsStore),

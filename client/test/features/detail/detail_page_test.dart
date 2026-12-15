@@ -124,6 +124,36 @@ void main() {
       },
     );
 
+    testWidgets('demo Install offers the tShop URL, then copies it without queueing the app', (tester) async {
+      final entry = buildWayfinderEntry();
+      final harness = await pumpDetailApp(
+        tester,
+        entries: [entry],
+        initialLocation: '/app/${entry.packageName}',
+        services: FakeAppServices(canInstall: false),
+        surfaceSize: const Size(640, 516),
+      );
+      final copies = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final data = call.arguments as Map<Object?, Object?>;
+          copies.add(data['text']! as String);
+        }
+        return null;
+      });
+
+      await tester.tap(find.text('Install'));
+      await tester.pump();
+      expect(find.text('Click to copy the download URL'), findsOneWidget);
+      expect(copies, isEmpty);
+
+      await tester.tap(find.text('Install tShop on your device'));
+      await tester.pump();
+      expect(copies, ['http://127.0.0.1:8787/tshop.apk']);
+      expect(find.text('Download URL copied!'), findsOneWidget);
+      expect(harness.downloader.requests, isEmpty);
+    });
+
     testWidgets(
       'tapping Install enqueues download',
       (tester) async {

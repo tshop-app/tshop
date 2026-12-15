@@ -20,6 +20,7 @@ import 'package:tshop/src/images/app_image_cache.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/routing/app_router.dart';
+import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
@@ -73,6 +74,58 @@ final class _NoOpCacheManager extends Fake implements CacheManager, ImageCacheMa
 }
 
 void main() {
+  testWidgets('standalone web opens the selected slug and returns to Browse', (tester) async {
+    await _pumpTshopApp(tester, standaloneWeb: true);
+    await tester.tap(find.bySemanticsLabel('Wayfinder'));
+    await _pumpRouteTransition(tester);
+
+    final router = _routerOf(tester);
+    expect(router.state.uri.path, '/wayfinder');
+    expect(find.byType(DetailPage), findsOneWidget);
+    expect(find.text('Wayfinder'), findsOneWidget);
+
+    router.pop();
+    await _pumpRouteTransition(tester);
+    expect(router.state.uri.path, '/');
+    expect(find.byType(BrowsePage), findsOneWidget);
+  });
+
+  for (final host in ['tshop.dev', 'staging.tshop.dev']) {
+    testWidgets('Android App Links on $host open details on cold and warm starts', (tester) async {
+      final link = 'https://$host/demo/wayfinder?from=share';
+      tester.platformDispatcher.defaultRouteNameTestValue = link;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      await _pumpTshopApp(tester);
+      expect(find.byType(DetailPage), findsOneWidget);
+      expect(find.text('Wayfinder'), findsOneWidget);
+
+      await tester.binding.handlePushRoute('https://$host/demo/');
+      await _pumpRouteTransition(tester);
+      expect(find.byType(BrowsePage), findsOneWidget);
+
+      await tester.binding.handlePushRoute(link);
+      await _pumpRouteTransition(tester);
+      expect(find.byType(DetailPage), findsOneWidget);
+      expect(find.text('Wayfinder'), findsOneWidget);
+    });
+  }
+
+  testWidgets('cold web links resolve after catalog load and handle unknown slugs', (tester) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = '/wayfinder';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    await _pumpTshopApp(tester, standaloneWeb: true);
+    expect(find.byType(DetailPage), findsOneWidget);
+    expect(find.text('Wayfinder'), findsOneWidget);
+
+    final router = _routerOf(tester)..go('/missing');
+    await _pumpRouteTransition(tester);
+    expect(find.text('App not found in the catalog.'), findsOneWidget);
+
+    router.go('/settings');
+    await _pumpRouteTransition(tester);
+    expect(find.byType(SettingsPage), findsOneWidget);
+  });
+
   testWidgets('TshopApp mounts BrowsePage cleanly at /', (tester) async {
     await _pumpTshopApp(tester);
 
@@ -565,6 +618,7 @@ Future<void> _pumpRouteTransition(WidgetTester tester) async {
 Future<_FixedCatalogNotifier> _pumpTshopApp(
   WidgetTester tester, {
   Duration? refreshInterval,
+  bool standaloneWeb = false,
   Map<String, InstalledPackage> installedPackages = const <String, InstalledPackage>{},
 }) async {
   tester.view.physicalSize = _testViewport;
@@ -576,6 +630,7 @@ Future<_FixedCatalogNotifier> _pumpTshopApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        standaloneWebProvider.overrideWithValue(standaloneWeb),
         tshopConfigProvider.overrideWithValue(
           TshopConfig(catalogBaseUrl: Uri.parse(_testCatalogBaseUrl)),
         ),

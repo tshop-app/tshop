@@ -32,7 +32,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     );
   }
 
+  final standaloneWeb = ref.watch(standaloneWebProvider);
   final router = GoRouter(
+    // Android delivers the full App Link; Flutter web already strips the base href.
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (standaloneWeb || !uri.hasAuthority) return null;
+      if (!uri.path.startsWith('/demo/')) return AppRoutes.home;
+      return uri.path.substring('/demo'.length);
+    },
     initialLocation: AppRoutes.home,
     observers: [TalkerRouteObserver(talker)],
     routes: [
@@ -51,38 +59,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'settings',
         pageBuilder: (context, state) => buildShellPage(state, TshopDestination.settings),
       ),
-      GoRoute(
-        path: _detailPath,
-        name: 'detail',
-        pageBuilder: (context, state) {
-          final reduced = MediaQuery.disableAnimationsOf(context);
-          return CustomTransitionPage<void>(
-            key: state.pageKey,
-            name: state.name,
-            arguments: state.pathParameters,
-            transitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 260),
-            reverseTransitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 200),
-            child: DetailPage(
-              packageName: state.pathParameters['packageName']!,
-            ),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              if (reduced) return child;
-              final curved = CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-                reverseCurve: Curves.easeInCubic,
-              );
-              return FadeTransition(
-                opacity: curved,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.975, end: 1).animate(curved),
-                  child: child,
-                ),
-              );
-            },
-          );
-        },
-      ),
+      for (final (path, name) in [
+        (_detailPath, 'detail'),
+        ('/:slug', 'sharedDetail'),
+      ])
+        GoRoute(
+          path: path,
+          name: name,
+          pageBuilder: (context, state) {
+            final reduced = MediaQuery.disableAnimationsOf(context);
+            return CustomTransitionPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              arguments: state.pathParameters,
+              transitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 260),
+              reverseTransitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+              child: switch (state.pathParameters['slug']) {
+                final String slug => DetailPage.bySlug(slug: slug),
+                null => DetailPage(packageName: state.pathParameters['packageName']!),
+              },
+              transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                if (reduced) return child;
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                  reverseCurve: Curves.easeInCubic,
+                );
+                return FadeTransition(
+                  opacity: curved,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.975, end: 1).animate(curved),
+                    child: child,
+                  ),
+                );
+              },
+            );
+          },
+        ),
       GoRoute(
         path: _screenshotsPath,
         name: 'screenshots',

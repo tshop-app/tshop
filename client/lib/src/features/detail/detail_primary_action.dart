@@ -43,6 +43,7 @@ class DetailPrimaryAction extends HookWidget {
     required this.onGoToPublisher,
     super.key,
     this.privacyMode = false,
+    this.demoInstallHint,
     this.compact = false,
     this.collapseProgress = 0,
     this.punchTick = 0,
@@ -56,6 +57,9 @@ class DetailPrimaryAction extends HookWidget {
 
   /// Whether Privacy Mode is currently enabled.
   final bool privacyMode;
+
+  /// Download prompt or clipboard feedback after activating Install in the demo.
+  final String? demoInstallHint;
 
   /// Whether gamepad focus currently rests on this primary action.
   final bool focused;
@@ -133,7 +137,7 @@ class DetailPrimaryAction extends HookWidget {
     );
     final explainer = _resolveExplainer();
 
-    if (compact) {
+    if (compact && demoInstallHint == null) {
       final scale = lerpDouble(1.0, _compactCollapsedScale, t)!;
       final scaledButton = Transform.scale(
         scale: scale,
@@ -203,7 +207,7 @@ class DetailPrimaryAction extends HookWidget {
       constraints: const BoxConstraints(maxWidth: _wideMaxWidth),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.end,
         children: [
           scaledButton,
           if (explainerFactor > 0.001)
@@ -223,7 +227,7 @@ class DetailPrimaryAction extends HookWidget {
                             child: _ExplainerText(
                               text: explainer.text,
                               color: explainer.isWarning ? tokens.badInk : tokens.ink2,
-                              textAlign: TextAlign.right,
+                              textAlign: compact ? TextAlign.left : TextAlign.right,
                             ),
                           ),
                   ),
@@ -236,6 +240,14 @@ class DetailPrimaryAction extends HookWidget {
   }
 
   Widget _buildButton() {
+    if (demoInstallHint != null) {
+      return TshopButton(
+        label: 'Install tShop on your device',
+        focused: focused,
+        punchTick: punchTick,
+        onPressed: onInstallOrUpdate,
+      );
+    }
     final entry = appState.entry;
     final task = appState.activeTask;
     final selectedVariant = appState.selectedVariant;
@@ -383,6 +395,7 @@ class DetailPrimaryAction extends HookWidget {
   }
 
   _Explainer? _resolveExplainer() {
+    if (demoInstallHint case final String hint) return _Explainer(text: hint);
     final entry = appState.entry;
     final task = appState.activeTask;
     final blockedByPrivacyMode = appState.isBlockedByPrivacyMode(privacyMode: privacyMode);

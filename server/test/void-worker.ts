@@ -1,6 +1,7 @@
 import securityHeadersMiddleware from "../middleware/00.security-headers";
 import corsMiddleware from "../middleware/01.cors";
 import adminAccessMiddleware from "../middleware/02.admin-access";
+import { GET as assetLinksGet } from "../routes/.well-known/assetlinks.json";
 import {
   OPTIONS as analyticsInstallFailureOptions,
   POST as analyticsInstallFailurePost,
@@ -31,6 +32,7 @@ import { GET as apkFileGet } from "../routes/apk/[file]";
 import { GET as artFileGet } from "../routes/art/[file]";
 import { GET as authCliGet } from "../routes/auth/cli";
 import { GET as catalogFileGet } from "../routes/catalog/[file]";
+import { GET as demoGet } from "../routes/demo/[...path]";
 import { GET as healthGet } from "../routes/health";
 import { GET as oembedGet } from "../routes/oembed.json";
 import { GET as pointerGet } from "../routes/pointer.json";
@@ -64,6 +66,10 @@ const EXACT_ROUTES: ReadonlyMap<string, RouteModule> = new Map<
   string,
   RouteModule
 >([
+  [
+    "/.well-known/assetlinks.json",
+    { GET: assetLinksGet as unknown as VoidHandler },
+  ],
   ["/health", { GET: healthGet as unknown as VoidHandler }],
   ["/tshop.apk", { GET: tshopApkGet as unknown as VoidHandler }],
   ["/pointer.json", { GET: pointerGet as unknown as VoidHandler }],
@@ -235,6 +241,13 @@ function matchRoute(pathname: string): MatchedRoute | null {
         };
       }
     }
+  }
+
+  if (pathname.startsWith("/demo/")) {
+    return {
+      module: { GET: demoGet as unknown as VoidHandler },
+      params: { path: pathname.slice("/demo/".length) },
+    };
   }
 
   if (pathname.startsWith(API_PREFIX)) {
