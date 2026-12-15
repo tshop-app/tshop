@@ -44,12 +44,19 @@ android {
 
     val tshopChannel = resolveTshopChannel()
 
+    // Only the two distributed APKs should participate in domain verification.
+    if (tshopChannel != "dev") {
+        sourceSets.getByName("release").manifest.srcFile("src/appLinks/AndroidManifest.xml")
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
             manifestPlaceholders["appLabel"] = "tShop Dev"
         }
         release {
+            manifestPlaceholders["appLinkHost"] =
+                if (tshopChannel == "staging") "staging.tshop.dev" else "tshop.dev"
             when (tshopChannel) {
                 "staging" -> {
                     applicationIdSuffix = ".staging"

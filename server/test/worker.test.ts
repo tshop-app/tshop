@@ -25,6 +25,35 @@ interface MockEdgeCacheHandle {
 }
 
 describe("worker routing and /health", () => {
+  it.each([
+    ["production", "dev.anais.tshop"],
+    ["staging", "dev.anais.tshop.staging"],
+  ])(
+    "associates %s demo links only with its signed Android package",
+    async (TSHOP_ENV, packageName) => {
+      const { env, ctx } = createTestHarness({ TSHOP_ENV });
+      const res = await worker.fetch(
+        new Request(`${BASE_URL}/.well-known/assetlinks.json`),
+        env,
+        ctx.asExecutionContext(),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toContain("application/json");
+      expect(await res.json()).toEqual([
+        {
+          relation: ["delegate_permission/common.handle_all_urls"],
+          target: {
+            namespace: "android_app",
+            package_name: packageName,
+            sha256_cert_fingerprints: [
+              expect.stringMatching(/^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/),
+            ],
+          },
+        },
+      ]);
+    },
+  );
+
   it("returns 200 JSON on GET /health with CORS and local provenance defaults", async () => {
     const { env, ctx } = createTestHarness();
     const res = await worker.fetch(

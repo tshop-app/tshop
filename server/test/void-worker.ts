@@ -1,6 +1,7 @@
 import securityHeadersMiddleware from "../middleware/00.security-headers";
 import corsMiddleware from "../middleware/01.cors";
 import adminAccessMiddleware from "../middleware/02.admin-access";
+import { GET as assetLinksGet } from "../routes/.well-known/assetlinks.json";
 import {
   OPTIONS as analyticsInstallFailureOptions,
   POST as analyticsInstallFailurePost,
@@ -65,6 +66,10 @@ const EXACT_ROUTES: ReadonlyMap<string, RouteModule> = new Map<
   string,
   RouteModule
 >([
+  [
+    "/.well-known/assetlinks.json",
+    { GET: assetLinksGet as unknown as VoidHandler },
+  ],
   ["/health", { GET: healthGet as unknown as VoidHandler }],
   ["/tshop.apk", { GET: tshopApkGet as unknown as VoidHandler }],
   ["/pointer.json", { GET: pointerGet as unknown as VoidHandler }],

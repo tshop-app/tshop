@@ -32,7 +32,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     );
   }
 
+  final standaloneWeb = ref.watch(standaloneWebProvider);
   final router = GoRouter(
+    // Android delivers the full App Link; Flutter web already strips the base href.
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (standaloneWeb || !uri.hasAuthority) return null;
+      if (!uri.path.startsWith('/demo/')) return AppRoutes.home;
+      return uri.path.substring('/demo'.length);
+    },
     initialLocation: AppRoutes.home,
     observers: [TalkerRouteObserver(talker)],
     routes: [
@@ -53,7 +61,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       for (final (path, name) in [
         (_detailPath, 'detail'),
-        if (ref.watch(standaloneWebProvider)) ('/:slug', 'sharedDetail'),
+        ('/:slug', 'sharedDetail'),
       ])
         GoRoute(
           path: path,

@@ -90,6 +90,26 @@ void main() {
     expect(find.byType(BrowsePage), findsOneWidget);
   });
 
+  for (final host in ['tshop.dev', 'staging.tshop.dev']) {
+    testWidgets('Android App Links on $host open details on cold and warm starts', (tester) async {
+      final link = 'https://$host/demo/wayfinder?from=share';
+      tester.platformDispatcher.defaultRouteNameTestValue = link;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      await _pumpTshopApp(tester);
+      expect(find.byType(DetailPage), findsOneWidget);
+      expect(find.text('Wayfinder'), findsOneWidget);
+
+      await tester.binding.handlePushRoute('https://$host/demo/');
+      await _pumpRouteTransition(tester);
+      expect(find.byType(BrowsePage), findsOneWidget);
+
+      await tester.binding.handlePushRoute(link);
+      await _pumpRouteTransition(tester);
+      expect(find.byType(DetailPage), findsOneWidget);
+      expect(find.text('Wayfinder'), findsOneWidget);
+    });
+  }
+
   testWidgets('cold web links resolve after catalog load and handle unknown slugs', (tester) async {
     tester.platformDispatcher.defaultRouteNameTestValue = '/wayfinder';
     addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
