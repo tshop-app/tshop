@@ -5,7 +5,7 @@ import demoPreviewNightUrl from './art/demo-preview-night.webp'
 import tshopIconUrl from './art/tshop-icon.png'
 import type { Mode } from './Chrome.tsx'
 
-export const DEFAULT_DEMO_SRC = '/demo'
+export const DEFAULT_DEMO_SRC = '/app'
 export const APK_DOWNLOAD_HREF = '/tshop.apk'
 export const SITE_LINKS = {
   download: APK_DOWNLOAD_HREF,
@@ -59,7 +59,7 @@ export interface LandingConceptProps {
   demoSrc?: string
   /** Override automatic Safari detection (useful for previewing Safari behavior in Storybook). */
   forceSafari?: boolean
-  /** Start with the `/demo` iframe already mounted (ignored when Safari is active). */
+  /** Start with the `/app` iframe already mounted (ignored when Safari is active). */
   initialDemoPlaying?: boolean
 }
 

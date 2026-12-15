@@ -1,7 +1,7 @@
 # tShop Production Deployment & Promotion Architecture
 
 > End-to-end production deployment strategy for `tshop.dev` across three
-> decoupled planes: **Server & `/demo` promotion**, **Android Client releases**,
+> decoupled planes: **Server & `/app` promotion**, **Android Client releases**,
 > and **Staging → Production catalog data sync**.
 
 This specification builds on [05-server-architecture.md](05-server-architecture.md),
@@ -16,7 +16,7 @@ without coupling or ceremony.
 ## Goals & invariants
 
 1. **Three independent release planes:**
-   - **Server & `/demo` Worker code** promotes manually via GitHub Actions
+   - **Server & `/app` Worker code** promotes manually via GitHub Actions
      `workflow_dispatch`, defaulting to the latest commit already verified on
      `staging.tshop.dev`.
    - **Android Release client (`dev.anais.tshop`)** ships explicitly via GitHub
@@ -52,12 +52,12 @@ without coupling or ceremony.
 flowchart TB
   subgraph Main["GitHub main branch"]
     pushMain["Push to main"] --> ciStaging["ci.yml -> deploy-staging.yml"]
-    ciStaging --> stagingEnv["staging.tshop.dev\n(Worker + /demo + Staging APK)"]
+    ciStaging --> stagingEnv["staging.tshop.dev\n(Worker + /app + Staging APK)"]
   end
 
-  subgraph Plane1["Plane 1: Server & /demo (Manual)"]
+  subgraph Plane1["Plane 1: Server & /app (Manual)"]
     dispatch["workflow_dispatch\ndeploy-production.yml"] --> resolveSha["Resolve latest staging-verified\nmain SHA (or explicit ref)"]
-    resolveSha --> buildProd["Build Void server +\nFlutter web /demo (release)"]
+    resolveSha --> buildProd["Build Void server +\nFlutter web /app (release)"]
     buildProd --> d1Mig["Capture D1 Time Travel bookmarks\n+ Apply prod D1 migrations"]
     d1Mig --> deployProd["wrangler deploy -> tshop.dev"]
     deployProd --> smoke["Smoke checks\n(assert live commit SHA)"]
@@ -102,7 +102,7 @@ flowchart TB
 | Observability sampling | N/A | `0.1` (10%) | `0.1` (10% logs & traces; raise during incidents) |
 | GitHub Environment | None | `staging` | `production` (no required reviewer; branch/tag policy: `main`, `v*`) |
 | Server deploy trigger | Local dev | Auto on push to `main` | Manual `workflow_dispatch` (`deploy-production.yml`) |
-| `/demo` build source | Local Flutter web | Push to `main` (cached in R2) | Built by `deploy-production.yml` (`TSHOP_CHANNEL=release`) |
+| `/app` build source | Local Flutter web | Push to `main` (cached in R2) | Built by `deploy-production.yml` (`TSHOP_CHANNEL=release`) |
 | Client APK publish | None | Auto on push to `main` | GitHub Release `published` (`release-client.yml`) |
 
 > **Note on shared Android keystore:** Staging (`dev.anais.tshop.staging`) and
@@ -115,7 +115,7 @@ flowchart TB
 
 ---
 
-## Plane 1: Server & `/demo` production promotion
+## Plane 1: Server & `/app` production promotion
 
 ### Workflow: `.github/workflows/deploy-production.yml`
 
@@ -164,7 +164,7 @@ Triggered exclusively via `workflow_dispatch` (via GitHub Actions UI or
    - Pending migration files: `git diff --name-status <live_prod_sha>..<target_sha> -- server/migrations/`.
    - If `inputs.dry_run == true`, stop here and exit 0.
 
-#### Step 2: Build verification, server build, & `/demo` build
+#### Step 2: Build verification, server build, & `/app` build
 
 Checking out `target_sha` directly:
 
@@ -173,19 +173,19 @@ Checking out `target_sha` directly:
    - `bun run --cwd server prepare:void`
    - `bun run check && bun run typecheck && bun run test`
    - `bun run --cwd server build`
-2. **Release `/demo` web build** (in parallel on `boat/from=<BOAT_CI_SNAPSHOT>`):
+2. **Release `/app` web build** (in parallel on `boat/from=<BOAT_CI_SNAPSHOT>`):
    - Runs `client/scripts/build-release.sh web --no-pub`, which compiles Flutter
-     web with `--base-href /demo/ --dart-define=TSHOP_CHANNEL=release` (using
+     web with `--base-href /app/ --dart-define=TSHOP_CHANNEL=release` (using
      the production Ed25519 public key burned into
      [`catalog_verifier.dart`](../client/lib/src/catalog/catalog_verifier.dart),
      plus optional `TSHOP_PROD_TRUSTED_KEY_ID` / `TSHOP_PROD_TRUSTED_PUBLIC_KEY`
      repo/env vars for zero-downtime key rotation).
    - Uploads ephemeral `tshop-prod-web` artifact consumed by the deploy job
      (retention 1 day; no R2 caching needed because `deploy-production` always
-     builds `/demo` fresh for the promoted SHA).
+     builds `/app` fresh for the promoted SHA).
 3. **Asset assembly:**
    - Assembles Void Worker bundle + static assets + `client/build/web` under
-     `/demo/` into `.prod-bundle` and `.prod-assets` (generalizing
+     `/app/` into `.prod-bundle` and `.prod-assets` (generalizing
      [`server/scripts/assemble-staging-assets.ts`](../server/scripts/assemble-staging-assets.ts)
      into a shared script parameterized by `--target staging|prod --require-demo`).
 
@@ -254,7 +254,7 @@ time (keeping `wrangler.*.jsonc` clean of mutable build metadata).
    - `GET /admin` -> HTTP `404` (hosted admin UI disabled).
    - `GET /auth/cli` -> HTTP `302` or `401` (Cloudflare Access gate active).
    - `GET /api/auth/whoami` -> HTTP `401` (Bearer auth gate from Worker).
-   - `GET /demo` -> HTTP `200`, contains `<base href="/demo/">` and
+   - `GET /app` -> HTTP `200`, contains `<base href="/app/">` and
      `flutter_bootstrap.js`.
    - `GET /pointer.json` -> HTTP `200` (or `404` tolerated *only* before first
      catalog publish; never `5xx`).
@@ -649,7 +649,7 @@ Execute once in order when bringing `tshop.dev` online:
      `https://tshop.dev` and confirm `https://tshop.dev/pointer.json` verifies.
    - Tag and publish the first GitHub Release (`v0.X.0`) to trigger
      `release-client.yml`, confirming `tshop-v0.X.0.apk` attaches to the GitHub
-     Release, `https://tshop.dev/tshop.apk` serves it, and `tshop.dev/demo`
+     Release, `https://tshop.dev/tshop.apk` serves it, and `tshop.dev/app`
      loads the live production catalog.
 7. **Enable hourly catalog sync timer:**
    - Install the `systemd` timer (or `crontab` entry) for

@@ -38,8 +38,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final uri = state.uri;
       if (standaloneWeb || !uri.hasAuthority) return null;
-      if (!uri.path.startsWith('/demo/')) return AppRoutes.home;
-      return uri.path.substring('/demo'.length);
+      if (!uri.path.startsWith('/app/')) return AppRoutes.home;
+      return uri.path.substring('/app'.length);
     },
     initialLocation: AppRoutes.home,
     observers: [TalkerRouteObserver(talker)],

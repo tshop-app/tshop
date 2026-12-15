@@ -29,10 +29,12 @@ import {
   PUT as apiCrashReportsPut,
 } from "../routes/api/crash-reports";
 import { GET as apkFileGet } from "../routes/apk/[file]";
+import { GET as appGet } from "../routes/app/[...path]";
 import { GET as artFileGet } from "../routes/art/[file]";
 import { GET as authCliGet } from "../routes/auth/cli";
 import { GET as catalogFileGet } from "../routes/catalog/[file]";
-import { GET as demoGet } from "../routes/demo/[...path]";
+import { GET as demoRootGet } from "../routes/demo";
+import { GET as demoCatchAllGet } from "../routes/demo/[...path]";
 import { GET as healthGet } from "../routes/health";
 import { GET as oembedGet } from "../routes/oembed.json";
 import { GET as pointerGet } from "../routes/pointer.json";
@@ -70,6 +72,7 @@ const EXACT_ROUTES: ReadonlyMap<string, RouteModule> = new Map<
     "/.well-known/assetlinks.json",
     { GET: assetLinksGet as unknown as VoidHandler },
   ],
+  ["/demo", { GET: demoRootGet as unknown as VoidHandler }],
   ["/health", { GET: healthGet as unknown as VoidHandler }],
   ["/tshop.apk", { GET: tshopApkGet as unknown as VoidHandler }],
   ["/pointer.json", { GET: pointerGet as unknown as VoidHandler }],
@@ -243,9 +246,16 @@ function matchRoute(pathname: string): MatchedRoute | null {
     }
   }
 
+  if (pathname.startsWith("/app/")) {
+    return {
+      module: { GET: appGet as unknown as VoidHandler },
+      params: { path: pathname.slice("/app/".length) },
+    };
+  }
+
   if (pathname.startsWith("/demo/")) {
     return {
-      module: { GET: demoGet as unknown as VoidHandler },
+      module: { GET: demoCatchAllGet as unknown as VoidHandler },
       params: { path: pathname.slice("/demo/".length) },
     };
   }

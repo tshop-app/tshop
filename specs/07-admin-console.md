@@ -73,7 +73,7 @@ flowchart TB
     end
 
     subgraph Edge["Unified Void Worker (staging.tshop.dev / tshop.dev / 127.0.0.1:8787)"]
-        Public["Public Storefront Routes\n/ · /demo · /pointer.json · /catalog/* · /art/* · /apk/* · /tshop.apk · /stats/*"]
+        Public["Public Storefront Routes\n/ · /app · /pointer.json · /catalog/* · /art/* · /apk/* · /tshop.apk · /stats/*"]
         CliAuth["/auth/cli\n(Path-scoped Cloudflare Access)"]
         AdminApi["/api/admin/* & /api/auth/*\n(Bearer Token Auth only; DEV_AUTH_MODE=1 on loopback)"]
     end

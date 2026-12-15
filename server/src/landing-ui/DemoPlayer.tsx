@@ -12,10 +12,10 @@ export interface DemoPlayerProps {
 }
 
 /**
- * Media-player style interactive `/demo` showcase.
+ * Media-player style interactive `/app` showcase.
  * Renders a theme-matched screenshot via `<picture>` (auto Day/Night with zero
- * SSR flash) and swaps in an interactive `<iframe src="/demo">` when launched
- * on large screens. On phones and small screens, launches `/demo` directly
+ * SSR flash) and swaps in an interactive `<iframe src="/app">` when launched
+ * on large screens. On phones and small screens, launches `/app` directly
  * full-screen instead of embedding an iframe. On Safari, the interactive launch
  * button is omitted entirely.
  */
@@ -130,7 +130,7 @@ export function DemoPlayer({
               </>
             ) : isSmallScreen ? (
               <a className="ts-lp-player__bar-link" href={demoSrc}>
-                Launch /demo →
+                Launch /app →
               </a>
             ) : (
               <button
@@ -138,7 +138,7 @@ export function DemoPlayer({
                 className="ts-lp-player__bar-link"
                 onClick={() => setIsPlaying(true)}
               >
-                Launch /demo →
+                Launch /app →
               </button>
             )}
           </div>

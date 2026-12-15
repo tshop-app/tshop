@@ -58,7 +58,7 @@ describe("admin access middleware (unified host)", () => {
     expect(isAdminOrAuthPath("/api/admin/apps")).toBe(true);
     expect(isAdminOrAuthPath("/api/auth/whoami")).toBe(true);
     expect(isAdminOrAuthPath("/pointer.json")).toBe(false);
-    expect(isAdminOrAuthPath("/demo")).toBe(false);
+    expect(isAdminOrAuthPath("/app")).toBe(false);
 
     const adminContext = createMiddlewareContext(`${BASE_URL}/api/admin/apps`);
     await adminAccessMiddleware(adminContext, async () => {

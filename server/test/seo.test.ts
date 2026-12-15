@@ -251,7 +251,7 @@ describe("robots.txt and sitemap.xml generation", () => {
     expect(stagingRobots).toContain("User-agent: Discordbot");
     expect(stagingRobots).toContain("User-agent: Slackbot");
     expect(stagingRobots).toContain("User-agent: Slack-ImgProxy");
-    expect(stagingRobots).toContain("Allow: /demo/\nAllow: /art/\nDisallow: /");
+    expect(stagingRobots).toContain("Allow: /app/\nAllow: /art/\nDisallow: /");
     expect(stagingRobots).toContain("User-agent: *\nDisallow: /\n");
   });
 

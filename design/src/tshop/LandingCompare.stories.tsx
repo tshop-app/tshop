@@ -7,7 +7,7 @@ import { LandingDeck } from './LandingDeck.tsx'
 import type { LandingViewport } from './landingData.ts'
 import { LandingSunburst } from './LandingSunburst.tsx'
 
-const STORYBOOK_LIVE_DEMO_URL = 'https://tshop.dev/demo/'
+const STORYBOOK_LIVE_DEMO_URL = 'https://tshop.dev/app/'
 
 const CONCEPTS = [
   { id: 'sunburst', label: '1 · eShop Sunburst' },

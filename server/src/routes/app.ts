@@ -5,23 +5,23 @@ import { SITE_NAME, SITE_THEME_COLOR } from "../seo";
 import type { StaticAssetsEnv, WaitUntilContext } from "../types";
 import { handleStaticRequest, resolveArtContentType } from "./static";
 
-const RESERVED_DEMO_SLUGS = new Set(["library", "settings"]);
+const RESERVED_WEB_APP_SLUGS = new Set(["library", "settings"]);
 const HEAD_OPEN_PATTERN = /<head\b[^>]*>/i;
 const HEAD_CLOSE_PATTERN = /<\/head>/i;
 const REMOVABLE_HEAD_TAG_PATTERN =
   /<title\b[^>]*>[\s\S]*?<\/title>\s*|<meta\b[^>]*\bname=(["'])description\1[^>]*\/?>\s*|<link\b[^>]*\brel=(["'])(?:icon|apple-touch-icon)\2[^>]*\/?>\s*/gi;
 
-export type DemoEntryLookup =
+export type WebAppEntryLookup =
   | { kind: "slug"; slug: string }
   | { kind: "package"; packageName: string };
 
-export function isReservedDemoSlug(slug: string): boolean {
-  return RESERVED_DEMO_SLUGS.has(slug);
+export function isReservedWebAppSlug(slug: string): boolean {
+  return RESERVED_WEB_APP_SLUGS.has(slug);
 }
 
 // Read through the same edge cache as Flutter. Never preview unpublished edits.
-export async function loadDemoHead(
-  lookup: DemoEntryLookup,
+export async function loadWebAppHead(
+  lookup: WebAppEntryLookup,
   origin: string,
   env: StaticAssetsEnv,
   ctx: WaitUntilContext,
@@ -67,9 +67,9 @@ export async function loadDemoHead(
       name;
     const image = `${origin}${entry.tile.iconUrl}`;
     const imageAlt = `${name} icon`;
-    const canonicalPath = isReservedDemoSlug(entry.slug)
-      ? `/demo/app/${entry.packageName}`
-      : `/demo/${entry.slug}`;
+    const canonicalPath = isReservedWebAppSlug(entry.slug)
+      ? `/app/app/${entry.packageName}`
+      : `/app/${entry.slug}`;
     const url = `${origin}${canonicalPath}`;
 
     return renderHeadToString({
@@ -103,7 +103,7 @@ export async function loadDemoHead(
   }
 }
 
-export function injectDemoHead(html: string, head: string): string | null {
+export function injectWebAppHead(html: string, head: string): string | null {
   const openMatch = HEAD_OPEN_PATTERN.exec(html);
   if (openMatch === null) {
     return null;
@@ -120,7 +120,7 @@ export function injectDemoHead(html: string, head: string): string | null {
   return `${html.slice(0, headStart)}${existingHead}${head}\n${html.slice(headEnd)}`;
 }
 
-export async function applyDemoHead(
+export async function applyWebAppHead(
   shell: Response,
   head: string,
 ): Promise<Response> {
@@ -129,7 +129,7 @@ export async function applyDemoHead(
     return shell;
   }
   const html = await shell.text();
-  const rewritten = injectDemoHead(html, head);
+  const rewritten = injectWebAppHead(html, head);
   if (rewritten === null) {
     return new Response(html, {
       status: shell.status,
@@ -151,7 +151,7 @@ export async function applyDemoHead(
 
 function findCatalogEntry(
   entries: ReadonlyArray<Entry>,
-  lookup: DemoEntryLookup,
+  lookup: WebAppEntryLookup,
 ): Entry | undefined {
   if (lookup.kind === "slug") {
     return entries.find((item) => item.slug === lookup.slug);

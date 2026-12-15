@@ -26,7 +26,7 @@ export interface DemoPlayerProps {
 /**
  * Media-player style demo showcase.
  * Shows a crisp screenshot of tShop matching the active theme, with a centered
- * play button that swaps the image in-place for an iframe pointing at `/demo`.
+ * play button that swaps the image in-place for an iframe pointing at `/app`.
  * On Safari, the interactive launch button is omitted entirely.
  */
 export function DemoPlayer({
@@ -122,7 +122,7 @@ export function DemoPlayer({
                   className="ts-lp-player__bar-link"
                   onClick={() => setIsPlaying(true)}
                 >
-                  Launch /demo →
+                  Launch /app →
                 </button>
               )}
             </div>

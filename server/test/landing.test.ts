@@ -55,7 +55,7 @@ describe("landing page SSR and Safari detection", () => {
     expect(html).not.toContain("fonts.googleapis.com");
   });
 
-  it("renders inline demo buttons on large screens and direct /demo links on small screens", () => {
+  it("renders inline demo buttons on large screens and direct /app links on small screens", () => {
     const desktopHtml = renderToStaticMarkup(
       createElement(DemoPlayer, { forceSmallScreen: false }),
     );
@@ -65,16 +65,16 @@ describe("landing page SSR and Safari detection", () => {
     expect(desktopHtml).toContain(
       '<button type="button" class="ts-lp-player__bar-link">',
     );
-    expect(desktopHtml).not.toContain('href="/demo"');
+    expect(desktopHtml).not.toContain('href="/app"');
 
     const smallScreenHtml = renderToStaticMarkup(
       createElement(DemoPlayer, { forceSmallScreen: true }),
     );
     expect(smallScreenHtml).toContain(
-      '<a class="ts-lp-player__play-btn" href="/demo">',
+      '<a class="ts-lp-player__play-btn" href="/app">',
     );
     expect(smallScreenHtml).toContain(
-      '<a class="ts-lp-player__bar-link" href="/demo">',
+      '<a class="ts-lp-player__bar-link" href="/app">',
     );
     expect(smallScreenHtml).not.toContain("<button");
     expect(smallScreenHtml).not.toContain("<iframe");

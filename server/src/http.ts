@@ -9,7 +9,7 @@ const ADMIN_CORS_ALLOW_HEADERS =
 const CORS_MAX_AGE = "86400";
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 
-// Keep the static asset policy in public/_headers in sync (including /demo).
+// Keep the static asset policy in public/_headers in sync (including /app).
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",

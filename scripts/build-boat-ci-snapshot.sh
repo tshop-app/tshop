@@ -132,7 +132,7 @@ fvm install --skip-pub-get
 ./flutterw precache --web --android --no-linux --no-ios --no-macos --no-windows --no-fuchsia
 ./flutterw pub get
 ./flutterw analyze --no-pub --fatal-infos
-./flutterw build web --no-wasm-dry-run --base-href /demo/ --no-pub
+./flutterw build web --no-wasm-dry-run --base-href /app/ --no-pub
 ./flutterw build apk --release --no-pub
 ./android/gradlew --stop || true
 

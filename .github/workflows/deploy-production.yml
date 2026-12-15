@@ -303,7 +303,7 @@ jobs:
         run: bun run --cwd server build
 
   build-demo:
-    name: Build release /demo Flutter web app
+    name: Build release /app Flutter web app
     needs: plan
     if: '!inputs.rollback && !inputs.dry_run'
     runs-on: ${{ vars.BOAT_CI_SNAPSHOT && format('boat/from={0}', vars.BOAT_CI_SNAPSHOT) || 'boat' }}
@@ -565,16 +565,16 @@ jobs:
             done
 
             for attempt in 1 2 3 4 5; do
-              demo_html="$(curl -fsSL https://tshop.dev/demo || true)"
-              if [[ "$demo_html" == *'<base href="/demo/">'* && "$demo_html" == *'flutter_bootstrap.js'* ]]; then
-                echo "Production /demo check passed"
+              app_html="$(curl -fsSL https://tshop.dev/app || true)"
+              if [[ "$app_html" == *'<base href="/app/">'* && "$app_html" == *'flutter_bootstrap.js'* ]]; then
+                echo "Production /app check passed"
                 break
               fi
               if [[ "$attempt" -eq 5 ]]; then
-                echo "::error::Production /demo check failed"
+                echo "::error::Production /app check failed"
                 return 1
               fi
-              echo "/demo attempt $attempt failed; retrying..."
+              echo "/app attempt $attempt failed; retrying..."
               sleep 3
             done
 

@@ -166,25 +166,25 @@ describe("worker routing and /health", () => {
       const runWorkerFirst = parseRunWorkerFirst(raw);
       expect(runWorkerFirst).toContain("/*");
       expect(runWorkerFirst).toContain("!/assets/*");
-      expect(runWorkerFirst).toContain("!/demo");
-      expect(runWorkerFirst).toContain("!/demo/");
-      expect(runWorkerFirst).toContain("!/demo/assets/*");
-      expect(runWorkerFirst).toContain("!/demo/main.dart.js");
-      expect(runWorkerFirst).not.toContain("!/demo/*");
+      expect(runWorkerFirst).toContain("!/app");
+      expect(runWorkerFirst).toContain("!/app/");
+      expect(runWorkerFirst).toContain("!/app/assets/*");
+      expect(runWorkerFirst).toContain("!/app/main.dart.js");
+      expect(runWorkerFirst).not.toContain("!/app/*");
       for (const file of publicFiles) {
         expect(runWorkerFirst).toContain(`!/${file}`);
       }
     }
   });
 
-  it("serves the Flutter shell for demo routes but not missing assets", async () => {
+  it("serves the Flutter shell for /app routes but not missing assets, and redirects /demo to /app", async () => {
     const { env, ctx } = createTestHarness();
     const bindings = {
       ...env,
       ASSETS: {
         async fetch(request: Request) {
           return new Response(request.url, {
-            status: request.url === `${BASE_URL}/demo/` ? 200 : 404,
+            status: request.url === `${BASE_URL}/app/` ? 200 : 404,
           });
         },
       },
@@ -196,34 +196,52 @@ describe("worker routing and /health", () => {
       "app/org.example/screenshots/0",
     ]) {
       const res = await worker.fetch(
-        new Request(`${BASE_URL}/demo/${path}`),
+        new Request(`${BASE_URL}/app/${path}`),
         bindings,
         ctx.asExecutionContext(),
       );
       expect(res.status).toBe(200);
-      expect(await res.text()).toBe(`${BASE_URL}/demo/`);
+      expect(await res.text()).toBe(`${BASE_URL}/app/`);
     }
 
     for (const path of ["missing.js", "assets/missing", "icons/missing.png"]) {
       const res = await worker.fetch(
-        new Request(`${BASE_URL}/demo/${path}`),
+        new Request(`${BASE_URL}/app/${path}`),
         bindings,
         ctx.asExecutionContext(),
       );
       expect(res.status).toBe(404);
-      expect(await res.text()).toBe(`${BASE_URL}/demo/${path}`);
+      expect(await res.text()).toBe(`${BASE_URL}/app/${path}`);
     }
+
+    const demoRootRedirect = await worker.fetch(
+      new Request(`${BASE_URL}/demo`),
+      bindings,
+      ctx.asExecutionContext(),
+    );
+    expect(demoRootRedirect.status).toBe(301);
+    expect(demoRootRedirect.headers.get("Location")).toBe("/app/");
+
+    const demoLinkRedirect = await worker.fetch(
+      new Request(`${BASE_URL}/demo/peanuts-native?from=share`),
+      bindings,
+      ctx.asExecutionContext(),
+    );
+    expect(demoLinkRedirect.status).toBe(301);
+    expect(demoLinkRedirect.headers.get("Location")).toBe(
+      "/app/peanuts-native?from=share",
+    );
   });
 
-  it("rewrites /demo/<slug> and /demo/app/<packageName> head metadata for link unfurls", async () => {
-    const demoIndexHtml = readFileSync(
+  it("rewrites /app/<slug> and /app/app/<packageName> head metadata for link unfurls", async () => {
+    const appIndexHtml = readFileSync(
       new URL("../../client/web/index.html", import.meta.url),
       "utf8",
-    ).replace("$FLUTTER_BASE_HREF", "/demo/");
+    ).replace("$FLUTTER_BASE_HREF", "/app/");
     const stagingOrigin = "https://staging.tshop.dev";
     const iconPath = `/art/${SAMPLE_ART_SHA}.webp`;
 
-    const seedDemoHarness = (tshopEnv: "staging" | "production") => {
+    const seedAppHarness = (tshopEnv: "staging" | "production") => {
       const { env, ctx, assetsBucket } = createTestHarness({
         TSHOP_ENV: tshopEnv,
       });
@@ -315,9 +333,9 @@ describe("worker routing and /health", () => {
         ASSETS: {
           async fetch(request: Request) {
             const url = new URL(request.url);
-            if (url.pathname === "/demo/") {
+            if (url.pathname === "/app/") {
               return new Response(
-                request.method === "HEAD" ? null : demoIndexHtml,
+                request.method === "HEAD" ? null : appIndexHtml,
                 {
                   status: 200,
                   headers: {
@@ -335,9 +353,9 @@ describe("worker routing and /health", () => {
       return { bindings, ctx };
     };
 
-    const staging = seedDemoHarness("staging");
+    const staging = seedAppHarness("staging");
     const slugRes = await worker.fetch(
-      new Request(`${stagingOrigin}/demo/peanuts-native?ref=slack`),
+      new Request(`${stagingOrigin}/app/peanuts-native?ref=slack`),
       staging.bindings,
       staging.ctx.asExecutionContext(),
     );
@@ -352,7 +370,7 @@ describe("worker routing and /health", () => {
     expect(slugHtml).not.toContain("This web target does not install apps.");
     expect(slugHtml).not.toContain('href="favicon.png"');
     expect(slugHtml).not.toContain('href="icons/Icon-192.png"');
-    expect(slugHtml).toContain('<base href="/demo/">');
+    expect(slugHtml).toContain('<base href="/app/">');
     expect(slugHtml).toContain(
       '<script src="flutter_bootstrap.js" async></script>',
     );
@@ -369,7 +387,7 @@ describe("worker routing and /health", () => {
       '<meta property="og:image:type" content="image/webp">',
     );
     expect(slugHtml).toContain(
-      `<meta property="og:url" content="${stagingOrigin}/demo/peanuts-native">`,
+      `<meta property="og:url" content="${stagingOrigin}/app/peanuts-native">`,
     );
     expect(slugHtml).toContain(
       '<meta property="og:site_name" content="tShop">',
@@ -379,15 +397,15 @@ describe("worker routing and /health", () => {
       `<meta name="twitter:image" content="${stagingOrigin}${iconPath}">`,
     );
     expect(slugHtml).toContain(
-      `<link rel="canonical" href="${stagingOrigin}/demo/peanuts-native">`,
+      `<link rel="canonical" href="${stagingOrigin}/app/peanuts-native">`,
     );
     expect(slugHtml).toContain(
       `<link rel="icon" href="${stagingOrigin}${iconPath}">`,
     );
 
-    // /demo/app/<packageName> resolves reserved-slug apps and escapes special characters safely.
+    // /app/app/<packageName> resolves reserved-slug apps and escapes special characters safely.
     const pkgRes = await worker.fetch(
-      new Request(`${stagingOrigin}/demo/app/org.example.special`),
+      new Request(`${stagingOrigin}/app/app/org.example.special`),
       staging.bindings,
       staging.ctx.asExecutionContext(),
     );
@@ -400,20 +418,20 @@ describe("worker routing and /health", () => {
       '<meta property="og:description" content="First real paragraph &amp; $&amp; details.">',
     );
     expect(pkgHtml).toContain(
-      `<meta property="og:url" content="${stagingOrigin}/demo/app/org.example.special">`,
+      `<meta property="og:url" content="${stagingOrigin}/app/app/org.example.special">`,
     );
 
     // Production canonicalizes og:url and og:image to https://tshop.dev.
-    const prod = seedDemoHarness("production");
+    const prod = seedAppHarness("production");
     const prodRes = await worker.fetch(
-      new Request("https://tshop.dev/demo/app/dev.peanuts.native"),
+      new Request("https://tshop.dev/app/app/dev.peanuts.native"),
       prod.bindings,
       prod.ctx.asExecutionContext(),
     );
     expect(prodRes.status).toBe(200);
     const prodHtml = await prodRes.text();
     expect(prodHtml).toContain(
-      '<meta property="og:url" content="https://tshop.dev/demo/peanuts-native">',
+      '<meta property="og:url" content="https://tshop.dev/app/peanuts-native">',
     );
     expect(prodHtml).toContain(
       `<meta property="og:image" content="https://tshop.dev${iconPath}">`,
@@ -421,9 +439,9 @@ describe("worker routing and /health", () => {
 
     // Reserved tabs, unknown slugs, and HEAD requests return the unmodified shell.
     for (const req of [
-      new Request(`${stagingOrigin}/demo/settings`),
-      new Request(`${stagingOrigin}/demo/unknown-game`),
-      new Request(`${stagingOrigin}/demo/peanuts-native`, { method: "HEAD" }),
+      new Request(`${stagingOrigin}/app/settings`),
+      new Request(`${stagingOrigin}/app/unknown-game`),
+      new Request(`${stagingOrigin}/app/peanuts-native`, { method: "HEAD" }),
     ]) {
       const res = await worker.fetch(
         req,
