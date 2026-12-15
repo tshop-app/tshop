@@ -53,7 +53,9 @@ export type PublicPagePath =
   | "/security-faq"
   | "/suggest"
   | "/stats"
-  | "/licenses";
+  | "/licenses"
+  | "/privacy"
+  | "/impressum";
 
 export interface PublicPageSeoDefinition {
   path: PublicPagePath;
@@ -156,6 +158,31 @@ export const PUBLIC_PAGES: ReadonlyArray<PublicPageSeoDefinition> = [
       "AGPL-3.0",
       "open source software",
       "third-party licenses",
+    ],
+  },
+  {
+    path: "/privacy",
+    title:
+      "tShop Privacy Policy - Data collection and Cloudflare Observability",
+    description:
+      "How tShop handles anonymized download and install-failure telemetry, opt-in crash reports, app suggestions, and sampled Cloudflare Workers Observability logs.",
+    keywords: [
+      "tShop privacy policy",
+      "data protection",
+      "Cloudflare Observability",
+      "Privacy Mode",
+    ],
+  },
+  {
+    path: "/impressum",
+    title: "tShop Impressum - Legal notice",
+    description:
+      "Legal notice identifying the operator of tShop, the curated open-source app store for Android gaming handhelds.",
+    keywords: [
+      "tShop Impressum",
+      "legal notice",
+      "provider identification",
+      "Anais Betts",
     ],
   },
 ];

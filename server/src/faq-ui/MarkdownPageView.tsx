@@ -35,7 +35,8 @@ interface PreparedMarkdown {
 }
 
 /**
- * Shared documentation / FAQ page renderer used by `/faq` and `/security-faq`.
+ * Shared documentation / FAQ page renderer used by `/faq`, `/security-faq`,
+ * `/privacy`, and `/impressum`.
  * Uses `marked.lexer` to parse CommonMark + GFM into tokens and renders them
  * directly as React elements inside the shared Sunburst subpage chrome.
  */

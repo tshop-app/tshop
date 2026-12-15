@@ -11,6 +11,8 @@ export const SITE_LINKS = {
   suggest: "/suggest",
   stats: "/stats",
   licenses: "/licenses",
+  privacy: "/privacy",
+  impressum: "/impressum",
   github: "https://github.com/tshop-app/tshop",
 } as const;
 
@@ -24,7 +26,9 @@ export type SiteNavId =
   | "security-faq"
   | "suggest"
   | "stats"
-  | "licenses";
+  | "licenses"
+  | "privacy"
+  | "impressum";
 
 export interface SiteNavItem {
   id: Exclude<SiteNavId, "home">;

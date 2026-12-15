@@ -22,7 +22,8 @@ export interface AppIconProps {
 }
 
 /**
- * Shared subpage shell used by /stats, /licenses, /faq, and /security-faq.
+ * Shared subpage shell used by /stats, /licenses, /faq, /security-faq,
+ * /privacy, and /impressum.
  * Keeps the Sunburst top-bar navigation, compact orange header band,
  * pinstriped Day/Night canvas, and footer identical across the entire site.
  */
@@ -109,6 +110,8 @@ export function SiteFooter() {
         <a href={SITE_LINKS.suggest}>Suggest an app</a>
         <a href={SITE_LINKS.stats}>Public Stats</a>
         <a href={SITE_LINKS.licenses}>Licenses</a>
+        <a href={SITE_LINKS.privacy}>Privacy Policy</a>
+        <a href={SITE_LINKS.impressum}>Impressum</a>
         <a href={SITE_LINKS.github} target="_blank" rel="noreferrer">
           GitHub ↗
         </a>

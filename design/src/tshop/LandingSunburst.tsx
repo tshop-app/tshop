@@ -194,6 +194,8 @@ export function LandingSunburst({
             <a href={SITE_LINKS.securityFaq}>Security FAQ</a>
             <a href={SITE_LINKS.stats}>Public Stats</a>
             <a href={SITE_LINKS.licenses}>Licenses</a>
+            <a href={SITE_LINKS.privacy}>Privacy Policy</a>
+            <a href={SITE_LINKS.impressum}>Impressum</a>
             <a href={SITE_LINKS.github} target="_blank" rel="noreferrer">
               GitHub ↗
             </a>

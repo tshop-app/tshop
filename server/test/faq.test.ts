@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import FaqPage from "../pages/faq";
+import ImpressumPage from "../pages/impressum";
+import PrivacyPage from "../pages/privacy";
 import SecurityFaqPage from "../pages/security-faq";
 import {
   MarkdownPageView,
@@ -86,7 +88,7 @@ Use [Stats](/stats) or [GitHub](https://github.com/tshop-app/tshop) or [Bad](jav
   });
 });
 
-describe("/faq and /security-faq SSR pages", () => {
+describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
   it("renders /faq with imported faq.md, shared header/footer chrome, and active FAQ nav item", () => {
     const html = renderToStaticMarkup(createElement(FaqPage));
 
@@ -114,6 +116,44 @@ describe("/faq and /security-faq SSR pages", () => {
       'href="/security-faq" class="is-active" aria-current="page"',
     );
     expect(html).toContain('href="/faq"');
+    expect(html).toContain('href="/tshop.apk"');
+    expect(html).toContain("On this page");
+    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).not.toContain("fonts.googleapis.com");
+  });
+
+  it("renders /impressum with imported impressum.md, shared header/footer chrome, and operator address", () => {
+    const html = renderToStaticMarkup(createElement(ImpressumPage));
+
+    expect(html).toContain("Impressum");
+    expect(html).toContain("Anais Betts");
+    expect(html).toContain("1887 Whitney Mesa Dr #1023");
+    expect(html).toContain("Henderson NV 89014");
+    expect(html).toContain("United States");
+    expect(html).toContain('href="mailto:support@tshop.dev"');
+    expect(html).toContain('href="/impressum"');
+    expect(html).toContain('href="/licenses"');
+    expect(html).toContain('href="/faq"');
+    expect(html).toContain('href="/tshop.apk"');
+    expect(html).toContain("On this page");
+    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).not.toContain("fonts.googleapis.com");
+  });
+
+  it("renders /privacy with imported privacy.md, shared header/footer chrome, and Cloudflare Observability disclosures", () => {
+    const html = renderToStaticMarkup(createElement(PrivacyPage));
+
+    expect(html).toContain("Privacy Policy");
+    expect(html).toContain("Cloudflare Workers Observability");
+    expect(html).toContain("10% head-based sampling rate");
+    expect(html).toContain("flare-redact");
+    expect(html).toContain("30 days");
+    expect(html).toContain("Anais Betts");
+    expect(html).toContain('href="mailto:support@tshop.dev"');
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('href="/impressum"');
+    expect(html).toContain('href="/security-faq"');
+    expect(html).toContain('href="/stats"');
     expect(html).toContain('href="/tshop.apk"');
     expect(html).toContain("On this page");
     expect(html).toContain("tShop - Free Software for Android handhelds");

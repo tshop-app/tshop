@@ -13,6 +13,8 @@ export const SITE_LINKS = {
   securityFaq: '/security-faq',
   stats: '/stats',
   licenses: '/licenses',
+  privacy: '/privacy',
+  impressum: '/impressum',
   github: 'https://github.com/tshop-app/tshop',
 } as const
 
