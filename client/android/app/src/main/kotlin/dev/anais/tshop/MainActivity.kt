@@ -1,11 +1,13 @@
 package dev.anais.tshop
 
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -113,14 +115,28 @@ class MainActivity : FlutterActivity() {
         PackageInstallerBridge.setEventListener(::emitInstallEvent)
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ensureFlutterViewFocused()
+    }
+
     override fun onResume() {
         super.onResume()
+        ensureFlutterViewFocused()
         if (::controllerLayoutMonitor.isInitialized) {
             controllerLayoutMonitor.refresh()
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            ensureFlutterViewFocused()
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        ensureFlutterViewFocused()
         if (::controllerLayoutMonitor.isInitialized && isGamepadKeySource(event)) {
             controllerLayoutMonitor.recordActiveGamepad(event.deviceId)
         }
@@ -164,6 +180,15 @@ class MainActivity : FlutterActivity() {
         controllerLayoutSink = null
         ioExecutor.shutdown()
         super.onDestroy()
+    }
+
+    private fun ensureFlutterViewFocused() {
+        val flutterView = findViewById<View>(FLUTTER_VIEW_ID) ?: return
+        if (!flutterView.hasFocus()) {
+            flutterView.isFocusable = true
+            flutterView.isFocusableInTouchMode = true
+            flutterView.requestFocus()
+        }
     }
 
     private fun handleMethodCall(
