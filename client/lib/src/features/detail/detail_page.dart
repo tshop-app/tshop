@@ -12,6 +12,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
+import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/features/detail/detail_primary_action.dart';
 import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
@@ -21,6 +22,7 @@ import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
+import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -155,6 +157,7 @@ class DetailPage extends HookConsumerWidget {
     final online = !(catalogState?.isOffline ?? false);
     final focus = useState<DetailFocusZone>(const DetailFocusPrimaryAction());
     final choosingVariant = useState(false);
+    final demoInstallHint = useState<String?>(null);
     final shotsScrollController = useScrollController();
     final pageScrollController = useScrollController();
 
@@ -162,11 +165,15 @@ class DetailPage extends HookConsumerWidget {
     final compact = MediaQuery.sizeOf(context).width < _compactWidthBreakpoint;
     final shotWidth = compact ? _compactShotWidth : _wideShotWidth;
     final shotHeight = shotWidth / _shotAspectRatio;
-    final headerMaxExtent = compact ? _compactHeaderMaxExtent : _wideHeaderMaxExtent;
+    // The full demo prompt needs a line below the pill even on narrow screens.
+    final headerMaxExtent = compact
+        ? _compactHeaderMaxExtent + (demoInstallHint.value == null ? 0 : _primaryActionHeight)
+        : _wideHeaderMaxExtent;
     final collapseExtent = headerMaxExtent - _headerMinExtent;
     final screenshotsHiddenOffset = collapseExtent + _screenshotStripTopPad + shotHeight * 0.55;
 
     useEffect(() {
+      demoInstallHint.value = null;
       if (pageScrollController.hasClients) {
         pageScrollController.jumpTo(0);
       }
@@ -271,9 +278,34 @@ class DetailPage extends HookConsumerWidget {
         _isInstalledStatus(appState.status) ||
         (appState.status == AppCatalogStatus.failed && (appState.activeTask?.isOtherSourceFailure ?? false));
     final blockedByPrivacyMode = appState.isBlockedByPrivacyMode(privacyMode: privacyMode);
+    final scrollDuration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160);
+
+    Future<void> copyInstallerUrl() async {
+      final url = ref.read(tshopConfigProvider).resolveUrl('/tshop.apk').toString();
+      try {
+        await Clipboard.setData(ClipboardData(text: url));
+        if (context.mounted) demoInstallHint.value = 'Download URL copied!';
+      } on PlatformException catch (error, stackTrace) {
+        if (!context.mounted) return;
+        ref.read(talkerProvider).warning('Could not copy the tShop download URL', error, stackTrace);
+        demoInstallHint.value = url;
+      }
+    }
 
     void handleInstallOrUpdate() {
       if (!online || blockedByPrivacyMode) {
+        return;
+      }
+      if (!ref.read(appServicesProvider).canInstall) {
+        if (demoInstallHint.value == null) {
+          demoInstallHint.value = 'Click to copy the download URL';
+          // The sticky header hides the explainer when collapsed.
+          if (pageScrollController.hasClients && pageScrollController.offset > 0) {
+            unawaited(pageScrollController.position.moveTo(0, duration: scrollDuration));
+          }
+        } else {
+          unawaited(copyInstallerUrl());
+        }
         return;
       }
       if (appState.needsUserChoice && appState.compatibleVariants.length > 1) {
@@ -354,7 +386,6 @@ class DetailPage extends HookConsumerWidget {
       unawaited(context.push('/app/${entry.packageName}/screenshots/$clamped'));
     }
 
-    final scrollDuration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160);
     final punchTick = useState<int>(0);
 
     void focusScreenshot(int index) {
@@ -511,11 +542,13 @@ class DetailPage extends HookConsumerWidget {
                             SliverPersistentHeader(
                               pinned: true,
                               delegate: _DetailHeaderSliverDelegate(
+                                maxExtent: headerMaxExtent,
                                 appState: appState,
                                 appName: appName,
                                 categoryLabel: categoryLabel,
                                 online: online,
                                 privacyMode: privacyMode,
+                                demoInstallHint: demoInstallHint.value,
                                 compact: compact,
                                 actionFocused: focus.value is DetailFocusPrimaryAction && !choosingVariant.value,
                                 punchTick: punchTick.value,
@@ -634,11 +667,13 @@ class DetailPage extends HookConsumerWidget {
 
 class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
   const _DetailHeaderSliverDelegate({
+    required this.maxExtent,
     required this.appState,
     required this.appName,
     required this.categoryLabel,
     required this.online,
     required this.privacyMode,
+    required this.demoInstallHint,
     required this.compact,
     required this.actionFocused,
     required this.punchTick,
@@ -658,6 +693,7 @@ class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
   final String categoryLabel;
   final bool online;
   final bool privacyMode;
+  final String? demoInstallHint;
   final bool compact;
   final bool actionFocused;
   final int punchTick;
@@ -672,7 +708,7 @@ class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onGoToPublisher;
 
   @override
-  double get maxExtent => compact ? _compactHeaderMaxExtent : _wideHeaderMaxExtent;
+  final double maxExtent;
 
   @override
   double get minExtent => _headerMinExtent;
@@ -833,6 +869,7 @@ class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
       appState: appState,
       online: online,
       privacyMode: privacyMode,
+      demoInstallHint: demoInstallHint,
       focused: actionFocused,
       unmetCapabilityLabels: unmetCapabilityLabels,
       onInstallOrUpdate: onInstallOrUpdate,
@@ -1030,6 +1067,7 @@ class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
         categoryLabel != oldDelegate.categoryLabel ||
         online != oldDelegate.online ||
         privacyMode != oldDelegate.privacyMode ||
+        demoInstallHint != oldDelegate.demoInstallHint ||
         compact != oldDelegate.compact ||
         actionFocused != oldDelegate.actionFocused ||
         punchTick != oldDelegate.punchTick ||
