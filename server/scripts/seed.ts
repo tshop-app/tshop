@@ -4,188 +4,111 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { SQLInputValue } from "node:sqlite";
-import { deflateSync } from "node:zlib";
 import {
   buildSignedArtifacts,
   compileCatalog,
   DEV_KEY_ID,
   sha256Hex,
 } from "@tshop/shared";
-import type { CatalogQueryDb, SqlParam } from "@tshop/shared";
+import type {
+  CapabilityTag,
+  Catalog,
+  CatalogQueryDb,
+  CategoryFrame,
+  Changelog,
+  Entry,
+  Pointer,
+  SqlParam,
+  Variant,
+} from "@tshop/shared";
+import { getPlatformProxy } from "wrangler";
+import type { Env } from "../src/types";
 
 const SERVER_ROOT = resolve(import.meta.dirname, "..");
-const ASSETS_DIR = join(import.meta.dirname, "assets");
-const WAYFINDER_FEATURE_ASSET_PATH = join(ASSETS_DIR, "wayfinder-feature.png");
 const SEED_CACHE_DIR = join(SERVER_ROOT, ".seed-cache");
 const APK_CACHE_DIR = join(SEED_CACHE_DIR, "apks");
 const ART_CACHE_DIR = join(SEED_CACHE_DIR, "art");
-const OUT_CACHE_DIR = join(SEED_CACHE_DIR, "out");
+const WRANGLER_CONFIG_PATH = join(SERVER_ROOT, ".void-wrangler.jsonc");
+const WRANGLER_PERSIST_DIR = join(SERVER_ROOT, ".wrangler/state/v3");
 const WRANGLER_D1_DIR = join(
-  SERVER_ROOT,
-  ".wrangler/state/v3/d1/miniflare-D1DatabaseObject",
+  WRANGLER_PERSIST_DIR,
+  "d1/miniflare-D1DatabaseObject",
 );
 
-const WAYFINDER_PACKAGE = "app.wayfinder";
-const WAYFINDER_SLUG = "wayfinder";
-const WAYFINDER_NAME = "Wayfinder";
-const WAYFINDER_PUBLISHER = "Thor-Wayfinder";
-const WAYFINDER_CATEGORY = "utilities";
-const WAYFINDER_HOMEPAGE = "https://github.com/Thor-Wayfinder/thor-wayfinder";
-const WAYFINDER_LICENSE_SPDX = "PolyForm-Strict-1.0.0";
-// Note: PolyForm Strict 1.0.0 restricts redistribution and would use 'landing'
-// in production; seeded as 'rehost' locally for dev-mode download & install testing.
-const WAYFINDER_REHOST_MODE = "rehost";
-const WAYFINDER_CERT_SHA256 =
-  "21d1272b5116449056206037600171702c6d4ad5897cf4e9be192a4cd1a2913b";
-const WAYFINDER_SUMMARY =
-  "Two screens, one controller - move apps, per-game controls, and quick panel for the AYN Thor.";
-const WAYFINDER_DESCRIPTION = [
-  "Wayfinder brings seamless dual-screen workflow tools to the AYN Thor without requiring root or Shizuku. Move or swap apps between the top and bottom displays directly from your controller using quick Hold Home shortcuts.",
-  "Configure per-game control profiles, screen dimming, and hardware overlays so every emulator and Android title launches with the layout and input behaviour you expect.",
-  "Includes a controller-friendly Quick panel and Keyboard & mouse deck so you can tweak brightness, audio, saturation, and text input from either screen without reaching for touch controls.",
-];
-const WAYFINDER_SEARCH_TAGS = [
-  "thor",
-  "ayn",
-  "dual-screen",
-  "controller",
-  "utility",
-  "quick-panel",
-  "wayfinder",
-];
-const WAYFINDER_BACKDROP_COLORS = ["#1E3A5F", "#0F172A"];
-const WAYFINDER_BACKDROP_ANGLE = 155;
-const WAYFINDER_ICON_SCALE = 1.0;
+const DEFAULT_SOURCE_URL = "https://staging.tshop.dev";
+const DEFAULT_PER_CATEGORY = 4;
+const DEFAULT_MAX_APK_MB = 50;
+const ART_URL_PREFIX = "/art/";
+const ART_DOWNLOAD_CONCURRENCY = 8;
+const APK_DOWNLOAD_CONCURRENCY = 4;
+const R2_UPLOAD_CONCURRENCY = 8;
+const R2_MULTIPART_PART_BYTES = 25 * 1024 * 1024;
+const BYTES_PER_MIB = 1024 * 1024;
+const APK_CONTENT_TYPE = "application/vnd.android.package-archive";
+const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 
-const STABLE_RELEASE_SPEC: ReleaseSpec = {
-  versionCode: 8,
-  versionName: "1.4.1",
-  releasedAt: "2026-10-02T08:27:25Z",
-  upstreamUrl:
-    "https://github.com/Thor-Wayfinder/thor-wayfinder/releases/download/v1.4.1/wayfinder-1.4.1.apk",
-  sha256: "ac3061f83dfdd17e4f6ad6e595789c30c35f1fb5f66df16fb37840f6748138b5",
-  minSdk: 30,
-  targetSdk: 34,
-  changelog: [
-    "Fixed Backspace at start of text fields closing Wayfinder",
-    "Fixed cursor placement when editing filled text fields",
-    "Fixed colour saturation resetting to 110% after reboot",
-  ],
-};
-
-const BETA_RELEASE_SPEC: ReleaseSpec = {
-  versionCode: 10,
-  versionName: "1.5-beta2",
-  releasedAt: "2026-11-24T14:53:25Z",
-  upstreamUrl:
-    "https://github.com/Thor-Wayfinder/thor-wayfinder/releases/download/v1.5-beta2/wayfinder-1.5-beta2.apk",
-  sha256: "06f5044423ab52164f761ffa21ae711dda54e94bd7ccc1137f68283dc3a0730c",
-  minSdk: 30,
-  targetSdk: 34,
-  changelog: [
-    "Bluetooth and USB controller handling",
-    "Controller navigation for Keyboard & mouse deck",
-    "Custom A/B/X/Y button colours and docked TV Quick panel",
-  ],
-};
-
-const SCREENSHOT_SPECS: ReadonlyArray<ScreenshotSpec> = [
-  {
-    id: "d19e4cc4-f3bb-48d2-b82d-f45442e1722a",
-    label: "Hub & combos",
-    url: "https://github.com/user-attachments/assets/d19e4cc4-f3bb-48d2-b82d-f45442e1722a",
-  },
-  {
-    id: "cdb46e4f-8801-416a-845a-bf10fad5c8a2",
-    label: "Quick panel",
-    url: "https://github.com/user-attachments/assets/cdb46e4f-8801-416a-845a-bf10fad5c8a2",
-  },
-  {
-    id: "fdbb368b-1626-4194-aa18-561e16a4c5bd",
-    label: "Game controls",
-    url: "https://github.com/user-attachments/assets/fdbb368b-1626-4194-aa18-561e16a4c5bd",
-  },
-  {
-    id: "a969331a-c9a8-4cd9-90c8-7c5a96afcc0a",
-    label: "Hold Home combo sheet",
-    url: "https://github.com/user-attachments/assets/a969331a-c9a8-4cd9-90c8-7c5a96afcc0a",
-  },
-];
-
-const ICON_SIZE = 256;
-const PNG_SIGNATURE = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
-const ZIP_EOCD_SIGNATURE = 0x06_05_4b_50;
-const ZIP_CEN_SIGNATURE = 0x02_01_4b_50;
-const APK_LIB_ABI_PATTERN = /^lib\/([^/]+)\/[^/]+$/;
-const CRC32_TABLE = buildCrc32Table();
-
-type SeedChannel = "stable" | "beta";
-type ImageExtension = "png" | "jpg" | "webp";
-
-interface ReleaseSpec {
-  versionCode: number;
-  versionName: string;
-  releasedAt: string;
-  upstreamUrl: string;
-  sha256: string;
-  minSdk: number;
-  targetSdk: number;
-  changelog: ReadonlyArray<string>;
-}
-
-interface PreparedRelease {
-  spec: ReleaseSpec;
-  state: "approved" | "superseded";
-  apkPath: string;
-  sizeBytes: number;
-  abis: Array<string>;
-}
-
-interface ScreenshotSpec {
-  id: string;
-  label: string;
-  url: string;
-}
-
-interface PreparedImage {
-  kind: "icon" | "feature" | "screenshot";
-  label: string;
+interface SeedOptions {
   sourceUrl: string;
-  rightsBasis: string;
-  ext: ImageExtension;
+  perCategory: number;
+  maxApkBytes: number;
+  seedAll: boolean;
+  skipApks: boolean;
+  showHelp: boolean;
+}
+
+interface ApkDownloadTask {
   sha256: string;
-  filename: string;
-  filePath: string;
-  width: number;
-  height: number;
+  sizeBytes: number;
+  upstreamUrl: string;
+  cachePath: string;
 }
 
-interface ImageSize {
-  width: number;
-  height: number;
-}
-
-interface ImageDimensions extends ImageSize {
-  ext: ImageExtension;
+interface R2UploadTask {
+  bucket: "assets" | "apks";
+  key: string;
+  bytes: Uint8Array;
+  contentType: string;
+  immutable: boolean;
 }
 
 async function main(): Promise<void> {
-  const channel = parseSeedChannel(process.argv.slice(2));
+  const options = parseArgs(process.argv.slice(2));
+  if (options.showHelp) {
+    printHelp();
+    return;
+  }
+
   ensureCacheDirs();
 
-  console.log(`Seeding local tShop storefront (channel: ${channel})...`);
+  console.log(`Fetching catalog from ${options.sourceUrl}...`);
+  const sourceCatalog = await fetchSourceCatalog(options.sourceUrl);
+  const selectedEntries = selectEntries(sourceCatalog, options);
 
-  const releases = await prepareReleases(channel);
-  const icon = prepareWayfinderIcon();
-  const feature = prepareWayfinderFeature();
-  const screenshots = await prepareScreenshots();
+  if (selectedEntries.length === 0) {
+    throw new Error("No entries selected from source catalog.");
+  }
+
+  const artFilenames = collectArtFilenames(selectedEntries);
+  const apkTasks = options.skipApks ? [] : collectApkTasks(selectedEntries);
+  const totalApkBytes = apkTasks.reduce((sum, task) => sum + task.sizeBytes, 0);
+
+  console.log(
+    `Selected ${selectedEntries.length} apps across ${countDistinctCategories(selectedEntries)} categories ` +
+      `(${artFilenames.length} art files` +
+      (options.skipApks
+        ? ", skipping APKs"
+        : `, ${apkTasks.length} APKs / ${formatMiB(totalApkBytes)}`) +
+      ").",
+  );
+
+  const artFiles = await downloadArtFiles(options.sourceUrl, artFilenames);
+  const apkFiles = await downloadApkFiles(options.sourceUrl, apkTasks);
 
   console.log("Applying local D1 migrations...");
   runCommand(["bun", "run", "db:migrate"]);
@@ -195,266 +118,491 @@ async function main(): Promise<void> {
 
   console.log(`Populating local D1 catalog (${catalogDbPath})...`);
   const db = new DatabaseSync(catalogDbPath);
+  let compiledCatalog: Catalog;
   let artifacts: ReturnType<typeof buildSignedArtifacts>;
-  let entryCount: number;
   try {
-    seedCatalogDatabase(db, releases, icon, feature, screenshots, generatedAt);
-    const catalog = await compileCatalog(createSqliteCatalogDb(db), {
+    seedCatalogDatabase(
+      db,
+      sourceCatalog.categories,
+      sourceCatalog.capabilityTags,
+      selectedEntries,
+      options,
+      generatedAt,
+    );
+    compiledCatalog = await compileCatalog(createSqliteCatalogDb(db), {
       generatedAt,
     });
-    entryCount = catalog.entries.length;
-    artifacts = buildSignedArtifacts(catalog);
-    recordPublishHistory(db, generatedAt, artifacts.catalogSha256, entryCount);
+    artifacts = buildSignedArtifacts(compiledCatalog);
+    recordPublishHistory(
+      db,
+      generatedAt,
+      artifacts.catalogSha256,
+      compiledCatalog.entries.length,
+    );
     db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
   } finally {
     db.close();
   }
 
   const catalogFileName = `catalog-${artifacts.catalogSha256}.json`;
-  const catalogOutPath = join(OUT_CACHE_DIR, catalogFileName);
-  const pointerOutPath = join(OUT_CACHE_DIR, "pointer.json");
-  writeFileSync(catalogOutPath, artifacts.catalogBytes);
-  writeFileSync(pointerOutPath, artifacts.pointerJson, "utf8");
+  const uploads: Array<R2UploadTask> = [
+    ...artFiles.map(({ filename, bytes }) => ({
+      bucket: "assets" as const,
+      key: `public/art/${filename}`,
+      bytes,
+      contentType: artContentType(filename),
+      immutable: true,
+    })),
+    ...apkFiles.map(({ sha256, bytes }) => ({
+      bucket: "apks" as const,
+      key: `${sha256}.apk`,
+      bytes,
+      contentType: APK_CONTENT_TYPE,
+      immutable: true,
+    })),
+    {
+      bucket: "assets",
+      key: `public/catalog/${catalogFileName}`,
+      bytes: artifacts.catalogBytes,
+      contentType: JSON_CONTENT_TYPE,
+      immutable: false,
+    },
+    {
+      bucket: "assets",
+      key: "public/pointer.json",
+      bytes: new TextEncoder().encode(artifacts.pointerJson),
+      contentType: JSON_CONTENT_TYPE,
+      immutable: false,
+    },
+  ];
 
-  console.log("Uploading APKs and static assets to local Wrangler R2...");
-  for (const release of releases) {
-    uploadToLocalR2(
-      "tshop-apks",
-      `${release.spec.sha256}.apk`,
-      release.apkPath,
-      "application/vnd.android.package-archive",
-    );
-  }
-
-  uploadToLocalR2(
-    "tshop-assets",
-    `public/art/${icon.filename}`,
-    icon.filePath,
-    imageContentType(icon.ext),
+  console.log(`Syncing ${uploads.length} objects to local Wrangler R2...`);
+  const uploadedCount = await uploadAllToLocalR2(uploads);
+  console.log(
+    `R2 ready: ${uploadedCount} uploaded, ${uploads.length - uploadedCount} already present.`,
   );
-  uploadToLocalR2(
-    "tshop-assets",
-    `public/art/${feature.filename}`,
-    feature.filePath,
-    imageContentType(feature.ext),
-  );
-  for (const shot of screenshots) {
-    uploadToLocalR2(
-      "tshop-assets",
-      `public/art/${shot.filename}`,
-      shot.filePath,
-      imageContentType(shot.ext),
-    );
-  }
-  uploadToLocalR2(
-    "tshop-assets",
-    `public/catalog/${catalogFileName}`,
-    catalogOutPath,
-    "application/json; charset=utf-8",
-  );
-  uploadToLocalR2(
-    "tshop-assets",
-    "public/pointer.json",
-    pointerOutPath,
-    "application/json; charset=utf-8",
-  );
-
-  const activeRelease = releases.find((r) => r.state === "approved");
-  if (!activeRelease) {
-    throw new Error("Expected an approved release after seeding.");
-  }
 
   printSummary(
-    channel,
-    activeRelease,
-    releases,
-    icon,
-    feature,
-    screenshots,
+    options,
+    compiledCatalog,
     artifacts,
+    artFiles.length,
+    apkFiles.length,
   );
 }
 
-async function prepareReleases(
-  channel: SeedChannel,
-): Promise<Array<PreparedRelease>> {
-  switch (channel) {
-    case "stable":
-      return [await downloadAndInspectApk(STABLE_RELEASE_SPEC, "approved")];
-    case "beta":
-      return [
-        await downloadAndInspectApk(STABLE_RELEASE_SPEC, "superseded"),
-        await downloadAndInspectApk(BETA_RELEASE_SPEC, "approved"),
-      ];
-    default:
-      return assertNever(channel);
-  }
-}
+function parseArgs(argv: ReadonlyArray<string>): SeedOptions {
+  let sourceUrl = DEFAULT_SOURCE_URL;
+  let perCategory = DEFAULT_PER_CATEGORY;
+  let maxApkMb = DEFAULT_MAX_APK_MB;
+  let seedAll = false;
+  let skipApks = false;
+  let showHelp = false;
 
-async function downloadAndInspectApk(
-  spec: ReleaseSpec,
-  state: "approved" | "superseded",
-): Promise<PreparedRelease> {
-  const apkPath = join(APK_CACHE_DIR, `wayfinder-${spec.versionName}.apk`);
-  let bytes: Uint8Array;
-
-  if (existsSync(apkPath)) {
-    const cached = new Uint8Array(readFileSync(apkPath));
-    if (sha256Hex(cached) === spec.sha256) {
-      console.log(`Using cached APK: ${apkPath}`);
-      bytes = cached;
-    } else {
-      console.log(
-        `Cached APK checksum mismatch; re-downloading ${spec.versionName}...`,
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--help" || arg === "-h") {
+      showHelp = true;
+      continue;
+    }
+    if (arg === "--all") {
+      seedAll = true;
+      continue;
+    }
+    if (arg === "--no-apks" || arg === "--skip-apks") {
+      skipApks = true;
+      continue;
+    }
+    if (arg === "--source") {
+      sourceUrl = requireFlagValue(argv, ++i, "--source").replace(/\/+$/, "");
+      continue;
+    }
+    if (arg.startsWith("--source=")) {
+      sourceUrl = arg.slice("--source=".length).replace(/\/+$/, "");
+      continue;
+    }
+    if (arg === "--per-category") {
+      perCategory = parsePositiveInt(
+        requireFlagValue(argv, ++i, "--per-category"),
+        "--per-category",
       );
-      bytes = await fetchBinary(spec.upstreamUrl);
-      writeFileSync(apkPath, bytes);
+      continue;
     }
-  } else {
-    console.log(`Downloading ${spec.upstreamUrl}...`);
-    bytes = await fetchBinary(spec.upstreamUrl);
-    writeFileSync(apkPath, bytes);
-  }
-
-  const actualSha = sha256Hex(bytes);
-  if (actualSha !== spec.sha256) {
-    throw new Error(
-      `APK SHA-256 mismatch for ${spec.versionName}: expected ${spec.sha256}, got ${actualSha}`,
-    );
-  }
-
-  const abis = inspectApkAbis(bytes);
-  return {
-    spec,
-    state,
-    apkPath,
-    sizeBytes: bytes.byteLength,
-    abis,
-  };
-}
-
-function prepareWayfinderIcon(): PreparedImage {
-  const bytes = renderWayfinderIconPng(ICON_SIZE);
-  const info = parseImageMetadata(bytes, "generated Wayfinder icon");
-  const sha256 = sha256Hex(bytes);
-  const filename = `${sha256}.${info.ext}`;
-  const filePath = join(ART_CACHE_DIR, filename);
-  writeFileSync(filePath, bytes);
-
-  return {
-    kind: "icon",
-    label: "Wayfinder emblem",
-    sourceUrl: "generated://tshop-dev-seed/wayfinder-icon",
-    rightsBasis: "Generated placeholder emblem for local dev storefront",
-    ext: info.ext,
-    sha256,
-    filename,
-    filePath,
-    width: info.width,
-    height: info.height,
-  };
-}
-
-function prepareWayfinderFeature(): PreparedImage {
-  if (!existsSync(WAYFINDER_FEATURE_ASSET_PATH)) {
-    throw new Error(
-      `Wayfinder feature graphic not found at ${WAYFINDER_FEATURE_ASSET_PATH}.`,
-    );
-  }
-  const bytes = new Uint8Array(readFileSync(WAYFINDER_FEATURE_ASSET_PATH));
-  const info = parseImageMetadata(bytes, "Wayfinder feature graphic");
-  const sha256 = sha256Hex(bytes);
-  const filename = `${sha256}.${info.ext}`;
-  const filePath = join(ART_CACHE_DIR, filename);
-  if (!existsSync(filePath)) {
-    writeFileSync(filePath, bytes);
+    if (arg.startsWith("--per-category=")) {
+      perCategory = parsePositiveInt(
+        arg.slice("--per-category=".length),
+        "--per-category",
+      );
+      continue;
+    }
+    if (arg === "--max-apk-mb") {
+      maxApkMb = parsePositiveInt(
+        requireFlagValue(argv, ++i, "--max-apk-mb"),
+        "--max-apk-mb",
+      );
+      continue;
+    }
+    if (arg.startsWith("--max-apk-mb=")) {
+      maxApkMb = parsePositiveInt(
+        arg.slice("--max-apk-mb=".length),
+        "--max-apk-mb",
+      );
+      continue;
+    }
+    throw new Error(`Unknown flag "${arg}". Run with --help for usage.`);
   }
 
   return {
-    kind: "feature",
-    label: "Wayfinder feature banner",
-    sourceUrl: "local://server/scripts/assets/wayfinder-feature.png",
-    rightsBasis: "Generated abstract feature artwork for tShop storefront",
-    ext: info.ext,
-    sha256,
-    filename,
-    filePath,
-    width: info.width,
-    height: info.height,
+    sourceUrl,
+    perCategory,
+    maxApkBytes: maxApkMb * BYTES_PER_MIB,
+    seedAll,
+    skipApks,
+    showHelp,
   };
 }
 
-async function prepareScreenshots(): Promise<Array<PreparedImage>> {
-  const prepared: Array<PreparedImage> = [];
+function requireFlagValue(
+  argv: ReadonlyArray<string>,
+  index: number,
+  flag: string,
+): string {
+  const value = argv[index];
+  if (value === undefined || value.length === 0) {
+    throw new Error(`Missing value for ${flag}.`);
+  }
+  return value;
+}
 
-  for (const spec of SCREENSHOT_SPECS) {
-    const rawCachePath = join(ART_CACHE_DIR, `src-${spec.id}.bin`);
-    let bytes: Uint8Array;
+function parsePositiveInt(raw: string, flag: string): number {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`Expected a positive integer for ${flag}, got "${raw}".`);
+  }
+  return parsed;
+}
 
-    if (existsSync(rawCachePath)) {
-      bytes = new Uint8Array(readFileSync(rawCachePath));
-    } else {
-      console.log(`Downloading screenshot (${spec.label})...`);
-      bytes = await fetchBinary(spec.url);
-      writeFileSync(rawCachePath, bytes);
-    }
+function printHelp(): void {
+  console.log(`Usage: bun run --cwd server seed [options]
 
-    const info = parseImageMetadata(bytes, spec.label);
-    const sha256 = sha256Hex(bytes);
-    const filename = `${sha256}.${info.ext}`;
-    const filePath = join(ART_CACHE_DIR, filename);
-    if (!existsSync(filePath)) {
-      writeFileSync(filePath, bytes);
-    }
+Seeds local Wrangler D1 and R2 from a live tShop catalog (default: ${DEFAULT_SOURCE_URL}).
 
-    prepared.push({
-      kind: "screenshot",
-      label: spec.label,
-      sourceUrl: spec.url,
-      rightsBasis: "Upstream GitHub README screenshot (Thor-Wayfinder)",
-      ext: info.ext,
-      sha256,
-      filename,
-      filePath,
-      width: info.width,
-      height: info.height,
-    });
+Options:
+  --per-category <n>  Max apps to seed per category (default: ${DEFAULT_PER_CATEGORY})
+  --max-apk-mb <n>    Prefer apps with APKs <= N MiB (default: ${DEFAULT_MAX_APK_MB})
+  --all               Seed every app in the source catalog
+  --no-apks           Seed metadata and artwork only (skip APK downloads)
+  --source <url>      Catalog origin to seed from (default: ${DEFAULT_SOURCE_URL})
+  -h, --help          Show this help
+`);
+}
+
+async function fetchSourceCatalog(sourceUrl: string): Promise<Catalog> {
+  const pointerUrl = `${sourceUrl}/pointer.json`;
+  const pointer = await fetchJson<Pointer>(pointerUrl);
+  if (
+    typeof pointer.catalogUrl !== "string" ||
+    pointer.catalogUrl.length === 0
+  ) {
+    throw new Error(`Pointer at ${pointerUrl} is missing catalogUrl.`);
   }
 
-  return prepared;
+  const catalogUrl = new URL(pointer.catalogUrl, `${sourceUrl}/`).toString();
+  const catalog = await fetchJson<Catalog>(catalogUrl);
+  if (
+    !Array.isArray(catalog.categories) ||
+    !Array.isArray(catalog.entries) ||
+    !Array.isArray(catalog.capabilityTags)
+  ) {
+    throw new Error(`Invalid catalog payload from ${catalogUrl}.`);
+  }
+
+  return catalog;
+}
+
+function selectEntries(catalog: Catalog, options: SeedOptions): Array<Entry> {
+  if (options.seedAll) {
+    return [...catalog.entries];
+  }
+
+  const entriesByPackage = new Map<string, Entry>(
+    catalog.entries.map((entry) => [entry.packageName, entry]),
+  );
+  const selected = new Map<string, Entry>();
+
+  for (const category of catalog.categories) {
+    const categoryEntries: Array<Entry> = [];
+    for (const packageName of category.entries) {
+      const entry = entriesByPackage.get(packageName);
+      if (entry !== undefined) {
+        categoryEntries.push(entry);
+      }
+    }
+    if (categoryEntries.length === 0) {
+      continue;
+    }
+
+    const eligible = options.skipApks
+      ? categoryEntries
+      : categoryEntries.filter(
+          (entry) =>
+            entry.rehostMode === "landing" ||
+            totalEntryApkBytes(entry) <= options.maxApkBytes,
+        );
+
+    let picked = [...eligible]
+      .sort((a, b) => scoreEntry(b, options) - scoreEntry(a, options))
+      .slice(0, options.perCategory);
+
+    if (picked.length === 0) {
+      const smallest = [...categoryEntries].sort(
+        (a, b) => totalEntryApkBytes(a) - totalEntryApkBytes(b),
+      )[0];
+      if (smallest !== undefined) {
+        picked = [smallest];
+      }
+    }
+
+    // Ensure categories that contain a landing app include one for UI coverage.
+    if (
+      picked.length >= 3 &&
+      !picked.some((entry) => entry.rehostMode === "landing")
+    ) {
+      const landingCandidate = eligible
+        .filter((entry) => entry.rehostMode === "landing")
+        .sort((a, b) => scoreEntry(b, options) - scoreEntry(a, options))[0];
+      if (landingCandidate !== undefined) {
+        picked[picked.length - 1] = landingCandidate;
+      }
+    }
+
+    for (const entry of picked) {
+      selected.set(entry.packageName, entry);
+    }
+  }
+
+  return [...selected.values()].sort((a, b) => a.rank - b.rank);
+}
+
+function scoreEntry(entry: Entry, options: SeedOptions): number {
+  const bytes = totalEntryApkBytes(entry);
+  let score = 0;
+
+  if (entry.packageName === "app.wayfinder") {
+    score += 1000;
+  }
+  if (entry.featureUrl !== null) {
+    score += 40;
+  }
+  if (entry.screenshots.length > 0) {
+    score += 25;
+  }
+  if (entry.capabilities.length > 0) {
+    score += 10;
+  }
+  if (entry.rehostMode === "landing") {
+    score += 35;
+  } else if (!options.skipApks) {
+    if (bytes <= 25 * BYTES_PER_MIB) {
+      score += 45;
+    } else if (bytes <= options.maxApkBytes) {
+      score += 25;
+    }
+    score -= bytes / (8 * BYTES_PER_MIB);
+  }
+
+  score -= entry.rank * 0.1;
+  return score;
+}
+
+function totalEntryApkBytes(entry: Entry): number {
+  if (entry.rehostMode !== "rehost" || entry.release === null) {
+    return 0;
+  }
+  return entry.release.variants.reduce(
+    (sum, variant) => sum + variant.sizeBytes,
+    0,
+  );
+}
+
+function collectArtFilenames(entries: ReadonlyArray<Entry>): Array<string> {
+  const filenames = new Set<string>();
+  for (const entry of entries) {
+    filenames.add(stripArtPrefix(entry.tile.iconUrl));
+    if (entry.featureUrl !== null) {
+      filenames.add(stripArtPrefix(entry.featureUrl));
+    }
+    for (const shot of entry.screenshots) {
+      filenames.add(stripArtPrefix(shot.thumbUrl));
+      filenames.add(stripArtPrefix(shot.fullUrl));
+    }
+  }
+  return [...filenames].sort();
+}
+
+function collectApkTasks(
+  entries: ReadonlyArray<Entry>,
+): Array<ApkDownloadTask> {
+  const bySha = new Map<string, ApkDownloadTask>();
+  for (const entry of entries) {
+    if (entry.rehostMode !== "rehost" || entry.release === null) {
+      continue;
+    }
+    for (const variant of entry.release.variants) {
+      const sha256 = variant.sha256.toLowerCase();
+      if (!bySha.has(sha256)) {
+        bySha.set(sha256, {
+          sha256,
+          sizeBytes: variant.sizeBytes,
+          upstreamUrl: variant.upstreamUrl,
+          cachePath: join(APK_CACHE_DIR, `${sha256}.apk`),
+        });
+      }
+    }
+  }
+  return [...bySha.values()];
+}
+
+async function downloadArtFiles(
+  sourceUrl: string,
+  filenames: ReadonlyArray<string>,
+): Promise<Array<{ filename: string; bytes: Uint8Array }>> {
+  let cachedCount = 0;
+  let downloadedCount = 0;
+
+  const results = await mapWithConcurrency(
+    filenames,
+    ART_DOWNLOAD_CONCURRENCY,
+    async (filename) => {
+      const cachePath = join(ART_CACHE_DIR, filename);
+      if (existsSync(cachePath) && statSync(cachePath).size > 0) {
+        cachedCount++;
+        return { filename, bytes: new Uint8Array(readFileSync(cachePath)) };
+      }
+
+      const bytes = await fetchBinary(`${sourceUrl}/art/${filename}`);
+      writeFileSync(cachePath, bytes);
+      downloadedCount++;
+      return { filename, bytes };
+    },
+  );
+
+  console.log(
+    `Art ready: ${downloadedCount} downloaded, ${cachedCount} cached.`,
+  );
+  return results;
+}
+
+async function downloadApkFiles(
+  sourceUrl: string,
+  tasks: ReadonlyArray<ApkDownloadTask>,
+): Promise<Array<{ sha256: string; bytes: Uint8Array }>> {
+  if (tasks.length === 0) {
+    return [];
+  }
+
+  let cachedCount = 0;
+  let downloadedCount = 0;
+
+  const results = await mapWithConcurrency(
+    tasks,
+    APK_DOWNLOAD_CONCURRENCY,
+    async (task) => {
+      if (
+        existsSync(task.cachePath) &&
+        statSync(task.cachePath).size === task.sizeBytes
+      ) {
+        const cached = new Uint8Array(readFileSync(task.cachePath));
+        if (sha256Hex(cached) === task.sha256) {
+          cachedCount++;
+          return { sha256: task.sha256, bytes: cached };
+        }
+      }
+
+      const url = `${sourceUrl}/apk/${task.sha256}.apk`;
+      console.log(
+        `Downloading APK ${task.sha256.slice(0, 12)} (${formatMiB(task.sizeBytes)})...`,
+      );
+      const bytes = await fetchBinary(url);
+      const actualSha = sha256Hex(bytes);
+      if (actualSha !== task.sha256) {
+        throw new Error(
+          `APK SHA-256 mismatch for ${url}: expected ${task.sha256}, got ${actualSha}`,
+        );
+      }
+      writeFileSync(task.cachePath, bytes);
+      downloadedCount++;
+      return { sha256: task.sha256, bytes };
+    },
+  );
+
+  console.log(
+    `APKs ready: ${downloadedCount} downloaded, ${cachedCount} cached.`,
+  );
+  return results;
 }
 
 function seedCatalogDatabase(
   db: DatabaseSync,
-  releases: ReadonlyArray<PreparedRelease>,
-  icon: PreparedImage,
-  feature: PreparedImage,
-  screenshots: ReadonlyArray<PreparedImage>,
+  categories: ReadonlyArray<CategoryFrame>,
+  capabilityTags: ReadonlyArray<CapabilityTag>,
+  entries: ReadonlyArray<Entry>,
+  options: SeedOptions,
   now: string,
 ): void {
   db.exec("BEGIN");
   try {
-    db.prepare(
-      "UPDATE apps SET approved_release_id = NULL, previous_release_id = NULL WHERE package_name = ?",
-    ).run(WAYFINDER_PACKAGE);
+    db.exec(
+      "UPDATE apps SET approved_release_id = NULL, previous_release_id = NULL",
+    );
+    db.exec("DELETE FROM release_variants");
+    db.exec("DELETE FROM releases");
+    db.exec("DELETE FROM app_assets");
+    db.exec("DELETE FROM app_certs");
+    db.exec("DELETE FROM apps");
 
-    db.prepare(
-      "DELETE FROM release_variants WHERE release_id IN (SELECT id FROM releases WHERE package_name = ?)",
-    ).run(WAYFINDER_PACKAGE);
-    db.prepare("DELETE FROM releases WHERE package_name = ?").run(
-      WAYFINDER_PACKAGE,
-    );
-    db.prepare("DELETE FROM app_assets WHERE package_name = ?").run(
-      WAYFINDER_PACKAGE,
-    );
-    db.prepare("DELETE FROM app_certs WHERE package_name = ?").run(
-      WAYFINDER_PACKAGE,
-    );
-    db.prepare("DELETE FROM apps WHERE package_name = ?").run(
-      WAYFINDER_PACKAGE,
+    const upsertCategoryStmt = db.prepare(
+      `INSERT INTO categories (
+        id,
+        name_i18n,
+        description_i18n,
+        sort_order,
+        created_at,
+        updated_at
+      ) VALUES (?, ?, NULL, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name_i18n = excluded.name_i18n,
+        sort_order = excluded.sort_order,
+        updated_at = excluded.updated_at`,
     );
 
-    db.prepare(
+    for (let index = 0; index < categories.length; index++) {
+      const category = categories[index];
+      upsertCategoryStmt.run(
+        category.id,
+        JSON.stringify(category.name),
+        (index + 1) * 10,
+        now,
+        now,
+      );
+    }
+
+    const upsertTagStmt = db.prepare(
+      `INSERT INTO capability_tags (
+        tag,
+        label_i18n,
+        min_client_version_code,
+        created_at
+      ) VALUES (?, ?, 1, ?)
+      ON CONFLICT(tag) DO UPDATE SET
+        label_i18n = excluded.label_i18n`,
+    );
+
+    for (const tag of capabilityTags) {
+      upsertTagStmt.run(tag.tag, JSON.stringify(tag.label), now);
+    }
+
+    const insertAppStmt = db.prepare(
       `INSERT INTO apps (
         package_name,
         slug,
@@ -484,32 +632,10 @@ function seedCatalogDatabase(
         previous_release_id,
         created_at,
         updated_at
-      ) VALUES (?, ?, 'published', ?, NULL, NULL, ?, ?, ?, NULL, ?, ?, ?, ?, '[]', ?, ?, ?, 1, NULL, 'github_release', ?, ?, ?, NULL, NULL, ?, ?)`,
-    ).run(
-      WAYFINDER_PACKAGE,
-      WAYFINDER_SLUG,
-      WAYFINDER_REHOST_MODE,
-      JSON.stringify({ en: WAYFINDER_NAME }),
-      JSON.stringify({ en: WAYFINDER_SUMMARY }),
-      JSON.stringify({ en: WAYFINDER_DESCRIPTION }),
-      WAYFINDER_PUBLISHER,
-      WAYFINDER_HOMEPAGE,
-      WAYFINDER_CATEGORY,
-      JSON.stringify(WAYFINDER_SEARCH_TAGS),
-      JSON.stringify(WAYFINDER_BACKDROP_COLORS),
-      WAYFINDER_BACKDROP_ANGLE,
-      WAYFINDER_ICON_SCALE,
-      JSON.stringify({
-        repo: "Thor-Wayfinder/thor-wayfinder",
-        includePrereleases: false,
-      }),
-      WAYFINDER_LICENSE_SPDX,
-      "PolyForm Strict 1.0.0 would use landing mode in production; seeded as rehost locally for dev-mode download & install testing.",
-      now,
-      now,
+      ) VALUES (?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'none', '{}', 'NOASSERTION', ?, NULL, NULL, ?, ?)`,
     );
 
-    db.prepare(
+    const insertCertStmt = db.prepare(
       `INSERT INTO app_certs (
         package_name,
         sha256_fingerprint,
@@ -519,84 +645,41 @@ function seedCatalogDatabase(
         added_by,
         created_at
       ) VALUES (?, ?, ?, 1, ?, 'seed-script', ?)`,
-    ).run(
-      WAYFINDER_PACKAGE,
-      WAYFINDER_CERT_SHA256,
-      "Thor-Wayfinder GitHub release key",
-      "Local dev seed from official GitHub release APK",
-      now,
     );
 
-    let approvedReleaseId: number | null = null;
-    let previousReleaseId: number | null = null;
+    const insertReleaseStmt = db.prepare(
+      `INSERT INTO releases (
+        package_name,
+        version_code,
+        version_name,
+        released_at,
+        changelog_i18n,
+        state,
+        variants_are_user_choice,
+        validation_report,
+        quarantine_reasons,
+        promoted_by,
+        superseded_at,
+        created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, '{}', NULL, 'seed-script', ?, ?)`,
+    );
 
-    for (const release of releases) {
-      const insertResult = db
-        .prepare(
-          `INSERT INTO releases (
-            package_name,
-            version_code,
-            version_name,
-            released_at,
-            changelog_i18n,
-            state,
-            variants_are_user_choice,
-            validation_report,
-            quarantine_reasons,
-            promoted_by,
-            superseded_at,
-            created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, NULL, 'seed-script', ?, ?)`,
-        )
-        .run(
-          WAYFINDER_PACKAGE,
-          release.spec.versionCode,
-          release.spec.versionName,
-          release.spec.releasedAt,
-          JSON.stringify({ en: release.spec.changelog }),
-          release.state,
-          JSON.stringify({ seeded: true, abis: release.abis }),
-          release.state === "superseded" ? now : null,
-          now,
-        );
-
-      const releaseId = Number(insertResult.lastInsertRowid);
-      if (release.state === "approved") {
-        approvedReleaseId = releaseId;
-      } else {
-        previousReleaseId = releaseId;
-      }
-
-      db.prepare(
-        `INSERT INTO release_variants (
-          release_id,
-          sha256,
-          size_bytes,
-          abis,
-          min_sdk,
-          target_sdk,
-          label_i18n,
-          note_i18n,
-          upstream_url,
-          r2_key,
-          r2_present,
-          r2_gc_after
-        ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 1, NULL)`,
-      ).run(
-        releaseId,
-        release.spec.sha256,
-        release.sizeBytes,
-        JSON.stringify(release.abis),
-        release.spec.minSdk,
-        release.spec.targetSdk,
-        release.spec.upstreamUrl,
-        `${release.spec.sha256}.apk`,
-      );
-    }
-
-    db.prepare(
-      "UPDATE apps SET approved_release_id = ?, previous_release_id = ? WHERE package_name = ?",
-    ).run(approvedReleaseId, previousReleaseId, WAYFINDER_PACKAGE);
+    const insertVariantStmt = db.prepare(
+      `INSERT INTO release_variants (
+        release_id,
+        sha256,
+        size_bytes,
+        abis,
+        min_sdk,
+        target_sdk,
+        label_i18n,
+        note_i18n,
+        upstream_url,
+        r2_key,
+        r2_present,
+        r2_gc_after
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+    );
 
     const insertAssetStmt = db.prepare(
       `INSERT INTO app_assets (
@@ -614,49 +697,172 @@ function seedCatalogDatabase(
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
 
-    insertAssetStmt.run(
-      WAYFINDER_PACKAGE,
-      "icon",
-      0,
-      `raw/${icon.filename}`,
-      icon.filename,
-      null,
-      icon.width,
-      icon.height,
-      icon.sourceUrl,
-      icon.rightsBasis,
-      now,
+    const updateAppReleasesStmt = db.prepare(
+      "UPDATE apps SET approved_release_id = ?, previous_release_id = ? WHERE package_name = ?",
     );
 
-    insertAssetStmt.run(
-      WAYFINDER_PACKAGE,
-      "feature",
-      0,
-      `raw/${feature.filename}`,
-      feature.filename,
-      null,
-      feature.width,
-      feature.height,
-      feature.sourceUrl,
-      feature.rightsBasis,
-      now,
-    );
-
-    for (let index = 0; index < screenshots.length; index++) {
-      const shot = screenshots[index];
-      insertAssetStmt.run(
-        WAYFINDER_PACKAGE,
-        "screenshot",
-        index,
-        `raw/${shot.filename}`,
-        shot.filename,
-        shot.filename,
-        shot.width,
-        shot.height,
-        shot.sourceUrl,
-        shot.rightsBasis,
+    for (const entry of entries) {
+      insertAppStmt.run(
+        entry.packageName,
+        entry.slug,
+        entry.rehostMode,
+        entry.landing === null ? null : JSON.stringify(entry.landing.reason),
+        entry.landing === null ? null : entry.landing.url,
+        JSON.stringify(entry.name),
+        JSON.stringify(entry.summary),
+        JSON.stringify(entry.description),
+        entry.compatNotes === null ? null : JSON.stringify(entry.compatNotes),
+        entry.publisher,
+        entry.homepageUrl,
+        entry.category,
+        JSON.stringify(entry.searchTags),
+        JSON.stringify(entry.capabilities),
+        JSON.stringify(entry.tile.backdropColors),
+        entry.tile.backdropAngle,
+        entry.tile.iconScale,
+        entry.rank,
+        `Seeded from ${options.sourceUrl}`,
+        now,
         now,
       );
+
+      for (const fingerprint of entry.allowedSigningCerts) {
+        insertCertStmt.run(
+          entry.packageName,
+          fingerprint,
+          `${entry.publisher} release key`,
+          `Seeded from ${options.sourceUrl}`,
+          now,
+        );
+      }
+
+      let approvedReleaseId: number | null = null;
+      let previousReleaseId: number | null = null;
+      const seenReleases = new Set<string>();
+
+      if (entry.release !== null) {
+        const activeChangelog = findMatchingChangelog(
+          entry.changelogs,
+          entry.release.versionCode,
+          entry.release.versionName,
+        );
+        const activeResult = insertReleaseStmt.run(
+          entry.packageName,
+          entry.release.versionCode,
+          entry.release.versionName,
+          entry.release.releasedAt,
+          activeChangelog === null
+            ? null
+            : JSON.stringify(activeChangelog.notes),
+          "approved",
+          entry.release.variantsAreUserChoice ? 1 : 0,
+          null,
+          now,
+        );
+        approvedReleaseId = Number(activeResult.lastInsertRowid);
+        seenReleases.add(
+          releaseKey(
+            entry.release.versionCode,
+            entry.release.versionName,
+            entry.release.releasedAt,
+          ),
+        );
+
+        if (entry.rehostMode === "rehost") {
+          for (const variant of entry.release.variants) {
+            insertVariantRow(
+              insertVariantStmt,
+              approvedReleaseId,
+              variant,
+              options.skipApks ? 0 : 1,
+            );
+          }
+        }
+      }
+
+      for (const changelog of entry.changelogs) {
+        const key = releaseKey(
+          changelog.versionCode,
+          changelog.versionName,
+          changelog.releasedAt,
+        );
+        if (seenReleases.has(key)) {
+          continue;
+        }
+        seenReleases.add(key);
+
+        const historicalResult = insertReleaseStmt.run(
+          entry.packageName,
+          changelog.versionCode,
+          changelog.versionName,
+          changelog.releasedAt,
+          JSON.stringify(changelog.notes),
+          "superseded",
+          0,
+          now,
+          now,
+        );
+        if (previousReleaseId === null) {
+          previousReleaseId = Number(historicalResult.lastInsertRowid);
+        }
+      }
+
+      updateAppReleasesStmt.run(
+        approvedReleaseId,
+        previousReleaseId,
+        entry.packageName,
+      );
+
+      const iconFilename = stripArtPrefix(entry.tile.iconUrl);
+      insertAssetStmt.run(
+        entry.packageName,
+        "icon",
+        0,
+        `raw/${iconFilename}`,
+        iconFilename,
+        null,
+        256,
+        256,
+        `${options.sourceUrl}${entry.tile.iconUrl}`,
+        `Seeded from ${options.sourceUrl}`,
+        now,
+      );
+
+      if (entry.featureUrl !== null) {
+        const featureFilename = stripArtPrefix(entry.featureUrl);
+        insertAssetStmt.run(
+          entry.packageName,
+          "feature",
+          0,
+          `raw/${featureFilename}`,
+          featureFilename,
+          null,
+          1280,
+          720,
+          `${options.sourceUrl}${entry.featureUrl}`,
+          `Seeded from ${options.sourceUrl}`,
+          now,
+        );
+      }
+
+      for (let index = 0; index < entry.screenshots.length; index++) {
+        const shot = entry.screenshots[index];
+        const fullFilename = stripArtPrefix(shot.fullUrl);
+        const thumbFilename = stripArtPrefix(shot.thumbUrl);
+        insertAssetStmt.run(
+          entry.packageName,
+          "screenshot",
+          index,
+          `raw/${fullFilename}`,
+          fullFilename,
+          thumbFilename,
+          shot.width,
+          shot.height,
+          `${options.sourceUrl}${shot.fullUrl}`,
+          `Seeded from ${options.sourceUrl}`,
+          now,
+        );
+      }
     }
 
     db.exec("COMMIT");
@@ -664,6 +870,49 @@ function seedCatalogDatabase(
     db.exec("ROLLBACK");
     throw error;
   }
+}
+
+function insertVariantRow(
+  stmt: ReturnType<DatabaseSync["prepare"]>,
+  releaseId: number,
+  variant: Variant,
+  r2Present: 0 | 1,
+): void {
+  const sha256 = variant.sha256.toLowerCase();
+  stmt.run(
+    releaseId,
+    sha256,
+    variant.sizeBytes,
+    JSON.stringify(variant.abis),
+    variant.minSdk,
+    variant.targetSdk,
+    variant.label === null ? null : JSON.stringify(variant.label),
+    variant.note === null ? null : JSON.stringify(variant.note),
+    variant.upstreamUrl,
+    `${sha256}.apk`,
+    r2Present,
+  );
+}
+
+function findMatchingChangelog(
+  changelogs: ReadonlyArray<Changelog>,
+  versionCode: number | null,
+  versionName: string,
+): Changelog | null {
+  for (const item of changelogs) {
+    if (item.versionCode === versionCode && item.versionName === versionName) {
+      return item;
+    }
+  }
+  return changelogs[0] ?? null;
+}
+
+function releaseKey(
+  versionCode: number | null,
+  versionName: string,
+  releasedAt: string,
+): string {
+  return `${versionCode ?? "null"}|${versionName}|${releasedAt}`;
 }
 
 function recordPublishHistory(
@@ -732,25 +981,72 @@ function findCatalogSqlitePath(): string {
   );
 }
 
-function uploadToLocalR2(
-  bucket: string,
-  key: string,
-  filePath: string,
-  contentType: string,
-): void {
-  runCommand([
-    "bunx",
-    "wrangler",
-    "r2",
-    "object",
-    "put",
-    `${bucket}/${key}`,
-    "--file",
-    filePath,
-    "--content-type",
-    contentType,
-    "--local",
-  ]);
+async function uploadAllToLocalR2(
+  uploads: ReadonlyArray<R2UploadTask>,
+): Promise<number> {
+  const proxy = await getPlatformProxy<Env>({
+    configPath: WRANGLER_CONFIG_PATH,
+    persist: { path: WRANGLER_PERSIST_DIR },
+  });
+  let uploadedCount = 0;
+  try {
+    await mapWithConcurrency(uploads, R2_UPLOAD_CONCURRENCY, async (upload) => {
+      const bucket =
+        upload.bucket === "apks"
+          ? proxy.env.APKS_BUCKET
+          : proxy.env.ASSETS_BUCKET;
+      if (upload.immutable) {
+        const existing = await bucket.head(upload.key);
+        if (existing !== null && existing.size === upload.bytes.byteLength) {
+          return;
+        }
+      }
+      if (upload.bytes.byteLength > R2_MULTIPART_PART_BYTES) {
+        await uploadMultipartToR2(bucket, upload);
+      } else {
+        await bucket.put(upload.key, upload.bytes, {
+          httpMetadata: {
+            contentType: upload.contentType,
+          },
+        });
+      }
+      uploadedCount++;
+    });
+  } finally {
+    await proxy.dispose();
+  }
+  return uploadedCount;
+}
+
+async function uploadMultipartToR2(
+  bucket: R2Bucket,
+  upload: R2UploadTask,
+): Promise<void> {
+  const multipart = await bucket.createMultipartUpload(upload.key, {
+    httpMetadata: {
+      contentType: upload.contentType,
+    },
+  });
+  try {
+    const parts: Array<R2UploadedPart> = [];
+    for (
+      let offset = 0, partNumber = 1;
+      offset < upload.bytes.byteLength;
+      offset += R2_MULTIPART_PART_BYTES, partNumber++
+    ) {
+      const end = Math.min(
+        offset + R2_MULTIPART_PART_BYTES,
+        upload.bytes.byteLength,
+      );
+      parts.push(
+        await multipart.uploadPart(partNumber, upload.bytes.slice(offset, end)),
+      );
+    }
+    await multipart.complete(parts);
+  } catch (error) {
+    await multipart.abort();
+    throw error;
+  }
 }
 
 function runCommand(cmd: ReadonlyArray<string>): void {
@@ -768,11 +1064,25 @@ function runCommand(cmd: ReadonlyArray<string>): void {
   }
 }
 
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, {
+    redirect: "follow",
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "tShop-Dev-Seed/2.0",
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} fetching ${url}`);
+  }
+  return (await response.json()) as T;
+}
+
 async function fetchBinary(url: string): Promise<Uint8Array> {
   const response = await fetch(url, {
     redirect: "follow",
     headers: {
-      "User-Agent": "tShop-Dev-Seed/1.0",
+      "User-Agent": "tShop-Dev-Seed/2.0",
     },
   });
   if (!response.ok) {
@@ -781,480 +1091,83 @@ async function fetchBinary(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-function inspectApkAbis(apkBytes: Uint8Array): Array<string> {
-  const view = new DataView(
-    apkBytes.buffer,
-    apkBytes.byteOffset,
-    apkBytes.byteLength,
-  );
-  const minEocdOffset = Math.max(0, apkBytes.byteLength - 65_557);
-  let eocdOffset = -1;
+async function mapWithConcurrency<TInput, TOutput>(
+  items: ReadonlyArray<TInput>,
+  concurrency: number,
+  worker: (item: TInput) => Promise<TOutput>,
+): Promise<Array<TOutput>> {
+  const results = Array.from<TOutput>({ length: items.length });
+  let nextIndex = 0;
 
-  for (
-    let offset = apkBytes.byteLength - 22;
-    offset >= minEocdOffset;
-    offset--
-  ) {
-    if (view.getUint32(offset, true) === ZIP_EOCD_SIGNATURE) {
-      eocdOffset = offset;
-      break;
+  async function runWorker(): Promise<void> {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex++;
+      results[current] = await worker(items[current]);
     }
   }
 
-  if (eocdOffset === -1) {
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return results;
+}
+
+function stripArtPrefix(url: string): string {
+  if (!url.startsWith(ART_URL_PREFIX)) {
     throw new Error(
-      "Invalid APK/ZIP archive: End of Central Directory not found.",
+      `Expected art URL starting with "${ART_URL_PREFIX}", got "${url}".`,
     );
   }
-
-  const totalEntries = view.getUint16(eocdOffset + 10, true);
-  const centralDirOffset = view.getUint32(eocdOffset + 16, true);
-  const decoder = new TextDecoder();
-  const abis = new Set<string>();
-
-  let pos = centralDirOffset;
-  for (let i = 0; i < totalEntries; i++) {
-    if (pos + 46 > apkBytes.byteLength) {
-      break;
-    }
-    if (view.getUint32(pos, true) !== ZIP_CEN_SIGNATURE) {
-      throw new Error(
-        "Invalid APK/ZIP archive: corrupt Central Directory entry.",
-      );
-    }
-    const nameLen = view.getUint16(pos + 28, true);
-    const extraLen = view.getUint16(pos + 30, true);
-    const commentLen = view.getUint16(pos + 32, true);
-    const name = decoder.decode(
-      apkBytes.subarray(pos + 46, pos + 46 + nameLen),
-    );
-    const match = APK_LIB_ABI_PATTERN.exec(name);
-    if (match !== null) {
-      abis.add(match[1]);
-    }
-    pos += 46 + nameLen + extraLen + commentLen;
-  }
-
-  return [...abis].sort();
+  return url.slice(ART_URL_PREFIX.length);
 }
 
-function parseImageMetadata(bytes: Uint8Array, label: string): ImageDimensions {
-  const ext = detectImageExtension(bytes, label);
-  switch (ext) {
-    case "png":
-      return { ext, ...parsePngDimensions(bytes, label) };
-    case "jpg":
-      return { ext, ...parseJpegDimensions(bytes, label) };
-    case "webp":
-      return { ext, ...parseWebpDimensions(bytes, label) };
-    default:
-      return assertNever(ext);
+function artContentType(filename: string): string {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith(".webp")) {
+    return "image/webp";
   }
+  if (lower.endsWith(".png")) {
+    return "image/png";
+  }
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  return "application/octet-stream";
 }
 
-function detectImageExtension(
-  bytes: Uint8Array,
-  label: string,
-): ImageExtension {
-  if (
-    bytes.byteLength >= 8 &&
-    PNG_SIGNATURE.every((byte, idx) => bytes[idx] === byte)
-  ) {
-    return "png";
-  }
-  if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8) {
-    return "jpg";
-  }
-  if (
-    bytes.byteLength >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return "webp";
-  }
-  throw new Error(`Unsupported or unrecognized image format for "${label}".`);
+function countDistinctCategories(entries: ReadonlyArray<Entry>): number {
+  return new Set(entries.map((entry) => entry.category)).size;
 }
 
-function parsePngDimensions(bytes: Uint8Array, label: string): ImageSize {
-  if (bytes.byteLength < 24) {
-    throw new Error(`Truncated PNG header for "${label}".`);
-  }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const chunkType = String.fromCharCode(
-    bytes[12],
-    bytes[13],
-    bytes[14],
-    bytes[15],
-  );
-  if (chunkType !== "IHDR") {
-    throw new Error(
-      `Expected PNG IHDR chunk for "${label}", found "${chunkType}".`,
-    );
-  }
-  return {
-    width: view.getUint32(16, false),
-    height: view.getUint32(20, false),
-  };
-}
-
-function parseJpegDimensions(bytes: Uint8Array, label: string): ImageSize {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let pos = 2;
-
-  while (pos < bytes.byteLength) {
-    if (bytes[pos] !== 0xff) {
-      throw new Error(`Malformed JPEG marker stream for "${label}".`);
-    }
-    while (pos < bytes.byteLength && bytes[pos] === 0xff) {
-      pos++;
-    }
-    if (pos >= bytes.byteLength) {
-      break;
-    }
-
-    const marker = bytes[pos++];
-    if (marker === 0xd9 || marker === 0xda) {
-      break;
-    }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      continue;
-    }
-    if (pos + 2 > bytes.byteLength) {
-      break;
-    }
-
-    const segmentLength = view.getUint16(pos, false);
-    if (isJpegSofMarker(marker) && pos + 7 <= bytes.byteLength) {
-      return {
-        height: view.getUint16(pos + 3, false),
-        width: view.getUint16(pos + 5, false),
-      };
-    }
-    pos += segmentLength;
-  }
-
-  throw new Error(`Could not find JPEG SOF frame dimensions for "${label}".`);
-}
-
-function isJpegSofMarker(marker: number): boolean {
-  return (
-    (marker >= 0xc0 && marker <= 0xc3) ||
-    (marker >= 0xc5 && marker <= 0xc7) ||
-    (marker >= 0xc9 && marker <= 0xcb) ||
-    (marker >= 0xcd && marker <= 0xcf)
-  );
-}
-
-function parseWebpDimensions(bytes: Uint8Array, label: string): ImageSize {
-  if (bytes.byteLength < 30) {
-    throw new Error(`Truncated WebP header for "${label}".`);
-  }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const fourcc = String.fromCharCode(
-    bytes[12],
-    bytes[13],
-    bytes[14],
-    bytes[15],
-  );
-
-  if (fourcc === "VP8X") {
-    const width = (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)) + 1;
-    const height = (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) + 1;
-    return { width, height };
-  }
-
-  if (fourcc === "VP8L") {
-    if (bytes[20] !== 0x2f) {
-      throw new Error(`Invalid WebP VP8L signature for "${label}".`);
-    }
-    const bits = view.getUint32(21, true);
-    return {
-      width: (bits & 0x3f_ff) + 1,
-      height: ((bits >> 14) & 0x3f_ff) + 1,
-    };
-  }
-
-  if (fourcc === "VP8 ") {
-    if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) {
-      throw new Error(`Invalid WebP VP8 keyframe header for "${label}".`);
-    }
-    return {
-      width: view.getUint16(26, true) & 0x3f_ff,
-      height: view.getUint16(28, true) & 0x3f_ff,
-    };
-  }
-
-  throw new Error(`Unsupported WebP chunk "${fourcc}" for "${label}".`);
-}
-
-function renderWayfinderIconPng(size: number): Uint8Array {
-  const rgba = new Uint8Array(size * size * 4);
-  const half = size / 2;
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const nx = (x + 0.5 - half) / half;
-      const ny = (y + 0.5 - half) / half;
-      const [r, g, b, a] = sampleWayfinderEmblem(nx, ny);
-      const offset = (y * size + x) * 4;
-      rgba[offset] = r;
-      rgba[offset + 1] = g;
-      rgba[offset + 2] = b;
-      rgba[offset + 3] = a;
-    }
-  }
-
-  return encodeRgbaPng(size, size, rgba);
-}
-
-function sampleWayfinderEmblem(
-  nx: number,
-  ny: number,
-): [number, number, number, number] {
-  const pixelWidth = 2 / ICON_SIZE;
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  let a = 0;
-
-  // Top display frame (dual-screen motif)
-  const topScreen = sdRoundedBox(nx, ny + 0.42, 0.56, 0.25, 0.08);
-  const topBorder = Math.abs(topScreen) - 0.032;
-  const topFillAlpha = smoothstep(pixelWidth, -pixelWidth, topScreen) * 0.2;
-  [r, g, b, a] = blendOver(r, g, b, a, 56, 189, 248, topFillAlpha);
-  const topStrokeAlpha = smoothstep(pixelWidth, -pixelWidth, topBorder) * 0.9;
-  [r, g, b, a] = blendOver(r, g, b, a, 125, 211, 252, topStrokeAlpha);
-
-  // Bottom display frame
-  const bottomScreen = sdRoundedBox(nx, ny - 0.42, 0.46, 0.22, 0.07);
-  const bottomBorder = Math.abs(bottomScreen) - 0.032;
-  const bottomFillAlpha =
-    smoothstep(pixelWidth, -pixelWidth, bottomScreen) * 0.16;
-  [r, g, b, a] = blendOver(r, g, b, a, 56, 189, 248, bottomFillAlpha);
-  const bottomStrokeAlpha =
-    smoothstep(pixelWidth, -pixelWidth, bottomBorder) * 0.78;
-  [r, g, b, a] = blendOver(r, g, b, a, 125, 211, 252, bottomStrokeAlpha);
-
-  // Compass ring centered between both screens
-  const radius = Math.hypot(nx, ny);
-  const badgeDisc = radius - 0.38;
-  const badgeAlpha = smoothstep(pixelWidth, -pixelWidth, badgeDisc) * 0.94;
-  [r, g, b, a] = blendOver(r, g, b, a, 15, 23, 42, badgeAlpha);
-
-  const ring = Math.abs(radius - 0.34) - 0.028;
-  const ringAlpha = smoothstep(pixelWidth, -pixelWidth, ring);
-  [r, g, b, a] = blendOver(r, g, b, a, 226, 232, 240, ringAlpha);
-
-  // Tilted compass diamond needle (north cyan, south crisp white)
-  const cos = Math.cos(Math.PI / 4);
-  const sin = Math.sin(Math.PI / 4);
-  const rx = nx * cos - ny * sin;
-  const ry = nx * sin + ny * cos;
-  const needle = Math.abs(rx) / 0.11 + Math.abs(ry) / 0.27 - 1;
-  const needleAlpha = smoothstep(pixelWidth * 4, -pixelWidth * 4, needle);
-  if (ry < 0) {
-    [r, g, b, a] = blendOver(r, g, b, a, 56, 189, 248, needleAlpha);
-  } else {
-    [r, g, b, a] = blendOver(r, g, b, a, 248, 250, 252, needleAlpha);
-  }
-
-  // Center pivot dot
-  const pivot = radius - 0.055;
-  const pivotAlpha = smoothstep(pixelWidth, -pixelWidth, pivot);
-  [r, g, b, a] = blendOver(r, g, b, a, 15, 23, 42, pivotAlpha);
-
-  return [
-    Math.round(r),
-    Math.round(g),
-    Math.round(b),
-    Math.round(Math.max(0, Math.min(1, a)) * 255),
-  ];
-}
-
-function sdRoundedBox(
-  px: number,
-  py: number,
-  halfW: number,
-  halfH: number,
-  radius: number,
-): number {
-  const qx = Math.abs(px) - halfW + radius;
-  const qy = Math.abs(py) - halfH + radius;
-  return (
-    Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
-    Math.min(Math.max(qx, qy), 0) -
-    radius
-  );
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-function blendOver(
-  dstR: number,
-  dstG: number,
-  dstB: number,
-  dstA: number,
-  srcR: number,
-  srcG: number,
-  srcB: number,
-  srcA: number,
-): [number, number, number, number] {
-  const outA = srcA + dstA * (1 - srcA);
-  if (outA <= 0) {
-    return [0, 0, 0, 0];
-  }
-  const outR = (srcR * srcA + dstR * dstA * (1 - srcA)) / outA;
-  const outG = (srcG * srcA + dstG * dstA * (1 - srcA)) / outA;
-  const outB = (srcB * srcA + dstB * dstA * (1 - srcA)) / outA;
-  return [outR, outG, outB, outA];
-}
-
-function encodeRgbaPng(
-  width: number,
-  height: number,
-  rgba: Uint8Array,
-): Uint8Array {
-  const stride = width * 4;
-  const raw = new Uint8Array((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (stride + 1)] = 0;
-    raw.set(rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  }
-
-  const ihdr = new Uint8Array(13);
-  const ihdrView = new DataView(ihdr.buffer);
-  ihdrView.setUint32(0, width, false);
-  ihdrView.setUint32(4, height, false);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-
-  const idat = new Uint8Array(deflateSync(raw));
-  const chunks = [
-    PNG_SIGNATURE,
-    pngChunk("IHDR", ihdr),
-    pngChunk("IDAT", idat),
-    pngChunk("IEND", new Uint8Array(0)),
-  ];
-
-  const totalLength = chunks.reduce((sum, part) => sum + part.byteLength, 0);
-  const out = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const part of chunks) {
-    out.set(part, offset);
-    offset += part.byteLength;
-  }
-  return out;
-}
-
-function pngChunk(type: string, data: Uint8Array): Uint8Array {
-  const chunk = new Uint8Array(12 + data.byteLength);
-  const view = new DataView(chunk.buffer);
-  view.setUint32(0, data.byteLength, false);
-  for (let i = 0; i < 4; i++) {
-    chunk[4 + i] = type.charCodeAt(i);
-  }
-  chunk.set(data, 8);
-  const crc = crc32(chunk.subarray(4, 8 + data.byteLength));
-  view.setUint32(8 + data.byteLength, crc, false);
-  return chunk;
-}
-
-function buildCrc32Table(): Uint32Array {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let bit = 0; bit < 8; bit++) {
-      c = (c & 1) !== 0 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-}
-
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xff_ff_ff_ff;
-  for (let i = 0; i < bytes.byteLength; i++) {
-    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xff_ff_ff_ff) >>> 0;
-}
-
-function imageContentType(ext: ImageExtension): string {
-  switch (ext) {
-    case "png":
-      return "image/png";
-    case "jpg":
-      return "image/jpeg";
-    case "webp":
-      return "image/webp";
-    default:
-      return assertNever(ext);
-  }
-}
-
-function parseSeedChannel(args: ReadonlyArray<string>): SeedChannel {
-  if (args.includes("--beta")) {
-    return "beta";
-  }
-  return "stable";
+function formatMiB(bytes: number): string {
+  return `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`;
 }
 
 function ensureCacheDirs(): void {
   mkdirSync(APK_CACHE_DIR, { recursive: true });
   mkdirSync(ART_CACHE_DIR, { recursive: true });
-  mkdirSync(OUT_CACHE_DIR, { recursive: true });
 }
 
 function printSummary(
-  channel: SeedChannel,
-  activeRelease: PreparedRelease,
-  allReleases: ReadonlyArray<PreparedRelease>,
-  icon: PreparedImage,
-  feature: PreparedImage,
-  screenshots: ReadonlyArray<PreparedImage>,
+  options: SeedOptions,
+  catalog: Catalog,
   artifacts: ReturnType<typeof buildSignedArtifacts>,
+  artCount: number,
+  apkCount: number,
 ): void {
-  const abiLabel =
-    activeRelease.abis.length === 0
-      ? "universal (no native lib/ entries)"
-      : activeRelease.abis.join(", ");
-
   console.log("");
   console.log("=== tShop Local Dev Seed Complete ===");
-  console.log(`Channel:        ${channel}`);
+  console.log(`Source:         ${options.sourceUrl}`);
   console.log(
-    `Active release: ${WAYFINDER_NAME} ${activeRelease.spec.versionName} (versionCode ${activeRelease.spec.versionCode})`,
+    `Apps seeded:    ${catalog.entries.length} across ${catalog.categories.length} categories`,
   );
-  console.log(
-    `Seeded history: ${allReleases.map((r) => `${r.spec.versionName} (${r.state})`).join(", ")}`,
-  );
-  console.log(`APK SHA-256:    ${activeRelease.spec.sha256}`);
-  console.log(`APK size:       ${activeRelease.sizeBytes} bytes`);
-  console.log(`APK ABIs:       ${abiLabel}`);
-  console.log(
-    `Icon art:       /art/${icon.filename} (${icon.width}x${icon.height})`,
-  );
-  console.log(
-    `Feature art:    /art/${feature.filename} (${feature.width}x${feature.height})`,
-  );
-  for (const shot of screenshots) {
-    console.log(
-      `Screenshot:     /art/${shot.filename} (${shot.width}x${shot.height}, ${shot.label})`,
-    );
+  for (const frame of catalog.categories) {
+    console.log(`  - ${frame.name.en} (${frame.id}): ${frame.entries.length}`);
   }
-  console.log(`Catalog SHA256: ${artifacts.catalogSha256}`);
+  console.log(`Art uploaded:   ${artCount} files`);
+  console.log(
+    `APKs uploaded:  ${options.skipApks ? "skipped (--no-apks)" : `${apkCount} files`}`,
+  );
   console.log(
     `Catalog URL:    ${artifacts.catalogUrl} (${artifacts.catalogBytes.byteLength} bytes)`,
   );
@@ -1264,10 +1177,6 @@ function printSummary(
   console.log("");
   console.log("Start the local dev server with:");
   console.log("  bun run dev");
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unexpected value: ${String(value)}`);
 }
 
 await main();
