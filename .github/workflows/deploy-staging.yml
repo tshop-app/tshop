@@ -437,3 +437,11 @@ jobs:
           bun run cli/src/bin.ts publish keys verify \
             https://staging.tshop.dev/pointer.json \
             --pubkey "$pubkey"
+
+      - name: Run staging store GC
+        if: inputs.publish_client
+        env:
+          TSHOP_URL: https://staging.tshop.dev
+          TSHOP_TOKEN: ${{ secrets.TSHOP_STAGING_CI_TOKEN }}
+        run: |
+          bun run cli/src/bin.ts store gc
