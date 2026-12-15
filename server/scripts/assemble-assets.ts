@@ -20,7 +20,7 @@ function main(): void {
   const { target, requireDemo } = parseArgs(process.argv.slice(2));
   const bundleDir = path.join(SERVER_ROOT, `.${target}-bundle`);
   const assetsDir = path.join(SERVER_ROOT, `.${target}-assets`);
-  const demoDir = path.join(assetsDir, "demo");
+  const appDir = path.join(assetsDir, "app");
 
   if (!existsSync(VOID_BUNDLE_DIR) || !existsSync(VOID_ASSETS_DIR)) {
     throw new Error(
@@ -37,7 +37,7 @@ function main(): void {
   cpSync(VOID_ASSETS_DIR, assetsDir, { recursive: true });
 
   if (existsSync(FLUTTER_WEB_DIR)) {
-    cpSync(FLUTTER_WEB_DIR, demoDir, { recursive: true });
+    cpSync(FLUTTER_WEB_DIR, appDir, { recursive: true });
     console.log(
       `Assembled ${target} bundle + assets (Void + Flutter web demo) in ${bundleDir} and ${assetsDir}`,
     );

@@ -21,7 +21,7 @@ fi
 
 case "$target" in
   web)
-    ./flutterw build web --no-wasm-dry-run --base-href /demo/ "${defines[@]}" "$@"
+    ./flutterw build web --no-wasm-dry-run --base-href /app/ "${defines[@]}" "$@"
     rm -f build/web/.last_build_id
     ;;
   apk)

@@ -42,7 +42,7 @@ flowchart TB
     end
 
     subgraph Edge["Unified Void Worker (tshop.dev / staging.tshop.dev)"]
-        Public["Public Storefront & Downloads\n/ · /demo · /pointer.json · /catalog/* · /art/*\n/stats/* · /apk/* · /tshop.apk"]
+        Public["Public Storefront & Downloads\n/ · /app · /pointer.json · /catalog/* · /art/*\n/stats/* · /apk/* · /tshop.apk"]
         CliAuth["/auth/cli\n(Path-scoped Cloudflare Access)"]
         AdminApi["/api/admin/* & /api/auth/*\n(Bearer Token Auth only)"]
         CdnDegrade["Emergency Degrade Host (cdn.tshop...)\nCached R2 · Uncounted (off by default)"]
@@ -87,7 +87,7 @@ Three practical isolation boundaries protect the runtime and signing pipeline:
 1. **Unified Worker with Bearer-gated Admin API** *(consciously relaxes an
    earlier separate-Worker split between `/apk/*` and `CATALOG_DB` in favor of
    100% staging/production parity on a single Void Worker)*:
-   - Public storefront & download routes (`/`, `/demo`, `/pointer.json`,
+   - Public storefront & download routes (`/`, `/app`, `/pointer.json`,
      `/catalog/*`, `/art/*`, `/apk/*`, `/tshop.apk`, `/stats/*`) read only from
      `ASSETS_BUCKET`, `APKS_BUCKET`, and `ANALYTICS_DB` and never touch
      `CATALOG_DB`.

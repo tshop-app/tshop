@@ -345,15 +345,15 @@ jobs:
             sleep 3
           done
           for attempt in 1 2 3 4 5; do
-            html="$(curl -fsSL https://staging.tshop.dev/demo || true)"
-            if [[ "$html" == *'<base href="/demo/">'* && "$html" == *'flutter_bootstrap.js'* ]]; then
-              echo "Staging web demo check passed"
+            html="$(curl -fsSL https://staging.tshop.dev/app || true)"
+            if [[ "$html" == *'<base href="/app/">'* && "$html" == *'flutter_bootstrap.js'* ]]; then
+              echo "Staging web app check passed"
               exit 0
             fi
-            echo "Demo attempt $attempt failed; retrying..."
+            echo "Web app attempt $attempt failed; retrying..."
             sleep 3
           done
-          echo "::error::Staging web demo check failed"
+          echo "::error::Staging web app check failed"
           exit 1
 
       - name: Download staging APK artifact

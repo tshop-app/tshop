@@ -359,7 +359,7 @@ export function buildRobotsTxt(context: SeoRequestContext): string {
         "User-agent: LinkedInBot",
         "User-agent: TelegramBot",
         "User-agent: WhatsApp",
-        "Allow: /demo/",
+        "Allow: /app/",
         "Allow: /art/",
         "Disallow: /",
         "",

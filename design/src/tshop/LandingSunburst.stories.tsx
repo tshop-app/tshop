@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { LandingSunburst } from './LandingSunburst.tsx'
 
-const STORYBOOK_LIVE_DEMO_URL = 'https://tshop.dev/demo/'
+const STORYBOOK_LIVE_DEMO_URL = 'https://tshop.dev/app/'
 
 const meta = {
   title: 'Landing Page/Concept 1 - eShop Sunburst',

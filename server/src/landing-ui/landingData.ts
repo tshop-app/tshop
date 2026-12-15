@@ -155,7 +155,7 @@ export function useIsSafari(): boolean {
 
 /**
  * SSR-safe hook that returns true when the viewport is too small (phones in
- * portrait or landscape, or narrow panes) to embed the `/demo` iframe inline.
+ * portrait or landscape, or narrow panes) to embed the `/app` iframe inline.
  */
 export function useIsSmallScreen(forceSmallScreen?: boolean): boolean {
   const detected = useSyncExternalStore(

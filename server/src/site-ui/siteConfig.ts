@@ -5,7 +5,7 @@ import tshopIconUrl from "./assets/tshop-icon.png";
 export const SITE_LINKS = {
   home: "/",
   download: "/tshop.apk",
-  demo: "/demo",
+  demo: "/app",
   faq: "/faq",
   securityFaq: "/security-faq",
   suggest: "/suggest",

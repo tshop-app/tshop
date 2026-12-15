@@ -37,7 +37,7 @@ type FeatureIconKind = (typeof FEATURE_CARDS)[number]["kind"];
 /**
  * Main tShop landing page ("eShop Sunburst").
  * Full-bleed tShop Orange hero above the fold featuring the official app icon
- * front-and-center, with the interactive `/demo` player bridging the orange
+ * front-and-center, with the interactive `/app` player bridging the orange
  * hero and the pinstriped Day/Night canvas below.
  */
 export function LandingPageView() {

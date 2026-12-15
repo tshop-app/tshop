@@ -74,7 +74,7 @@ const TRUST_PILLARS = [
 
 /**
  * Concept 2 - "Handheld Deck" (AYN Thor Clamshell).
- * Frames the interactive `/demo` media player inside the top screen of an
+ * Frames the interactive `/app` media player inside the top screen of an
  * AYN Thor dual-screen clamshell right above the fold, with the bottom screen
  * showing controller hints and a "Why not Obtainium?" comparison below.
  */
