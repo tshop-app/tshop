@@ -9,6 +9,7 @@ import 'package:tshop/src/crash/crash_report_dialog.dart';
 import 'package:tshop/src/crash/crash_reporter.dart';
 import 'package:tshop/src/input/controller_required_gate.dart';
 import 'package:tshop/src/input/input_providers.dart';
+import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/routing/app_router.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -40,6 +41,10 @@ class TshopApp extends HookConsumerWidget {
         unawaited(ref.read(catalogProvider.notifier).refresh(silent: true));
       }
 
+      void triggerInstalledPackagesRefresh() {
+        unawaited(ref.read(installedPackagesProvider.notifier).refresh());
+      }
+
       void startPeriodicTimer() {
         periodicTimer?.cancel();
         if (refreshInterval <= Duration.zero) {
@@ -66,6 +71,7 @@ class TshopApp extends HookConsumerWidget {
             if (lostFocus) {
               lostFocus = false;
               triggerBackgroundRefresh();
+              triggerInstalledPackagesRefresh();
             }
           } else {
             lostFocus = true;

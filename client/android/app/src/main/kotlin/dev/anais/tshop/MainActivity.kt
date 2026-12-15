@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(IO_THREAD_COUNT)
     private lateinit var controllerLayoutMonitor: ControllerLayoutMonitor
+    private lateinit var packageChangeMonitor: PackageChangeMonitor
 
     @Volatile
     private var installEventSink: EventChannel.EventSink? = null
@@ -48,6 +49,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         controllerLayoutMonitor = ControllerLayoutMonitor(applicationContext, mainHandler)
+        packageChangeMonitor = PackageChangeMonitor(applicationContext)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
         MethodChannel(messenger, APP_SERVICES_CHANNEL)
@@ -61,9 +63,11 @@ class MainActivity : FlutterActivity() {
                         events: EventChannel.EventSink,
                     ) {
                         installEventSink = events
+                        packageChangeMonitor.start(::emitInstallEvent)
                     }
 
                     override fun onCancel(arguments: Any?) {
+                        packageChangeMonitor.stop()
                         installEventSink = null
                     }
                 },
@@ -151,6 +155,9 @@ class MainActivity : FlutterActivity() {
         PackageInstallerBridge.setEventListener(null)
         if (::controllerLayoutMonitor.isInitialized) {
             controllerLayoutMonitor.stop()
+        }
+        if (::packageChangeMonitor.isInitialized) {
+            packageChangeMonitor.stop()
         }
         installEventSink = null
         gamepadHatSink = null

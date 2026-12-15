@@ -12,6 +12,7 @@ import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
+import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_button.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
@@ -278,15 +279,32 @@ void main() {
 
         expect(find.text('Open'), findsOneWidget);
         expect(find.text('Uninstall'), findsOneWidget);
+        final uninstallHint = tester.widget<TshopLegendHint>(
+          find.ancestor(
+            of: find.text('Uninstall'),
+            matching: find.byType(TshopLegendHint),
+          ),
+        );
+        expect(uninstallHint.item.button, PadButton.y);
 
         await tester.tap(find.text('Open'));
         await tester.pump();
         expect(services.openedPackages, <String>[entry.packageName]);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonStart);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonStart);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonY);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonY);
         await tester.pump();
         expect(services.uninstalledPackages, <String>[entry.packageName]);
+
+        // Android finishes uninstalling asynchronously and emits PackageChanged.
+        services
+          ..installedPackages = const <InstalledPackage>[]
+          ..emitInstallEvent(PackageChanged(packageName: entry.packageName));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Install'), findsOneWidget);
+        expect(find.text('Open'), findsNothing);
+        expect(find.text('Uninstall'), findsNothing);
       },
     );
 
@@ -835,7 +853,7 @@ void main() {
         await tester.pump();
         expect(services.openedPackages, <String>[entry.packageName]);
 
-        // Tap [+] Uninstall -> triggers uninstall.
+        // Tap [Y] Uninstall -> triggers uninstall.
         await tester.tap(
           find.descendant(of: legendFinder, matching: find.text('Uninstall')),
         );

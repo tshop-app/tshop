@@ -414,15 +414,15 @@ class DetailPage extends HookConsumerWidget {
             unawaited(openExternalUrl(entry.homepageUrl));
           }
         case GamepadAction.menu:
-          if (canUninstall) {
-            handleUninstall();
-          }
+          break;
         case GamepadAction.tabPrev:
           context.go('/settings');
         case GamepadAction.tabNext:
           context.go('/library');
         case GamepadAction.searchOrRetry:
-          if (appState.status == AppCatalogStatus.failed) {
+          if (canUninstall) {
+            handleUninstall();
+          } else if (appState.status == AppCatalogStatus.failed) {
             handleRetry();
           }
       }
@@ -586,7 +586,7 @@ class DetailPage extends HookConsumerWidget {
                         middle: canUninstall
                             ? TshopLegendHint(
                                 item: LegendItem(
-                                  button: PadButton.plus,
+                                  button: PadButton.y,
                                   label: 'Uninstall',
                                   onTap: handleUninstall,
                                 ),
