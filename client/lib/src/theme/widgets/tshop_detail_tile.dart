@@ -3,6 +3,7 @@ import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
 import 'package:tshop/src/theme/widgets/tshop_chip.dart';
 import 'package:tshop/src/theme/widgets/tshop_progress_fill.dart';
+import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
 
 const double _detailIconSize = 48;
@@ -12,7 +13,6 @@ const double _detailMarkGlyphSize = 10;
 const double _detailFrameTopPadding = 9;
 const double _detailFrameBottomPadding = 12;
 const double _detailFrameHorizontalPadding = 12;
-const double _detailFrameHeaderHeight = 22;
 const double _detailFrameHeaderSpacing = 12;
 const double _detailGridHorizontalGap = 8;
 const double _detailGridVerticalGap = 7;
@@ -224,7 +224,7 @@ class TshopDetailFrame extends StatelessWidget {
   /// Detail tiles rendered in row-major order.
   final List<Widget> tiles;
 
-  /// Count displayed next to [label]; defaults to `tiles.length`.
+  /// Count displayed at the trailing edge of the heading; defaults to `tiles.length`.
   final int? count;
 
   /// Number of columns (2 on landscape, 1 on compact/square).
@@ -233,7 +233,6 @@ class TshopDetailFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tshop;
-    final text = Theme.of(context).textTheme;
     final safeCols = columns < 1 ? 1 : columns;
 
     final rows = <Widget>[
@@ -266,22 +265,7 @@ class TshopDetailFrame extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: _detailFrameHeaderSpacing,
         children: [
-          SizedBox(
-            height: _detailFrameHeaderHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Row(
-                spacing: 8,
-                children: [
-                  Text(label, style: text.titleMedium),
-                  Text(
-                    '${count ?? tiles.length}',
-                    style: text.labelMedium?.copyWith(color: tokens.ink3),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          TshopFrameHeading(label: label, count: count ?? tiles.length),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

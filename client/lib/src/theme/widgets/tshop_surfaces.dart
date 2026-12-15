@@ -32,7 +32,7 @@ class TshopFrame extends StatelessWidget {
   /// Tiles, filled top-to-bottom then left-to-right.
   final List<Widget> tiles;
 
-  /// Number shown next to the label.
+  /// Number shown at the trailing edge of the heading.
   final int? count;
 
   /// Tiles per column: 3 on Thor, 4 on square panels.
@@ -47,7 +47,6 @@ class TshopFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tshop;
-    final text = Theme.of(context).textTheme;
     final columns = <Widget>[
       for (var start = 0; start < tiles.length; start += rows)
         Column(
@@ -70,38 +69,63 @@ class TshopFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(TshopMetrics.shelfRadius),
         boxShadow: tokens.shelfShadow,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: _frameHeaderSpacing,
-        children: [
-          SizedBox(
-            height: _frameHeaderHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: IntrinsicWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: _frameHeaderSpacing,
+          children: [
+            TshopFrameHeading(label: label, count: count ?? tiles.length),
+            SizedBox(
+              height: rows * tileSize + (rows - 1) * gap,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  Text(label, style: text.titleMedium),
-                  Text(
-                    '${count ?? tiles.length}',
-                    style: text.labelMedium?.copyWith(color: tokens.ink3),
-                  ),
-                ],
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: gap,
+                children: columns,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Category name on the leading edge, item count trailing, sharing a text baseline.
+class TshopFrameHeading extends StatelessWidget {
+  /// Creates a frame heading.
+  const TshopFrameHeading({required this.label, required this.count, super.key});
+
+  /// Section title, such as "Emulators".
+  final String label;
+
+  /// Number of items in the section.
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tshop;
+    final text = Theme.of(context).textTheme;
+    return SizedBox(
+      height: _frameHeaderHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Align(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text(label, style: text.titleMedium?.copyWith(height: 1)),
+              Text(
+                '$count',
+                style: text.labelMedium?.copyWith(color: tokens.ink3, height: 1),
+              ),
+            ],
           ),
-          SizedBox(
-            height: rows * tileSize + (rows - 1) * gap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: gap,
-              children: columns,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

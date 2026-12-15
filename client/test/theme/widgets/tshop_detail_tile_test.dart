@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
 import 'package:tshop/src/theme/widgets/tshop_chip.dart';
 import 'package:tshop/src/theme/widgets/tshop_detail_tile.dart';
+import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
 
 final Uint8List _transparentPng = Uint8List.fromList(const <int>[
@@ -136,6 +137,42 @@ void main() {
       final dolphinRect1 = tester.getRect(find.text('Dolphin'));
       final ppssppRect1 = tester.getRect(find.text('PPSSPP'));
       expect(ppssppRect1.top, greaterThan(dolphinRect1.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('TshopDetailFrame right-aligns the count on the label baseline', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTshopTheme(Brightness.light),
+          home: const Scaffold(
+            body: SizedBox(
+              width: 800,
+              child: TshopDetailFrame(
+                label: 'Emulators',
+                tiles: [
+                  SizedBox(height: 64, width: double.infinity),
+                  SizedBox(height: 64, width: double.infinity),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final headingRow = tester.widget<Row>(
+        find.descendant(of: find.byType(TshopFrameHeading), matching: find.byType(Row)),
+      );
+      expect(headingRow.crossAxisAlignment, CrossAxisAlignment.baseline);
+      expect(headingRow.textBaseline, TextBaseline.alphabetic);
+      expect(headingRow.mainAxisAlignment, MainAxisAlignment.spaceBetween);
+
+      final labelFinder = find.text('Emulators');
+      final countFinder = find.text('2');
+      final frameRect = tester.getRect(find.byType(TshopDetailFrame));
+      final countRect = tester.getRect(countFinder);
+      // Frame padding 12 + heading padding 2.
+      expect(countRect.right, closeTo(frameRect.right - 14, 1.0));
+      expect(tester.getRect(labelFinder).left, lessThan(countRect.left));
       expect(tester.takeException(), isNull);
     });
   });
