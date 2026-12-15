@@ -69,7 +69,7 @@ export function RawDatasetExplorer({
           <h3>Raw weekly dataset &amp; stats.json</h3>
           <p className="ts-stats-sub">
             The same machine-readable JSON published at{" "}
-            <code>/stats/stats.json</code> (refreshed every 15 minutes).
+            <code>/stats/stats.json</code> (refreshed every 6 hours).
           </p>
         </div>
 
