@@ -131,6 +131,15 @@ function serveCachedAsset(
   return cached;
 }
 
+export function resolveArtContentType(pathname: string): string | null {
+  const artMatch = ART_PATH_PATTERN.exec(pathname);
+  if (artMatch === null) {
+    return null;
+  }
+  const ext = parseArtExtension(artMatch[2]);
+  return ext === null ? null : artContentType(ext);
+}
+
 function resolveStaticTarget(pathname: string): StaticAssetTarget | null {
   if (pathname === POINTER_PATH) {
     return {

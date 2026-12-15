@@ -234,7 +234,7 @@ describe("oEmbed endpoint resolution", () => {
 });
 
 describe("robots.txt and sitemap.xml generation", () => {
-  it("allows crawling and declares sitemap on production, and disallows all on staging", () => {
+  it("allows indexing production but limits staging to link previews", () => {
     const prodRobots = buildRobotsTxt({
       requestUrl: "https://tshop.dev/robots.txt",
       tshopEnv: "production",
@@ -248,7 +248,11 @@ describe("robots.txt and sitemap.xml generation", () => {
       requestUrl: "https://staging.tshop.dev/robots.txt",
       tshopEnv: "staging",
     });
-    expect(stagingRobots).toBe("User-agent: *\nDisallow: /\n");
+    expect(stagingRobots).toContain("User-agent: Discordbot");
+    expect(stagingRobots).toContain("User-agent: Slackbot");
+    expect(stagingRobots).toContain("User-agent: Slack-ImgProxy");
+    expect(stagingRobots).toContain("Allow: /demo/\nAllow: /art/\nDisallow: /");
+    expect(stagingRobots).toContain("User-agent: *\nDisallow: /\n");
   });
 
   it("generates a valid XML sitemap containing all canonical public URLs", () => {
