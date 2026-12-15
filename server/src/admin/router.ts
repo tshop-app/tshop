@@ -176,6 +176,7 @@ function isPublishScopedPath(pathname: string): boolean {
     pathname === ADMIN_PATHS.PUBLISH_VERIFY_APKS ||
     pathname === ADMIN_PATHS.PUBLISH_R2_ARTIFACTS ||
     pathname === ADMIN_PATHS.PUBLISH_RECEIPT ||
+    pathname === ADMIN_PATHS.GC ||
     pathname.startsWith(PUBLISH_BACKUP_PREFIX)
   );
 }
@@ -201,8 +202,7 @@ function isCatalogSyncScopedPath(pathname: string): boolean {
     pathname.startsWith(DUMP_APK_PREFIX) ||
     pathname === ADMIN_PATHS.RESTORE_CHECK_BLOBS ||
     pathname === ADMIN_PATHS.RESTORE ||
-    pathname === ADMIN_PATHS.UPLOAD_ASSET ||
-    pathname === ADMIN_PATHS.GC
+    pathname === ADMIN_PATHS.UPLOAD_ASSET
   );
 }
 
@@ -291,10 +291,6 @@ async function dispatchCatalogSyncRoute(
     return handleUploadAsset(request, env);
   }
 
-  if (pathname === ADMIN_PATHS.GC) {
-    return handleRunGc(request, env, auth);
-  }
-
   return adminError("not_found", `Route "${pathname}" not found.`, 404);
 }
 
@@ -315,6 +311,9 @@ async function dispatchPublishRoute(
   }
   if (pathname === ADMIN_PATHS.PUBLISH_RECEIPT) {
     return handlePublishReceipt(request, env, auth);
+  }
+  if (pathname === ADMIN_PATHS.GC) {
+    return handleRunGc(request, env, auth);
   }
 
   if (pathname.startsWith(PUBLISH_BACKUP_PREFIX)) {

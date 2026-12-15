@@ -496,7 +496,7 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
 });
 
 describe("CI_CLIENT_RELEASE_TOKEN and CATALOG_SYNC_TOKEN scoping", () => {
-  it("allows CI_CLIENT_RELEASE_TOKEN only on whoami, apk upload, client-releases, and publish endpoints", async () => {
+  it("allows CI_CLIENT_RELEASE_TOKEN only on whoami, apk upload, client-releases, publish, and gc endpoints", async () => {
     const ciToken = "tshop_ci_super_secret_token_for_staging";
     const { env, ctx } = createTestHarness({
       CI_CLIENT_RELEASE_TOKEN: ciToken,
@@ -580,9 +580,22 @@ describe("CI_CLIENT_RELEASE_TOKEN and CATALOG_SYNC_TOKEN scoping", () => {
     );
     expect(bundleRes.status).toBe(200);
 
+    const gcRes = await worker.fetch(
+      new Request(`${BASE_URL}/api/admin/gc`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ciToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ dryRun: true }),
+      }),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(gcRes.status).toBe(200);
+
     for (const [method, path] of [
       ["GET", "/api/admin/apps"],
-      ["POST", "/api/admin/gc"],
       ["GET", "/api/admin/settings/degrade"],
       ["GET", "/api/admin/audit-log"],
       ["GET", "/api/admin/alerts"],
