@@ -16,3 +16,21 @@ tShop does *not* have any copyrighted games or other content, only software that
 ### Why 'tShop'?
 
 The name is inspired by the 3DS Homebrew App Store 'hShop', but originally built for the Ayn Thor. So, tShop!
+
+### Running Locally
+
+You'll need [Bun](https://bun.sh), [FVM](https://fvm.app), [Tailscale](https://tailscale.com) (so your handheld or emulator can reach your dev server), and the Android SDK + JDK 21 for Android builds (or Chrome for the web demo).
+
+```bash
+# 1. Seed and start the local server (http://0.0.0.0:8787)
+bun install
+bun run --cwd server seed
+bun run dev
+
+# 2. In another terminal, run the client
+cd client
+fvm install
+./flutterw run            # Android handheld (or `-d chrome` for web)
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup, tests, and PR guide.
