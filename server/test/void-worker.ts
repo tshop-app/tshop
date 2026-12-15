@@ -31,6 +31,7 @@ import { GET as apkFileGet } from "../routes/apk/[file]";
 import { GET as artFileGet } from "../routes/art/[file]";
 import { GET as authCliGet } from "../routes/auth/cli";
 import { GET as catalogFileGet } from "../routes/catalog/[file]";
+import { GET as demoGet } from "../routes/demo/[...path]";
 import { GET as healthGet } from "../routes/health";
 import { GET as oembedGet } from "../routes/oembed.json";
 import { GET as pointerGet } from "../routes/pointer.json";
@@ -235,6 +236,13 @@ function matchRoute(pathname: string): MatchedRoute | null {
         };
       }
     }
+  }
+
+  if (pathname.startsWith("/demo/")) {
+    return {
+      module: { GET: demoGet as unknown as VoidHandler },
+      params: { path: pathname.slice("/demo/".length) },
+    };
   }
 
   if (pathname.startsWith(API_PREFIX)) {

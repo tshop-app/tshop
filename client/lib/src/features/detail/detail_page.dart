@@ -120,13 +120,23 @@ final class DetailFocusScreenshot extends DetailFocusZone {
 class DetailPage extends HookConsumerWidget {
   /// Creates a detail page for the catalog entry matching [packageName].
   const DetailPage({
-    required this.packageName,
+    required String this.packageName,
     super.key,
     this.onLaunchUrl,
-  });
+  }) : slug = null;
+
+  /// Creates a detail page addressed by a catalog [slug].
+  const DetailPage.bySlug({
+    required String this.slug,
+    super.key,
+  }) : packageName = null,
+       onLaunchUrl = null;
 
   /// Android package name identifying the entry to display.
-  final String packageName;
+  final String? packageName;
+
+  /// Catalog slug for a shared web link, resolved once the catalog loads.
+  final String? slug;
 
   /// Optional URL launcher override for testing external links.
   final UrlLauncherCallback? onLaunchUrl;
@@ -134,7 +144,9 @@ class DetailPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogAsync = ref.watch(catalogProvider);
-    final appState = ref.watch(resolvedAppStateProvider(packageName));
+    final resolvedPackage =
+        packageName ?? catalogAsync.value?.catalog.entries.where((entry) => entry.slug == slug).firstOrNull?.packageName;
+    final appState = resolvedPackage == null ? null : ref.watch(resolvedAppStateProvider(resolvedPackage));
     final libraryCount = ref.watch(libraryBadgeCountProvider);
     final cacheManager = ref.watch(imageCacheProvider);
     final privacyMode = ref.watch(privacyModeProvider);
@@ -159,7 +171,7 @@ class DetailPage extends HookConsumerWidget {
         pageScrollController.jumpTo(0);
       }
       return null;
-    }, <Object>[packageName]);
+    }, <Object?>[resolvedPackage]);
 
     useEffect(() {
       final current = focus.value;
@@ -339,7 +351,7 @@ class DetailPage extends HookConsumerWidget {
         return;
       }
       final clamped = index.clamp(0, screenshots.length - 1);
-      unawaited(context.push('/app/$packageName/screenshots/$clamped'));
+      unawaited(context.push('/app/${entry.packageName}/screenshots/$clamped'));
     }
 
     final scrollDuration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160);
@@ -531,7 +543,7 @@ class DetailPage extends HookConsumerWidget {
                                       bottom: _screenshotStripBottomPad,
                                     ),
                                     child: _DetailScreenshotStrip(
-                                      packageName: packageName,
+                                      packageName: entry.packageName,
                                       screenshots: screenshots,
                                       focusedIndex: switch (focus.value) {
                                         DetailFocusScreenshot(:final index) when !choosingVariant.value => index,

@@ -21,6 +21,7 @@ import 'package:tshop/src/input/shelf_focus_controller.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -311,13 +312,10 @@ class LibraryPage extends HookConsumerWidget {
 
       if (item.status == AppCatalogStatus.awaitingConfirm) {
         final launched = await ref.read(installQueueProvider.notifier).confirmPendingInstall(packageName);
-        if (!launched && context.mounted) {
-          unawaited(context.push('/app/$packageName'));
-        }
-        return;
+        if (launched) return;
       }
       if (context.mounted) {
-        unawaited(context.push('/app/$packageName'));
+        unawaited(context.push(AppRoutes.detail(item.entry, standaloneWeb: ref.read(standaloneWebProvider))));
       }
     }
 

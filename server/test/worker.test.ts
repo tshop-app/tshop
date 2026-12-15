@@ -138,10 +138,51 @@ describe("worker routing and /health", () => {
       expect(runWorkerFirst).toContain("/*");
       expect(runWorkerFirst).toContain("!/assets/*");
       expect(runWorkerFirst).toContain("!/demo");
-      expect(runWorkerFirst).toContain("!/demo/*");
+      expect(runWorkerFirst).toContain("!/demo/");
+      expect(runWorkerFirst).toContain("!/demo/assets/*");
+      expect(runWorkerFirst).toContain("!/demo/main.dart.js");
+      expect(runWorkerFirst).not.toContain("!/demo/*");
       for (const file of publicFiles) {
         expect(runWorkerFirst).toContain(`!/${file}`);
       }
+    }
+  });
+
+  it("serves the Flutter shell for demo routes but not missing assets", async () => {
+    const { env, ctx } = createTestHarness();
+    const bindings = {
+      ...env,
+      ASSETS: {
+        async fetch(request: Request) {
+          return new Response(request.url, {
+            status: request.url === `${BASE_URL}/demo/` ? 200 : 404,
+          });
+        },
+      },
+    };
+    for (const path of [
+      "dolphin",
+      "some-app",
+      "settings",
+      "app/org.example/screenshots/0",
+    ]) {
+      const res = await worker.fetch(
+        new Request(`${BASE_URL}/demo/${path}`),
+        bindings,
+        ctx.asExecutionContext(),
+      );
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe(`${BASE_URL}/demo/`);
+    }
+
+    for (const path of ["missing.js", "assets/missing", "icons/missing.png"]) {
+      const res = await worker.fetch(
+        new Request(`${BASE_URL}/demo/${path}`),
+        bindings,
+        ctx.asExecutionContext(),
+      );
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe(`${BASE_URL}/demo/${path}`);
     }
   });
 
