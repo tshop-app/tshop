@@ -947,6 +947,144 @@ void main() {
     );
 
     test(
+      'PackageChanged refreshes installed packages after async uninstall completes',
+      () async {
+        final entry = _makeEntry(
+          packageName: 'org.example.asyncuninstall',
+          name: 'Async App',
+          versionCode: 100,
+          sha256: '8' * 64,
+        );
+        final fakeServices = _FakeAppServices(
+          device: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a'],
+            sdkInt: 34,
+            hasPServiceBridge: false,
+          ),
+          installedPackages: <InstalledPackage>[
+            const InstalledPackage(
+              packageName: 'org.example.asyncuninstall',
+              versionCode: 100,
+              signingSha256: 'aabbccdd',
+            ),
+          ],
+        );
+        final fakeDownloader = _FakeApkDownloader(
+          onDownload: (request) async => '/tmp/unused.apk',
+        );
+
+        final container = _createTestContainer(
+          services: fakeServices,
+          downloader: fakeDownloader,
+          entries: <CatalogEntry>[entry],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await fakeServices.close();
+        });
+
+        await container.read(catalogProvider.future);
+        await container.read(installedPackagesProvider.future);
+
+        // Launching Android's uninstall dialog returns before the user confirms,
+        // so the package is still installed immediately after uninstallApp().
+        await container.read(installQueueProvider.notifier).uninstallApp(entry.packageName);
+        expect(
+          container.read(resolvedAppStateProvider(entry.packageName))?.status,
+          AppCatalogStatus.installed,
+        );
+
+        // Android finishes removing the package and emits PackageChanged.
+        fakeServices
+          ..installedPackages = const <InstalledPackage>[]
+          ..emitInstallEvent(PackageChanged(packageName: entry.packageName));
+        await pumpEventQueue();
+
+        expect(
+          container.read(resolvedAppStateProvider(entry.packageName))?.status,
+          AppCatalogStatus.available,
+        );
+      },
+    );
+
+    test(
+      'InstalledPackagesNotifier coalesces concurrent refresh so stale scan cannot win',
+      () async {
+        final entry = _makeEntry(
+          packageName: 'org.example.race',
+          name: 'Race App',
+          versionCode: 100,
+          sha256: '8' * 64,
+        );
+        const installedPkg = InstalledPackage(
+          packageName: 'org.example.race',
+          versionCode: 100,
+          signingSha256: 'aabbccdd',
+        );
+        var scanCount = 0;
+        final firstRefreshCompleter = Completer<List<InstalledPackage>>();
+        late final _FakeAppServices fakeServices;
+        fakeServices = _FakeAppServices(
+          device: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a'],
+            sdkInt: 34,
+            hasPServiceBridge: false,
+          ),
+          installedPackages: const <InstalledPackage>[installedPkg],
+          onScanInstalled: () {
+            scanCount++;
+            if (scanCount == 2) {
+              // Simulate a slow scan started on resume before uninstall finished.
+              return firstRefreshCompleter.future;
+            }
+            return Future<List<InstalledPackage>>.value(fakeServices.installedPackages);
+          },
+        );
+        final fakeDownloader = _FakeApkDownloader(
+          onDownload: (request) async => '/tmp/unused.apk',
+        );
+
+        final container = _createTestContainer(
+          services: fakeServices,
+          downloader: fakeDownloader,
+          entries: <CatalogEntry>[entry],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await fakeServices.close();
+        });
+
+        await container.read(catalogProvider.future);
+        await container.read(installedPackagesProvider.future);
+        expect(scanCount, 1);
+
+        // Start a refresh (e.g. onResume) while the package is still installed.
+        final refreshFuture = container.read(installedPackagesProvider.notifier).refresh();
+        await pumpEventQueue();
+        expect(scanCount, 2);
+
+        // While that scan is still in flight, Android removes the package and
+        // fires PackageChanged.
+        fakeServices
+          ..installedPackages = const <InstalledPackage>[]
+          ..emitInstallEvent(PackageChanged(packageName: entry.packageName));
+        await pumpEventQueue();
+
+        // Complete the stale scan with the old installed list; a follow-up scan
+        // must automatically run and land on the uninstalled state.
+        firstRefreshCompleter.complete(const <InstalledPackage>[installedPkg]);
+        await refreshFuture;
+        await pumpEventQueue();
+
+        expect(scanCount, 3);
+        expect(
+          container.read(resolvedAppStateProvider(entry.packageName))?.status,
+          AppCatalogStatus.available,
+        );
+      },
+    );
+
+    test(
       'web host (canInstall == false) fails cleanly without crashing',
       () async {
         final fakeServices = _FakeAppServices(
@@ -1887,6 +2025,7 @@ final class _FakeAppServices implements AppServices {
     this.canInstall = true,
     this.canRequestInstalls = true,
     this.installedPackages = const <InstalledPackage>[],
+    this.onScanInstalled,
   });
 
   final DeviceInfo device;
@@ -1896,6 +2035,7 @@ final class _FakeAppServices implements AppServices {
 
   bool canRequestInstalls;
   List<InstalledPackage> installedPackages;
+  Future<List<InstalledPackage>> Function()? onScanInstalled;
 
   final List<_InstallFileCall> installedFileCalls = <_InstallFileCall>[];
   final List<String> confirmedPackages = <String>[];
@@ -1917,7 +2057,7 @@ final class _FakeAppServices implements AppServices {
   Future<DeviceInfo> deviceInfo() async => device;
 
   @override
-  Future<List<InstalledPackage>> scanInstalled() async => installedPackages;
+  Future<List<InstalledPackage>> scanInstalled() => onScanInstalled?.call() ?? Future<List<InstalledPackage>>.value(installedPackages);
 
   @override
   Future<Set<String>> metCapabilities() async => const <String>{};

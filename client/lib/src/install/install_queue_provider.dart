@@ -881,6 +881,8 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         }
         _pumpInstalls();
         _pumpDownloads();
+      case PackageChanged():
+        break;
     }
   }
 
@@ -1026,28 +1028,87 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
 }
 
 /// Scans installed Android packages on startup and exposes [refresh] after
-/// installs or uninstalls complete.
+/// installs, uninstalls, or external package changes complete.
 class InstalledPackagesNotifier extends AsyncNotifier<Map<String, InstalledPackage>> {
+  StreamSubscription<InstallEvent>? _installEventsSub;
+  Future<void>? _refreshInFlight;
+  bool _refreshPending = false;
+  int _scanGeneration = 0;
+
   @override
   Future<Map<String, InstalledPackage>> build() async {
     final services = ref.watch(appServicesProvider);
+    _refreshInFlight = null;
+    _refreshPending = false;
+    final generation = ++_scanGeneration;
+
+    unawaited(_installEventsSub?.cancel());
+    _installEventsSub = services.installEvents.listen(
+      _handleInstallEvent,
+      onError: (Object error, StackTrace stackTrace) {
+        ref.read(talkerProvider).error('installedPackages installEvents stream error', error, stackTrace);
+      },
+    );
+    ref.onDispose(() {
+      unawaited(_installEventsSub?.cancel());
+      _installEventsSub = null;
+    });
+
     final packages = await services.scanInstalled();
-    return _indexPackages(packages);
+    final indexed = _indexPackages(packages);
+    if (_scanGeneration != generation && state.hasValue) {
+      return state.requireValue;
+    }
+    return indexed;
+  }
+
+  void _handleInstallEvent(InstallEvent event) {
+    if (event is PackageChanged) {
+      unawaited(refresh());
+    }
   }
 
   /// Re-scans installed packages on the device and updates state in place.
-  Future<void> refresh() async {
+  ///
+  /// Concurrent calls are serialized and coalesced so an earlier stale scan
+  /// cannot overwrite a newer package change.
+  Future<void> refresh() {
+    final existing = _refreshInFlight;
+    if (existing != null) {
+      _refreshPending = true;
+      return existing;
+    }
+    final run = _runRefreshLoop();
+    _refreshInFlight = run;
+    return run;
+  }
+
+  Future<void> _runRefreshLoop() async {
+    try {
+      do {
+        _refreshPending = false;
+        await _performRefreshOnce();
+      } while (_refreshPending && ref.mounted);
+    } finally {
+      _refreshInFlight = null;
+    }
+  }
+
+  Future<void> _performRefreshOnce() async {
+    final generation = ++_scanGeneration;
     final previous = state.value;
     try {
       final packages = await ref.read(appServicesProvider).scanInstalled();
-      if (!ref.mounted) {
+      if (!ref.mounted || _scanGeneration != generation) {
         return;
       }
-      state = AsyncData<Map<String, InstalledPackage>>(
-        _indexPackages(packages),
-      );
+      final next = _indexPackages(packages);
+      if (previous != null && mapEquals(previous, next)) {
+        return;
+      }
+      state = AsyncData<Map<String, InstalledPackage>>(next);
     } on Object catch (error, stackTrace) {
-      if (!ref.mounted) {
+      if (!ref.mounted || _scanGeneration != generation) {
         return;
       }
       if (previous != null) {

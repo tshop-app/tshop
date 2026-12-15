@@ -475,6 +475,15 @@ InstallEvent? _parseInstallEvent(Object? raw, Talker talker) {
         aborted: aborted,
         reason: reason,
       );
+    case 'package_changed':
+      if (packageName.isEmpty) {
+        talker.warning('android: ignoring package_changed event without packageName: $raw');
+        return null;
+      }
+      return PackageChanged(
+        packageName: packageName,
+        sessionId: sessionId >= 0 ? sessionId : 0,
+      );
     default:
       talker.warning('android: ignoring unknown install event: $raw');
       return null;

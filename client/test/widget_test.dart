@@ -54,9 +54,17 @@ final class _FixedInstalledPackagesNotifier extends InstalledPackagesNotifier {
   _FixedInstalledPackagesNotifier(this._packages);
 
   final Map<String, InstalledPackage> _packages;
+  int _refreshCalls = 0;
+
+  int refreshCallCount() => _refreshCalls;
 
   @override
   Future<Map<String, InstalledPackage>> build() async => _packages;
+
+  @override
+  Future<void> refresh() async {
+    _refreshCalls++;
+  }
 }
 
 final class _NoOpCacheManager extends Fake implements CacheManager, ImageCacheManager {
@@ -419,17 +427,25 @@ void main() {
 
   testWidgets('refreshes catalog silently when losing app focus and regaining it', (tester) async {
     final notifier = await _pumpTshopApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TshopApp)),
+    );
+    final installedNotifier = container.read(installedPackagesProvider.notifier) as _FixedInstalledPackagesNotifier;
     expect(notifier.refreshCallCount(), 0);
+    expect(installedNotifier.refreshCallCount(), 0);
 
-    // Transient focus loss (inactive -> resumed) triggers a silent refresh.
+    // Transient focus loss (inactive -> resumed) triggers a silent catalog and
+    // installed-packages refresh (for example after an uninstall dialog closes).
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     expect(notifier.refreshCallCount(), 0);
+    expect(installedNotifier.refreshCallCount(), 0);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(notifier.refreshCallCount(), 1);
     expect(notifier.recordedSilentFlags(), <bool>[true]);
+    expect(installedNotifier.refreshCallCount(), 1);
 
     // Full background cycle (inactive -> hidden -> paused -> hidden -> inactive -> resumed)
     // triggers exactly one refresh upon regaining focus.
@@ -443,6 +459,7 @@ void main() {
     await tester.pump();
     expect(notifier.refreshCallCount(), 2);
     expect(notifier.recordedSilentFlags(), <bool>[true, true]);
+    expect(installedNotifier.refreshCallCount(), 2);
 
     expect(tester.takeException(), isNull);
   });

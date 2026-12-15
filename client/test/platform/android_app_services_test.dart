@@ -261,7 +261,7 @@ void main() {
   });
 
   test(
-    'installEvents parses awaiting_confirmation, succeeded, and failed',
+    'installEvents parses awaiting_confirmation, succeeded, failed, and package_changed',
     () async {
       _registerPassthroughEventChannel(_installEventsMethodChannel);
 
@@ -288,6 +288,15 @@ void main() {
         'aborted': true,
       });
       await _emitPlatformEvent(installEventsChannelName, <String, Object?>{
+        'type': 'package_changed',
+        'packageName': 'org.dolphinemu.dolphinemu',
+        'sessionId': 0,
+      });
+      await _emitPlatformEvent(installEventsChannelName, <String, Object?>{
+        'type': 'package_changed',
+        'packageName': '',
+      });
+      await _emitPlatformEvent(installEventsChannelName, <String, Object?>{
         'type': 'unknown_type',
         'packageName': 'ignored',
         'sessionId': 1,
@@ -309,6 +318,9 @@ void main() {
           reason: 'user_cancelled',
           message: 'Install aborted by user',
           aborted: true,
+        ),
+        PackageChanged(
+          packageName: 'org.dolphinemu.dolphinemu',
         ),
       ]);
     },

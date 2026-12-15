@@ -323,6 +323,27 @@ final class InstallFailed extends InstallEvent {
       'reason: $reason, message: $message, aborted: $aborted)';
 }
 
+/// A package on the device was added, removed, or replaced outside a
+/// `PackageInstaller` session callback (for example after an uninstall).
+final class PackageChanged extends InstallEvent {
+  /// Creates a package-changed event for [packageName].
+  const PackageChanged({
+    required super.packageName,
+    super.sessionId = 0,
+  });
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) || (other is PackageChanged && packageName == other.packageName && sessionId == other.sessionId);
+  }
+
+  @override
+  int get hashCode => Object.hash(packageName, sessionId);
+
+  @override
+  String toString() => 'PackageChanged(packageName: $packageName, sessionId: $sessionId)';
+}
+
 /// How semantic Android face buttons (`A`/`B`/`X`/`Y`) map to the letters
 /// printed on the active controller's physical shell.
 enum PadFaceGlyphMode {
