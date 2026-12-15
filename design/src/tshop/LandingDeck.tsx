@@ -319,13 +319,11 @@ export function LandingDeck({
         <footer className="ts-lp-footer">
           <div className="ts-lp-footer__brand">
             <AppIcon size={24} decorative />
-            <span>tShop - Curated app store for Android handhelds</span>
+            <span>tShop</span>
           </div>
           <nav className="ts-lp-footer__links" aria-label="Footer navigation">
-            <a href={SITE_LINKS.download}>Download APK</a>
             <a href={SITE_LINKS.faq}>FAQ</a>
             <a href={SITE_LINKS.securityFaq}>Security FAQ</a>
-            <a href={SITE_LINKS.stats}>Public Stats</a>
             <a href={SITE_LINKS.licenses}>Licenses</a>
             <a href={SITE_LINKS.privacy}>Privacy Policy</a>
             <a href={SITE_LINKS.impressum}>Impressum</a>

@@ -101,14 +101,11 @@ export function SiteFooter() {
     <footer className="ts-site-footer">
       <div className="ts-site-footer__brand">
         <AppIcon size={24} decorative />
-        <span>tShop - Free Software for Android handhelds</span>
+        <span>tShop</span>
       </div>
       <nav className="ts-site-footer__links" aria-label="Footer navigation">
-        <a href={SITE_LINKS.download}>Download APK</a>
         <a href={SITE_LINKS.faq}>FAQ</a>
         <a href={SITE_LINKS.securityFaq}>Security FAQ</a>
-        <a href={SITE_LINKS.suggest}>Suggest an app</a>
-        <a href={SITE_LINKS.stats}>Public Stats</a>
         <a href={SITE_LINKS.licenses}>Licenses</a>
         <a href={SITE_LINKS.privacy}>Privacy Policy</a>
         <a href={SITE_LINKS.impressum}>Impressum</a>

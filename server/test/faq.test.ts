@@ -102,7 +102,9 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).toContain('href="/suggest"');
     expect(html).toContain('href="/tshop.apk"');
     expect(html).toContain("On this page");
-    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).toContain('<footer class="ts-site-footer">');
+    expect(html).not.toContain("Download APK");
+    expect(html).not.toContain("Public Stats");
     expect(html).not.toContain("fonts.googleapis.com");
   });
 
@@ -118,7 +120,9 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).toContain('href="/faq"');
     expect(html).toContain('href="/tshop.apk"');
     expect(html).toContain("On this page");
-    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).toContain('<footer class="ts-site-footer">');
+    expect(html).not.toContain("Download APK");
+    expect(html).not.toContain("Public Stats");
     expect(html).not.toContain("fonts.googleapis.com");
   });
 
@@ -136,7 +140,9 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).toContain('href="/faq"');
     expect(html).toContain('href="/tshop.apk"');
     expect(html).toContain("On this page");
-    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).toContain('<footer class="ts-site-footer">');
+    expect(html).not.toContain("Download APK");
+    expect(html).not.toContain("Public Stats");
     expect(html).not.toContain("fonts.googleapis.com");
   });
 
@@ -156,7 +162,9 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).toContain('href="/stats"');
     expect(html).toContain('href="/tshop.apk"');
     expect(html).toContain("On this page");
-    expect(html).toContain("tShop - Free Software for Android handhelds");
+    expect(html).toContain('<footer class="ts-site-footer">');
+    expect(html).not.toContain("Download APK");
+    expect(html).not.toContain("Public Stats");
     expect(html).not.toContain("fonts.googleapis.com");
   });
 });
