@@ -215,6 +215,229 @@ describe("worker routing and /health", () => {
     }
   });
 
+  it("rewrites /demo/<slug> and /demo/app/<packageName> head metadata for link unfurls", async () => {
+    const demoIndexHtml = readFileSync(
+      new URL("../../client/web/index.html", import.meta.url),
+      "utf8",
+    ).replace("$FLUTTER_BASE_HREF", "/demo/");
+    const stagingOrigin = "https://staging.tshop.dev";
+    const iconPath = `/art/${SAMPLE_ART_SHA}.webp`;
+
+    const seedDemoHarness = (tshopEnv: "staging" | "production") => {
+      const { env, ctx, assetsBucket } = createTestHarness({
+        TSHOP_ENV: tshopEnv,
+      });
+      assetsBucket.seed(
+        "public/pointer.json",
+        JSON.stringify({
+          schemaVersion: 1,
+          minClientVersionCode: 1,
+          generatedAt: "2026-12-15T00:00:00Z",
+          keyId: "tshop-dev-01",
+          catalogUrl: `/catalog/catalog-${SAMPLE_CATALOG_SHA}.json`,
+          catalogSha256: SAMPLE_CATALOG_SHA,
+          catalogSize: 512,
+          statsUrl: "/stats",
+          signature: "c2ln",
+        }),
+      );
+      assetsBucket.seed(
+        `public/catalog/catalog-${SAMPLE_CATALOG_SHA}.json`,
+        JSON.stringify({
+          schemaVersion: 1,
+          generatedAt: "2026-12-15T00:00:00Z",
+          apkBaseUrl: "/apk",
+          client: null,
+          capabilityTags: [],
+          categories: [],
+          entries: [
+            {
+              packageName: "dev.peanuts.native",
+              slug: "peanuts-native",
+              rank: 1,
+              name: { en: "Peanuts Native" },
+              publisher: "igawa6",
+              category: "emulators",
+              searchTags: [],
+              summary: {
+                en: "Runs your own Switch game dumps natively on a dual-screen handheld.",
+              },
+              description: { en: ["Detailed description paragraph."] },
+              compatNotes: null,
+              homepageUrl: "https://example.com/peanuts",
+              rehostMode: "rehost",
+              landing: null,
+              allowedSigningCerts: [],
+              capabilities: [],
+              tile: {
+                iconUrl: iconPath,
+                backdropColors: ["#1E5B3A", "#FFD43B"],
+                backdropAngle: 160,
+                iconScale: 1,
+              },
+              featureUrl: null,
+              screenshots: [],
+              release: null,
+              changelogs: [],
+            },
+            {
+              packageName: "org.example.special",
+              slug: "settings",
+              rank: 2,
+              name: { en: 'A & "B" $& <Game>' },
+              publisher: "example",
+              category: "homebrew",
+              searchTags: [],
+              summary: { en: "   " },
+              description: { en: ["  ", "First real paragraph & $& details."] },
+              compatNotes: null,
+              homepageUrl: "https://example.com/special",
+              rehostMode: "rehost",
+              landing: null,
+              allowedSigningCerts: [],
+              capabilities: [],
+              tile: {
+                iconUrl: iconPath,
+                backdropColors: ["#112233"],
+                backdropAngle: 0,
+                iconScale: 1,
+              },
+              featureUrl: null,
+              screenshots: [],
+              release: null,
+              changelogs: [],
+            },
+          ],
+        }),
+      );
+      const bindings = {
+        ...env,
+        ASSETS: {
+          async fetch(request: Request) {
+            const url = new URL(request.url);
+            if (url.pathname === "/demo/") {
+              return new Response(
+                request.method === "HEAD" ? null : demoIndexHtml,
+                {
+                  status: 200,
+                  headers: {
+                    "Content-Type": "text/html; charset=utf-8",
+                    ETag: '"shell-v1"',
+                    "Last-Modified": "Tue, 15 Dec 2026 00:00:00 GMT",
+                  },
+                },
+              );
+            }
+            return new Response("not found", { status: 404 });
+          },
+        },
+      };
+      return { bindings, ctx };
+    };
+
+    const staging = seedDemoHarness("staging");
+    const slugRes = await worker.fetch(
+      new Request(`${stagingOrigin}/demo/peanuts-native?ref=slack`),
+      staging.bindings,
+      staging.ctx.asExecutionContext(),
+    );
+    expect(slugRes.status).toBe(200);
+    expect(slugRes.headers.get("ETag")).toBeNull();
+    expect(slugRes.headers.get("Last-Modified")).toBeNull();
+    const slugHtml = await slugRes.text();
+    expect(slugHtml).toContain(
+      "<title>Install Peanuts Native via tShop</title>",
+    );
+    expect(slugHtml).not.toContain("<title>tShop</title>");
+    expect(slugHtml).not.toContain("This web target does not install apps.");
+    expect(slugHtml).not.toContain('href="favicon.png"');
+    expect(slugHtml).not.toContain('href="icons/Icon-192.png"');
+    expect(slugHtml).toContain('<base href="/demo/">');
+    expect(slugHtml).toContain(
+      '<script src="flutter_bootstrap.js" async></script>',
+    );
+    expect(slugHtml).toContain(
+      '<meta property="og:title" content="Install Peanuts Native via tShop">',
+    );
+    expect(slugHtml).toContain(
+      '<meta property="og:description" content="Runs your own Switch game dumps natively on a dual-screen handheld.">',
+    );
+    expect(slugHtml).toContain(
+      `<meta property="og:image" content="${stagingOrigin}${iconPath}">`,
+    );
+    expect(slugHtml).toContain(
+      '<meta property="og:image:type" content="image/webp">',
+    );
+    expect(slugHtml).toContain(
+      `<meta property="og:url" content="${stagingOrigin}/demo/peanuts-native">`,
+    );
+    expect(slugHtml).toContain(
+      '<meta property="og:site_name" content="tShop">',
+    );
+    expect(slugHtml).toContain('<meta name="twitter:card" content="summary">');
+    expect(slugHtml).toContain(
+      `<meta name="twitter:image" content="${stagingOrigin}${iconPath}">`,
+    );
+    expect(slugHtml).toContain(
+      `<link rel="canonical" href="${stagingOrigin}/demo/peanuts-native">`,
+    );
+    expect(slugHtml).toContain(
+      `<link rel="icon" href="${stagingOrigin}${iconPath}">`,
+    );
+
+    // /demo/app/<packageName> resolves reserved-slug apps and escapes special characters safely.
+    const pkgRes = await worker.fetch(
+      new Request(`${stagingOrigin}/demo/app/org.example.special`),
+      staging.bindings,
+      staging.ctx.asExecutionContext(),
+    );
+    expect(pkgRes.status).toBe(200);
+    const pkgHtml = await pkgRes.text();
+    expect(pkgHtml).toContain(
+      "<title>Install A &amp; &quot;B&quot; $&amp; &lt;Game&gt; via tShop</title>",
+    );
+    expect(pkgHtml).toContain(
+      '<meta property="og:description" content="First real paragraph &amp; $&amp; details.">',
+    );
+    expect(pkgHtml).toContain(
+      `<meta property="og:url" content="${stagingOrigin}/demo/app/org.example.special">`,
+    );
+
+    // Production canonicalizes og:url and og:image to https://tshop.dev.
+    const prod = seedDemoHarness("production");
+    const prodRes = await worker.fetch(
+      new Request("https://tshop.dev/demo/app/dev.peanuts.native"),
+      prod.bindings,
+      prod.ctx.asExecutionContext(),
+    );
+    expect(prodRes.status).toBe(200);
+    const prodHtml = await prodRes.text();
+    expect(prodHtml).toContain(
+      '<meta property="og:url" content="https://tshop.dev/demo/peanuts-native">',
+    );
+    expect(prodHtml).toContain(
+      `<meta property="og:image" content="https://tshop.dev${iconPath}">`,
+    );
+
+    // Reserved tabs, unknown slugs, and HEAD requests return the unmodified shell.
+    for (const req of [
+      new Request(`${stagingOrigin}/demo/settings`),
+      new Request(`${stagingOrigin}/demo/unknown-game`),
+      new Request(`${stagingOrigin}/demo/peanuts-native`, { method: "HEAD" }),
+    ]) {
+      const res = await worker.fetch(
+        req,
+        staging.bindings,
+        staging.ctx.asExecutionContext(),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("ETag")).toBe('"shell-v1"');
+      if (req.method === "GET") {
+        expect(await res.text()).toContain("<title>tShop</title>");
+      }
+    }
+  });
+
   it("preserves explicit public caching on JSON responses", () => {
     const response = jsonResponse({}, 200, {
       "Cache-Control": "public, max-age=60",

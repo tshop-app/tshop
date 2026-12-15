@@ -348,6 +348,26 @@ export function resolveOEmbedRequest(
  */
 export function buildRobotsTxt(context: SeoRequestContext): string {
   if (!isProductionSite(context)) {
+    if (context.tshopEnv === "staging") {
+      // Chat previews can fetch the shared page and its icon, not the rest of staging.
+      return [
+        "User-agent: Discordbot",
+        "User-agent: Slackbot",
+        "User-agent: Slack-ImgProxy",
+        "User-agent: Twitterbot",
+        "User-agent: facebookexternalhit",
+        "User-agent: LinkedInBot",
+        "User-agent: TelegramBot",
+        "User-agent: WhatsApp",
+        "Allow: /demo/",
+        "Allow: /art/",
+        "Disallow: /",
+        "",
+        "User-agent: *",
+        "Disallow: /",
+        "",
+      ].join("\n");
+    }
     return "User-agent: *\nDisallow: /\n";
   }
 
