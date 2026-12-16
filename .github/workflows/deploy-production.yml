@@ -1,6 +1,8 @@
 name: Deploy Production
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       ref:
@@ -32,6 +34,9 @@ permissions:
   contents: read
   deployments: read
   actions: read
+
+env:
+  RUN_MIGRATIONS: ${{ github.event_name == 'release' || inputs.run_migrations }}
 
 jobs:
   rollback:
@@ -99,7 +104,7 @@ jobs:
 
   plan:
     name: Resolve target SHA & deploy plan
-    if: '!inputs.rollback'
+    if: ${{ !inputs.rollback && !github.event.release.prerelease }}
     runs-on: boat
     timeout-minutes: 10
     outputs:
@@ -117,7 +122,7 @@ jobs:
         id: resolve
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_REF: ${{ inputs.ref }}
+          INPUT_REF: ${{ github.event_name == 'release' && github.sha || inputs.ref }}
           SKIP_STAGING_CHECK: ${{ inputs.skip_staging_check }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
@@ -250,7 +255,7 @@ jobs:
             echo "| Target SHA | \`${target_sha}\` — ${target_subject} |"
             echo "| Live Prod SHA | \`${live_prod_sha:-unknown (bootstrap)}\` |"
             echo "| Staging Verified | \`${staging_verified}\` |"
-            echo "| Run Migrations | \`${{ inputs.run_migrations }}\` |"
+            echo "| Run Migrations | \`${RUN_MIGRATIONS}\` |"
             echo "| Dry Run | \`${DRY_RUN}\` |"
             echo ""
 
@@ -385,7 +390,7 @@ jobs:
           bun run --cwd server scripts/assemble-assets.ts --target prod --require-demo
 
       - name: Capture pre-migration D1 Time Travel bookmarks
-        if: inputs.run_migrations
+        if: env.RUN_MIGRATIONS == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -406,7 +411,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apply production D1 migrations
-        if: inputs.run_migrations
+        if: env.RUN_MIGRATIONS == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

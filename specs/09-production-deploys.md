@@ -16,12 +16,10 @@ without coupling or ceremony.
 ## Goals & invariants
 
 1. **Three independent release planes:**
-   - **Server & `/app` Worker code** promotes manually via GitHub Actions
-     `workflow_dispatch`, defaulting to the latest commit already verified on
-     `staging.tshop.dev`.
-   - **Android Release client (`dev.anais.tshop`)** ships explicitly via GitHub
-     Release (`vX.Y.Z` tag + version bump), completely decoupled from server
-     deploys.
+   - **Server & `/app` Worker code** deploys the tagged commit on stable GitHub
+     Releases. Manual deployments default to the latest staging-verified `main` commit.
+   - **Android Release client (`dev.anais.tshop`)** ships independently on the
+     same GitHub Release (`vX.Y.Z` tag + version bump).
    - **Catalog data (apps, releases, artwork, APKs)** syncs automatically from
      staging to production via an hourly cron job on a persistent local machine
      using incremental `store dump` + `store restore --catalog-only`.
@@ -55,8 +53,9 @@ flowchart TB
     ciStaging --> stagingEnv["staging.tshop.dev\n(Worker + /app + Staging APK)"]
   end
 
-  subgraph Plane1["Plane 1: Server & /app (Manual)"]
-    dispatch["workflow_dispatch\ndeploy-production.yml"] --> resolveSha["Resolve latest staging-verified\nmain SHA (or explicit ref)"]
+  subgraph Plane1["Plane 1: Server & /app"]
+    published["Stable GitHub Release"] --> resolveSha["Verify target SHA on staging"]
+    dispatch["Manual dispatch: latest green main or explicit ref"] --> resolveSha
     resolveSha --> buildProd["Build Void server +\nFlutter web /app (release)"]
     buildProd --> d1Mig["Capture D1 Time Travel bookmarks\n+ Apply prod D1 migrations"]
     d1Mig --> deployProd["wrangler deploy -> tshop.dev"]
@@ -101,7 +100,7 @@ flowchart TB
 | Android APK keystore | Debug keystore | Shared release keystore (`ANDROID_KEYSTORE_*`) | Shared release keystore (`ANDROID_KEYSTORE_*`) |
 | Observability sampling | N/A | `0.1` (10%) | `0.1` (10% logs & traces; raise during incidents) |
 | GitHub Environment | None | `staging` | `production` (no required reviewer; branch/tag policy: `main`, `v*`) |
-| Server deploy trigger | Local dev | Auto on push to `main` | Manual `workflow_dispatch` (`deploy-production.yml`) |
+| Server deploy trigger | Local dev | Auto on push to `main` | Stable GitHub Release or manual dispatch (`deploy-production.yml`) |
 | `/app` build source | Local Flutter web | Push to `main` (cached in R2) | Built by `deploy-production.yml` (`TSHOP_CHANNEL=release`) |
 | Client APK publish | None | Auto on push to `main` | GitHub Release `published` (`release-client.yml`) |
 
@@ -119,8 +118,10 @@ flowchart TB
 
 ### Workflow: `.github/workflows/deploy-production.yml`
 
-Triggered exclusively via `workflow_dispatch` (via GitHub Actions UI or
-`gh workflow run deploy-production.yml`).
+Publishing a stable GitHub Release deploys the release SHA with migrations enabled.
+If that SHA has not passed staging, the deploy fails rather than substituting a
+newer commit. Re-run after staging passes. Manual deployments remain available via
+`workflow_dispatch` (`gh workflow run deploy-production.yml`).
 
 #### Inputs
 
@@ -688,7 +689,7 @@ Concrete deliverables derived from this spec:
     [`server/src/admin/auth.ts`](../server/src/admin/auth.ts) and router scope
     mappings.
 - [ ] **GitHub Actions workflows:**
-  - `.github/workflows/deploy-production.yml` (manual promotion, staging gate,
+  - `.github/workflows/deploy-production.yml` (release and manual promotion, staging gate,
     `dry_run`, D1 Time Travel bookmarks, migrations, atomic deploy, smoke
     checks, auto-rollback, manual `rollback`).
   - `.github/workflows/release-client.yml` (`release: [published]`, tag/version
