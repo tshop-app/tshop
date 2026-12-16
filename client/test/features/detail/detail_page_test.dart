@@ -147,11 +147,53 @@ void main() {
       expect(find.text('Click to copy the download URL'), findsOneWidget);
       expect(copies, isEmpty);
 
-      await tester.tap(find.text('Install tShop on your device'));
+      await tester.tap(find.text('Get tShop to install this app!'));
       await tester.pump();
       expect(copies, ['http://127.0.0.1:8787/tshop.apk']);
       expect(find.text('Download URL copied!'), findsOneWidget);
       expect(harness.downloader.requests, isEmpty);
+    });
+
+    testWidgets('demo Install on mobile Android web downloads the tShop APK without copying or queueing', (tester) async {
+      final entry = buildWayfinderEntry();
+      final harness = await pumpDetailApp(
+        tester,
+        entries: [entry],
+        initialLocation: '/app/${entry.packageName}',
+        services: FakeAppServices(canInstall: false),
+        isMobileAndroidWeb: true,
+        surfaceSize: const Size(640, 516),
+      );
+      final copies = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final data = call.arguments as Map<Object?, Object?>;
+          copies.add(data['text']! as String);
+        }
+        return null;
+      });
+
+      await tester.tap(find.text('Install'));
+      await tester.pump();
+      expect(find.text('Tap to download the tShop APK'), findsOneWidget);
+      expect(harness.launchedUrls, isEmpty);
+      expect(copies, isEmpty);
+
+      await tester.tap(find.text('Get tShop to install this app!'));
+      await tester.pump();
+      expect(harness.launchedUrls, [Uri.parse('http://127.0.0.1:8787/tshop.apk')]);
+      expect(find.text('Downloading tShop…'), findsOneWidget);
+      expect(copies, isEmpty);
+      expect(harness.downloader.requests, isEmpty);
+    });
+
+    test('isMobileAndroidWeb is true only on Android web', () {
+      expect(isMobileAndroidWeb(isWeb: true, targetPlatform: TargetPlatform.android), isTrue);
+      expect(isMobileAndroidWeb(isWeb: true, targetPlatform: TargetPlatform.iOS), isFalse);
+      expect(isMobileAndroidWeb(isWeb: true, targetPlatform: TargetPlatform.macOS), isFalse);
+      expect(isMobileAndroidWeb(isWeb: true, targetPlatform: TargetPlatform.windows), isFalse);
+      expect(isMobileAndroidWeb(isWeb: true, targetPlatform: TargetPlatform.linux), isFalse);
+      expect(isMobileAndroidWeb(isWeb: false, targetPlatform: TargetPlatform.android), isFalse);
     });
 
     testWidgets(

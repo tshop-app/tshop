@@ -242,7 +242,7 @@ class DetailPrimaryAction extends HookWidget {
   Widget _buildButton() {
     if (demoInstallHint != null) {
       return TshopButton(
-        label: 'Install tShop on your device',
+        label: 'Get tShop to install this app!',
         focused: focused,
         punchTick: punchTick,
         onPressed: onInstallOrUpdate,

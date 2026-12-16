@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -82,6 +82,18 @@ const BoxShadow _detailTileDropShadow = BoxShadow(
 
 /// Callback invoked when [DetailPage] launches an external URL.
 typedef UrlLauncherCallback = Future<bool> Function(Uri uri);
+
+/// Returns whether this build is running in a mobile Android web browser.
+bool isMobileAndroidWeb({
+  bool isWeb = kIsWeb,
+  TargetPlatform? targetPlatform,
+}) {
+  return isWeb && (targetPlatform ?? defaultTargetPlatform) == TargetPlatform.android;
+}
+
+/// Whether the web demo is running on mobile Android and should download the
+/// tShop APK directly instead of copying its URL.
+final isMobileAndroidWebProvider = Provider<bool>((ref) => isMobileAndroidWeb());
 
 /// Active gamepad focus zone on [DetailPage].
 @immutable
@@ -214,16 +226,17 @@ class DetailPage extends HookConsumerWidget {
       }
     }
 
-    Future<void> openExternalUrl(String rawUrl) async {
+    Future<bool> openExternalUrl(String rawUrl) async {
       final uri = Uri.tryParse(rawUrl.trim());
       if (uri == null || !uri.hasScheme) {
-        return;
+        return false;
       }
       final launcher = onLaunchUrl ?? _defaultLaunchUrl;
       try {
-        await launcher(uri);
+        return await launcher(uri);
       } on Object catch (error, stackTrace) {
         ref.read(talkerProvider).warning('Failed to launch external URL $uri', error, stackTrace);
+        return false;
       }
     }
 
@@ -292,17 +305,27 @@ class DetailPage extends HookConsumerWidget {
       }
     }
 
+    Future<void> downloadInstallerApk() async {
+      final url = ref.read(tshopConfigProvider).resolveUrl('/tshop.apk').toString();
+      final launched = await openExternalUrl(url);
+      if (!context.mounted) return;
+      demoInstallHint.value = launched ? 'Downloading tShop…' : url;
+    }
+
     void handleInstallOrUpdate() {
       if (!online || blockedByPrivacyMode) {
         return;
       }
       if (!ref.read(appServicesProvider).canInstall) {
+        final downloadApk = ref.read(isMobileAndroidWebProvider);
         if (demoInstallHint.value == null) {
-          demoInstallHint.value = 'Click to copy the download URL';
+          demoInstallHint.value = downloadApk ? 'Tap to download the tShop APK' : 'Click to copy the download URL';
           // The sticky header hides the explainer when collapsed.
           if (pageScrollController.hasClients && pageScrollController.offset > 0) {
             unawaited(pageScrollController.position.moveTo(0, duration: scrollDuration));
           }
+        } else if (downloadApk) {
+          unawaited(downloadInstallerApk());
         } else {
           unawaited(copyInstallerUrl());
         }
