@@ -574,13 +574,14 @@ export async function validateReleaseApks(
     });
   }
 
-  // Gate 5: apksigner verify (v2+ scheme, known signing block IDs, active app_certs allowlist).
+  // Gate 5: apksigner verify (v2+ scheme, non-debug signing key, known signing block IDs, active app_certs allowlist).
   const activeCertSet = new Set(
     input.activeCerts
       .filter((cert) => cert.active)
       .map((cert) => cert.sha256Fingerprint.toLowerCase()),
   );
   const discoveredCerts = new Set<string>();
+  const discoveredCertDns = new Set<string>();
   const untrustedCerts = new Set<string>();
   const sigHardIssues: Array<string> = [];
   const sigQuarantineIssues: Array<string> = [];
@@ -600,6 +601,12 @@ export async function validateReleaseApks(
         `"${item.candidate.filePath}" is not signed with APK Signature Scheme v2 or newer.`,
       );
     }
+    if (item.signature.signedWithDebugKey) {
+      const reasons = item.signature.debugCertReasons.join(", ");
+      sigHardIssues.push(
+        `"${item.candidate.filePath}" is signed with the default Android debug key (${reasons}); apps signed with the debug key cannot be added to the store.`,
+      );
+    }
     if (item.signingBlock.unknownBlockIds.length > 0) {
       const desc =
         item.signingBlock.flaggedBlockDescriptions.length > 0
@@ -614,6 +621,9 @@ export async function validateReleaseApks(
       sigHardIssues.push(
         `Could not extract signing certificate SHA-256 from "${item.candidate.filePath}".`,
       );
+    }
+    for (const dn of item.signature.certDns) {
+      discoveredCertDns.add(dn);
     }
     for (const fp of item.signature.certFingerprints) {
       discoveredCerts.add(fp);
@@ -639,6 +649,7 @@ export async function validateReleaseApks(
       message: sigHardIssues.join("; "),
       details: {
         certFingerprints: [...discoveredCerts],
+        certDns: [...discoveredCertDns],
         buildToolsMajor: input.tools.buildToolsMajor,
       },
     });
@@ -650,6 +661,7 @@ export async function validateReleaseApks(
       message: sigQuarantineIssues.join("; "),
       details: {
         certFingerprints: [...discoveredCerts],
+        certDns: [...discoveredCertDns],
         untrustedCertFingerprints: [...untrustedCerts],
         buildToolsMajor: input.tools.buildToolsMajor,
       },
@@ -665,6 +677,7 @@ export async function validateReleaseApks(
           : `Verified v2+ signature matching active allowlist (${[...discoveredCerts].join(", ")}).`,
       details: {
         certFingerprints: [...discoveredCerts],
+        certDns: [...discoveredCertDns],
         buildToolsMajor: input.tools.buildToolsMajor,
       },
     });

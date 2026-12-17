@@ -1673,6 +1673,9 @@ function ReleasesTab({
                 >
                   {inspectResult.validation?.outcome ?? "inspected"}
                 </Badge>
+                {inspectResult.signature.signedWithDebugKey ? (
+                  <Badge color="red">Default Android Debug Key</Badge>
+                ) : null}
               </Group>
               <Text size="xs">
                 SHA-256: <code>{inspectResult.sha256}</code>
@@ -1684,6 +1687,12 @@ function ReleasesTab({
                     "none"}
                 </code>
               </Text>
+              {inspectResult.signature.certDns.length > 0 ? (
+                <Text size="xs">
+                  Cert DN:{" "}
+                  <code>{inspectResult.signature.certDns.join("; ")}</code>
+                </Text>
+              ) : null}
               <Code block>
                 {JSON.stringify(
                   inspectResult.validation ?? inspectResult,

@@ -1468,6 +1468,115 @@ export function isValidSha256(value: string): boolean {
   return SHA256_HEX_PATTERN.test(value);
 }
 
+// Well-known publicly committed Android debug/test signing certificates whose
+// private keys are public in upstream SDK/AOSP repositories.
+export const KNOWN_ANDROID_DEBUG_CERT_SHA256S: ReadonlyMap<string, string> =
+  new Map([
+    [
+      "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+      "default Android SDK / React Native debug.keystore",
+    ],
+    [
+      "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      "AOSP public testkey",
+    ],
+  ]);
+
+export function getKnownAndroidDebugCertLabel(
+  sha256Fingerprint: string,
+): string | null {
+  const normalized = sha256Fingerprint.replaceAll(/[:\s-]/g, "").toLowerCase();
+  return KNOWN_ANDROID_DEBUG_CERT_SHA256S.get(normalized) ?? null;
+}
+
+export function isAndroidDebugCertDn(dn: string): boolean {
+  const attrs = parseX500DnAttributes(dn);
+  const commonNames = attrs.get("CN") ?? [];
+  if (!commonNames.some((value) => value.toLowerCase() === "android debug")) {
+    return false;
+  }
+
+  const orgs = attrs.get("O") ?? [];
+  const orgUnits = attrs.get("OU") ?? [];
+  if (orgs.some((value) => value.toLowerCase() === "android")) {
+    return true;
+  }
+  if (orgUnits.some((value) => value.toLowerCase() === "android")) {
+    return true;
+  }
+  return orgs.length === 0 && orgUnits.length === 0;
+}
+
+function parseX500DnAttributes(dn: string): Map<string, Array<string>> {
+  const attrs = new Map<string, Array<string>>();
+  const parts = splitX500DnParts(dn);
+  for (const part of parts) {
+    const eqIndex = part.indexOf("=");
+    if (eqIndex <= 0) {
+      continue;
+    }
+    const key = part.slice(0, eqIndex).trim().toUpperCase();
+    const value = unquoteX500Value(part.slice(eqIndex + 1).trim());
+    if (key.length === 0 || value.length === 0) {
+      continue;
+    }
+    const existing = attrs.get(key);
+    if (existing) {
+      existing.push(value);
+    } else {
+      attrs.set(key, [value]);
+    }
+  }
+  return attrs;
+}
+
+function splitX500DnParts(dn: string): Array<string> {
+  const parts: Array<string> = [];
+  let current = "";
+  let inQuotes = false;
+  let escaped = false;
+
+  for (let i = 0; i < dn.length; i++) {
+    const ch = dn[i];
+    if (escaped) {
+      current += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      current += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      current += ch;
+      continue;
+    }
+    if (!inQuotes && (ch === "," || ch === ";" || ch === "+")) {
+      if (current.trim().length > 0) {
+        parts.push(current.trim());
+      }
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+
+  if (current.trim().length > 0) {
+    parts.push(current.trim());
+  }
+  return parts;
+}
+
+function unquoteX500Value(raw: string): string {
+  const unquoted =
+    raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
+      ? raw.slice(1, -1)
+      : raw;
+  return unquoted.replaceAll(/\\(.)/g, "$1").trim();
+}
+
 export function isValidPackageName(value: string): boolean {
   return PACKAGE_NAME_PATTERN.test(value);
 }

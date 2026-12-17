@@ -1,4 +1,4 @@
-import { isValidSha256 } from "@tshop/shared";
+import { getKnownAndroidDebugCertLabel, isValidSha256 } from "@tshop/shared";
 import {
   CliUsageError,
   parseCommandArgs,
@@ -85,6 +85,12 @@ async function handleCertsAdd(
   const fingerprint = normalizeFingerprint(
     requirePositional(parsed, 1, "sha256"),
   );
+  const debugCertLabel = getKnownAndroidDebugCertLabel(fingerprint);
+  if (debugCertLabel !== null) {
+    throw new Error(
+      `Signing certificate ${fingerprint} is a disallowed Android debug/test key (${debugCertLabel}); apps signed with the default Android debug key cannot be added to the store.`,
+    );
+  }
   const label = requireStringFlag(parsed, "label");
   const reason = requireStringFlag(parsed, "reason");
 

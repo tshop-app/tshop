@@ -102,6 +102,11 @@ export async function prepareClientApkForUpload(
       `Client APK "${apkPath}" must be signed with APK Signature Scheme v2 or newer.`,
     );
   }
+  if (inspected.signature.signedWithDebugKey) {
+    throw new Error(
+      `Client APK "${apkPath}" is signed with the default Android debug key (${inspected.signature.debugCertReasons.join(", ")}); apps signed with the debug key cannot be added to the store.`,
+    );
+  }
   if (
     inspected.manifest.debuggable ||
     inspected.manifest.testOnly ||
@@ -572,6 +577,9 @@ async function handleApkInspect(
         verified: inspected.signature.verified,
         schemes: inspected.signature.schemes,
         certFingerprints: inspected.signature.certFingerprints,
+        certDns: inspected.signature.certDns,
+        signedWithDebugKey: inspected.signature.signedWithDebugKey,
+        debugCertReasons: inspected.signature.debugCertReasons,
       },
       signingBlock: inspected.signingBlock,
       elfAlignment: inspected.elfAlignment,
@@ -585,8 +593,9 @@ async function handleApkInspect(
       `SHA-256:      ${res.sha256}`,
       `SDK:          min=${String(res.minSdk)} target=${String(res.targetSdk)}`,
       `ABIs:         ${res.abis.length > 0 ? res.abis.join(", ") : "universal"}`,
-      `Signature:    ${res.signature.verified ? "VERIFIED" : "FAILED"} (v2=${res.signature.schemes.v2}, v3=${res.signature.schemes.v3})`,
+      `Signature:    ${res.signature.verified ? "VERIFIED" : "FAILED"} (v2=${res.signature.schemes.v2}, v3=${res.signature.schemes.v3})${res.signature.signedWithDebugKey ? " [REJECTED: DEFAULT ANDROID DEBUG KEY]" : ""}`,
       `Cert SHA-256: ${res.signature.certFingerprints.join(", ") || "none"}`,
+      `Cert DN:      ${res.signature.certDns.join("; ") || "none"}`,
       `Signing Blk:  ${res.signingBlock.unknownBlockIds.length === 0 ? "clean" : `UNKNOWN IDs: ${res.signingBlock.flaggedBlockDescriptions.join(", ")}`}`,
       `ELF 16KB:     ${res.elfAlignment.status} (${res.elfAlignment.aligned16KbFiles}/${res.elfAlignment.totalSoFiles} .so aligned)`,
       `Build-tools:  v${res.buildToolsMajor}`,

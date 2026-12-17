@@ -48,6 +48,9 @@ export interface LocalApkInspectResponse {
     verified: boolean;
     schemes: { v1: boolean; v2: boolean; v3: boolean; v3_1: boolean };
     certFingerprints: Array<string>;
+    certDns: Array<string>;
+    signedWithDebugKey: boolean;
+    debugCertReasons: Array<string>;
   };
   signingBlock: {
     unknownBlockIds: Array<number>;

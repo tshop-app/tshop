@@ -518,9 +518,10 @@ ANDROID BUILD-TOOLS REQUIREMENT (rehost "add", "inspect", "store client add"):
   3.  package_identity       Rejects packageName mismatch vs app
   4.  version_progression    Rejects missing/regressed versionCode; detects
                              identical already-approved release as no-op
-  5.  signature_verification Rejects invalid/v1-only signatures; quarantines
-                             untrusted cert (unless --allow-add-cert) or unknown
-                             APK Signing Block IDs (e.g. Google Play Frosting)
+  5.  signature_verification Rejects invalid/v1-only signatures and default
+                             Android debug keys; quarantines untrusted cert
+                             (unless --allow-add-cert) or unknown APK Signing
+                             Block IDs (e.g. Google Play Frosting)
   6.  manifest_lint          Rejects debuggable/testOnly/usesCleartextTraffic;
                              quarantines sensitive services or newly added
                              dangerous permissions

@@ -1,4 +1,8 @@
-import { isValidCategoryId, isValidSha256 } from "./admin-api";
+import {
+  getKnownAndroidDebugCertLabel,
+  isValidCategoryId,
+  isValidSha256,
+} from "./admin-api";
 import type {
   PublishCapabilityTagRow,
   PublishCategoryRow,
@@ -609,6 +613,15 @@ function checkEntryCompleteness(
                 invariant: "entry_completeness",
                 packageName: entry.packageName,
                 message: `Rehost entry "${entry.packageName}" has invalid signing cert fingerprint "${cert}".`,
+              });
+              continue;
+            }
+            const debugCertLabel = getKnownAndroidDebugCertLabel(cert);
+            if (debugCertLabel !== null) {
+              violations.push({
+                invariant: "entry_completeness",
+                packageName: entry.packageName,
+                message: `Rehost entry "${entry.packageName}" uses a disallowed Android debug/test signing certificate (${debugCertLabel}: ${cert}).`,
               });
             }
           }

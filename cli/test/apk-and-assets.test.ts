@@ -209,6 +209,70 @@ describe("Android build-tools strict discovery and non-APK command independence"
     expect(verified.verified).toBe(true);
     expect(verified.schemes.v2).toBe(true);
     expect(verified.certFingerprints).toEqual([TRUSTED_CERT]);
+    expect(verified.certDns).toEqual(["CN=Waterdish"]);
+    expect(verified.signedWithDebugKey).toBe(false);
+  });
+
+  it("detects default Android debug keys across apksigner formats and ignores SourceStamp DNs", () => {
+    const bt36 = parseApksignerVerifyOutput(
+      true,
+      [
+        "Verifies",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug",
+        `Signer #1 certificate SHA-256 digest: ${TRUSTED_CERT}`,
+      ].join("\n"),
+      "",
+    );
+    expect(bt36.signedWithDebugKey).toBe(true);
+    expect(bt36.certDns).toEqual(["C=US, O=Android, CN=Android Debug"]);
+    expect(bt36.debugCertReasons).toEqual([
+      'certificate DN "C=US, O=Android, CN=Android Debug"',
+    ]);
+
+    const bt37 = parseApksignerVerifyOutput(
+      true,
+      [
+        "Verifies",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "V2 Signer: certificate DN: CN=Android Debug, O=Android, C=US",
+        `V2 Signer: certificate SHA-256 digest: ${TRUSTED_CERT}`,
+      ].join("\n"),
+      "",
+    );
+    expect(bt37.signedWithDebugKey).toBe(true);
+    expect(bt37.certDns).toEqual(["CN=Android Debug, O=Android, C=US"]);
+
+    const knownPublicTestKey = parseApksignerVerifyOutput(
+      true,
+      [
+        "Verifies",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Signer #1 certificate DN: EMAILADDRESS=android@android.com, CN=Android, OU=Android, O=Android, L=Mountain View, ST=California, C=US",
+        "Signer #1 certificate SHA-256 digest: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+      ].join("\n"),
+      "",
+    );
+    expect(knownPublicTestKey.signedWithDebugKey).toBe(true);
+    expect(knownPublicTestKey.debugCertReasons[0]).toContain(
+      "AOSP public testkey",
+    );
+
+    const sourceStampOnly = parseApksignerVerifyOutput(
+      true,
+      [
+        "Verifies",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Signer #1 certificate DN: CN=Release Publisher, O=Example, C=US",
+        `Signer #1 certificate SHA-256 digest: ${TRUSTED_CERT}`,
+        "SourceStamp certificate DN: C=US, O=Android, CN=Android Debug",
+      ].join("\n"),
+      "",
+    );
+    expect(sourceStampOnly.signedWithDebugKey).toBe(false);
+    expect(sourceStampOnly.certDns).toEqual([
+      "CN=Release Publisher, O=Example, C=US",
+    ]);
   });
 });
 
@@ -423,6 +487,43 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     expect(badRes.gates.find((g) => g.gate === 6)?.status).toBe("reject");
   });
 
+  it("hard-rejects APKs signed with the default Android debug key even when allowAddCert is set or cert is allowlisted", async () => {
+    const debugSignedApk = join(tempDir, "debug-key-release.apk");
+    await writeFile(debugSignedApk, buildMinimalApkZip());
+
+    const res = await validateReleaseApks({
+      packageName: "org.example.emu",
+      candidates: [
+        {
+          filePath: debugSignedApk,
+          upstreamUrl: "https://example.org/debug-key-release.apk",
+        },
+      ],
+      activeCerts: [makeActiveCert(TRUSTED_CERT)],
+      approvedRelease: null,
+      variantsAreUserChoice: false,
+      allowAddCert: true,
+      changelog: null,
+      tools: MOCK_TOOLS,
+      runCommand: createMockApkToolRunner({
+        packageName: "org.example.emu",
+        versionCode: 10,
+        versionName: "1.0.0",
+        minSdk: 26,
+        targetSdk: 35,
+        abis: ["arm64-v8a"],
+        certSha256: TRUSTED_CERT,
+        certDn: "C=US, O=Android, CN=Android Debug",
+      }),
+    });
+
+    expect(res.outcome).toBe("reject");
+    const gate5 = res.gates.find((g) => g.gate === 5);
+    expect(gate5?.status).toBe("reject");
+    expect(gate5?.message).toMatch(/default Android debug key/i);
+    expect(res.hardFailures.some((msg) => /debug key/i.test(msg))).toBe(true);
+  });
+
   it("quarantines untrusted cert, Frosting block ID, sensitive service, new dangerous perm, low targetSdk, missing arm64, and reports 4KB ELF note", async () => {
     const apkPath = join(tempDir, "quarantined.apk");
     const elf4k = buildMinimalElf64(4096);
@@ -611,6 +712,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       packageName: string,
       versionCode: number,
       versionName: string,
+      certDn?: string,
     ): CommandRunner => {
       const inner = createMockApkToolRunner({
         packageName,
@@ -620,6 +722,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         targetSdk: 35,
         abis: ["arm64-v8a"],
         certSha256: TRUSTED_CERT,
+        certDn,
       });
       return async (cmd) => {
         if (cmd[1] === "version" || cmd[1] === "--version") {
@@ -628,6 +731,93 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         return inner(cmd);
       };
     };
+
+    // Debug-signed app APK must fail hard even with --allow-add-cert and --override-quarantine.
+    const debugSignedAdd = await runCliCapture(
+      [
+        "--json",
+        "apps",
+        "releases",
+        "add",
+        "org.example.emu",
+        apkV1,
+        "--upstream-url",
+        "https://example.org/emu-debug.apk",
+        "--allow-add-cert",
+        "--cert-label",
+        "Debug Key",
+        "--override-quarantine",
+        "--reason",
+        "Attempt with debug key",
+        "--promote",
+      ],
+      {
+        fetch: fetchFn,
+        configDir: join(tempDir, "cfg"),
+        env: toolEnv,
+        runCommand: makeToolRunner(
+          "org.example.emu",
+          1,
+          "1.0.0",
+          "C=US, O=Android, CN=Android Debug",
+        ),
+      },
+    );
+    expect(debugSignedAdd.exitCode).toBe(1);
+    expect(debugSignedAdd.stderr).toMatch(/default Android debug key/i);
+    expect(state.apks.size).toBe(0);
+    expect(state.releases.size).toBe(0);
+
+    // Known default Android debug key fingerprint must be rejected by apps certs add.
+    const debugCertAdd = await runCliCapture(
+      [
+        "--json",
+        "apps",
+        "certs",
+        "add",
+        "org.example.emu",
+        "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "--label",
+        "Debug",
+        "--reason",
+        "Should fail",
+      ],
+      {
+        fetch: fetchFn,
+        configDir: join(tempDir, "cfg"),
+        env: toolEnv,
+      },
+    );
+    expect(debugCertAdd.exitCode).toBe(1);
+    expect(debugCertAdd.stderr).toMatch(/debug/i);
+
+    // Debug-signed client APK must also be rejected.
+    const debugClientAdd = await runCliCapture(
+      [
+        "--json",
+        "store",
+        "client",
+        "add",
+        clientApk,
+        "--upstream-url",
+        "https://tshop.example/client-debug.apk",
+        "--min-supported",
+        "1",
+      ],
+      {
+        fetch: fetchFn,
+        configDir: join(tempDir, "cfg"),
+        env: toolEnv,
+        runCommand: makeToolRunner(
+          "dev.tshop.client",
+          5,
+          "0.5.0",
+          "CN=Android Debug, O=Android, C=US",
+        ),
+      },
+    );
+    expect(debugClientAdd.exitCode).toBe(1);
+    expect(debugClientAdd.stderr).toMatch(/default Android debug key/i);
 
     // apps releases add with --allow-add-cert and --promote
     const addV1 = await runCliCapture(
@@ -933,6 +1123,7 @@ function createMockApkToolRunner(spec: {
   targetSdk: number;
   abis: Array<string>;
   certSha256: string;
+  certDn?: string;
   permissions?: Array<string>;
   debuggable?: boolean;
   testOnly?: boolean;
@@ -984,15 +1175,17 @@ function createMockApkToolRunner(spec: {
       return { exitCode: 0, stdout: lines.join("\n"), stderr: "" };
     }
     if (joined.includes("verify")) {
+      const lines = [
+        "Verifies",
+        "Verified using v1 scheme (JAR signing): false",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Verified using v3 scheme (APK Signature Scheme v3): true",
+        `Signer #1 certificate DN: ${spec.certDn ?? "CN=Upstream Publisher, O=Example, C=US"}`,
+        `Signer #1 certificate SHA-256 digest: ${spec.certSha256}`,
+      ];
       return {
         exitCode: 0,
-        stdout: [
-          "Verifies",
-          "Verified using v1 scheme (JAR signing): false",
-          "Verified using v2 scheme (APK Signature Scheme v2): true",
-          "Verified using v3 scheme (APK Signature Scheme v3): true",
-          `Signer #1 certificate SHA-256 digest: ${spec.certSha256}`,
-        ].join("\n"),
+        stdout: lines.join("\n"),
         stderr: "",
       };
     }

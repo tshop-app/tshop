@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
+import {
+  getKnownAndroidDebugCertLabel,
+  isAndroidDebugCertDn,
+} from "../src/admin-api";
 import type {
   Catalog,
   Entry,
@@ -342,6 +346,72 @@ describe("publish invariants", () => {
         v.message.includes("Client release upstreamUrl"),
     );
     expect(clientViolations).toHaveLength(1);
+  });
+
+  it("detects default Android debug cert DNs and rejects known debug certs in publish invariants", () => {
+    expect(isAndroidDebugCertDn("C=US, O=Android, CN=Android Debug")).toBe(
+      true,
+    );
+    expect(isAndroidDebugCertDn("CN=Android Debug, O=Android, C=US")).toBe(
+      true,
+    );
+    expect(isAndroidDebugCertDn("CN=Android Debug,O=Android,C=US")).toBe(true);
+    expect(isAndroidDebugCertDn('CN="Android Debug", O=Android, C=US')).toBe(
+      true,
+    );
+    expect(
+      isAndroidDebugCertDn(
+        "CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US",
+      ),
+    ).toBe(true);
+    expect(isAndroidDebugCertDn("CN=Android Debug")).toBe(true);
+
+    expect(isAndroidDebugCertDn("CN=Waterdish")).toBe(false);
+    expect(
+      isAndroidDebugCertDn("CN=My Debug Tool, O=Example Studio, C=US"),
+    ).toBe(false);
+    expect(
+      isAndroidDebugCertDn("CN=Android Debug Helper, O=Android, C=US"),
+    ).toBe(false);
+    expect(
+      isAndroidDebugCertDn("CN=Android Debug, O=Custom Release Corp, C=US"),
+    ).toBe(false);
+
+    const rnDebugSha =
+      "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c";
+    const aospTestKeySha =
+      "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc";
+    expect(getKnownAndroidDebugCertLabel(rnDebugSha)).not.toBeNull();
+    expect(
+      getKnownAndroidDebugCertLabel(
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
+      ),
+    ).not.toBeNull();
+    expect(getKnownAndroidDebugCertLabel(aospTestKeySha)).not.toBeNull();
+    expect(getKnownAndroidDebugCertLabel(CERT_SHA)).toBeNull();
+
+    const input = createValidInvariantsInput();
+    const result = checkPublishInvariants({
+      ...input,
+      catalog: {
+        ...input.catalog,
+        entries: [
+          {
+            ...input.catalog.entries[0],
+            allowedSigningCerts: [rnDebugSha],
+          },
+          input.catalog.entries[1],
+        ],
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(
+      result.violations.some(
+        (v) =>
+          v.invariant === "entry_completeness" &&
+          v.message.includes("Android debug/test signing certificate"),
+      ),
+    ).toBe(true);
   });
 });
 
