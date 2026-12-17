@@ -897,6 +897,9 @@ async function handleLocalApkInspect(
         verified: inspected.signature.verified,
         schemes: inspected.signature.schemes,
         certFingerprints: inspected.signature.certFingerprints,
+        certDns: inspected.signature.certDns,
+        signedWithDebugKey: inspected.signature.signedWithDebugKey,
+        debugCertReasons: inspected.signature.debugCertReasons,
       },
       signingBlock: inspected.signingBlock,
       elfAlignment: inspected.elfAlignment,
@@ -1306,6 +1309,11 @@ async function handleStartClientReleaseTask(
         if (!hasV2Plus) {
           throw new Error(
             "Client APK must be signed with APK Signature Scheme v2+.",
+          );
+        }
+        if (inspected.signature.signedWithDebugKey) {
+          throw new Error(
+            `Client APK is signed with the default Android debug key (${inspected.signature.debugCertReasons.join(", ")}); apps signed with the debug key cannot be added to the store.`,
           );
         }
         if (

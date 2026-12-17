@@ -12,7 +12,7 @@ No. Every APK hosted on tShop is the exact, byte-for-byte file published by the 
 
 Before a new release is accepted into the catalog, our ingest pipeline runs an 11-gate validation pass over every APK using Android's `aapt2` and `apksigner` tools:
 
-- **Signature & certificate pinning:** The APK must have a valid v2+ Android signature, and its signing certificate's SHA-256 fingerprint must match the trusted cert(s) pinned for that app. If an upstream release suddenly switches signing keys - or includes unexpected signing block IDs - it gets quarantined instead of going live.
+- **Signature & certificate pinning:** The APK must have a valid v2+ Android signature, cannot be signed with the default Android debug key, and its signing certificate's SHA-256 fingerprint must match the trusted cert(s) pinned for that app. If an upstream release suddenly switches signing keys - or includes unexpected signing block IDs - it gets quarantined instead of going live.
 - **Manifest & permission checks:** We hard-reject APKs with `debuggable`, `testOnly`, or cleartext-traffic flags enabled, and quarantine releases that introduce new dangerous permissions or sensitive services so a human has to review them first.
 - **Structure & compatibility:** We check package ID consistency, version-code regressions or silently re-tagged builds, `arm64-v8a` support, target SDK floors, and valid APK packaging (no split `.xapk` bundles).
 

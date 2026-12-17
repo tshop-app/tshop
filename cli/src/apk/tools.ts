@@ -1,6 +1,10 @@
 import { constants as fsConstants } from "node:fs";
 import { access, readdir, realpath } from "node:fs/promises";
 import { delimiter, join } from "node:path";
+import {
+  getKnownAndroidDebugCertLabel,
+  isAndroidDebugCertDn,
+} from "@tshop/shared";
 import type { CommandRunner } from "../args";
 
 export const MIN_BUILD_TOOLS_MAJOR = 30;
@@ -21,6 +25,10 @@ const APP_LABEL_PATTERN = /application-label:'([^']*)'/;
 // build-tools 37+ prefixes the scheme ("V2 Signer: certificate SHA-256 digest:").
 // Anchor on the invariant tail so every format is understood.
 const CERT_SHA256_PATTERN = /certificate SHA-256 digest:\s*([0-9a-fA-F:]+)/g;
+// Match signer certificate DNs across all apksigner output formats while
+// skipping SourceStamp lines (which carry a separate metadata stamp cert).
+const SIGNER_CERT_DN_PATTERN =
+  /^(?!\s*SourceStamp\b)[^\r\n]*\bcertificate DN:\s*([^\r\n]+)$/gm;
 const SCHEME_VERIFIED_PATTERN =
   /Verified using (v1|v2|v3|v3\.1|v4) scheme[^:]*:\s*(true|false)/gi;
 const XML_BOOLEAN_TRUE_PATTERN = /(?:0xffffffff|true|\(type 0x12\)0x1|0x1)\b/i;
@@ -62,6 +70,9 @@ export interface ApksignerVerifyInfo {
     v4: boolean;
   };
   certFingerprints: Array<string>;
+  certDns: Array<string>;
+  signedWithDebugKey: boolean;
+  debugCertReasons: Array<string>;
   warnings: Array<string>;
   rawOutput: string;
 }
@@ -344,6 +355,27 @@ export function parseApksignerVerifyOutput(
     }
   }
 
+  const certDns = new Set<string>();
+  for (const match of combined.matchAll(SIGNER_CERT_DN_PATTERN)) {
+    const dn = match[1].trim();
+    if (dn.length > 0) {
+      certDns.add(dn);
+    }
+  }
+
+  const debugCertReasons: Array<string> = [];
+  for (const dn of certDns) {
+    if (isAndroidDebugCertDn(dn)) {
+      debugCertReasons.push(`certificate DN "${dn}"`);
+    }
+  }
+  for (const fp of certs) {
+    const label = getKnownAndroidDebugCertLabel(fp);
+    if (label !== null) {
+      debugCertReasons.push(`${label} (${fp})`);
+    }
+  }
+
   const warnings: Array<string> = [];
   for (const line of combined.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -362,6 +394,9 @@ export function parseApksignerVerifyOutput(
     verified,
     schemes,
     certFingerprints: [...certs],
+    certDns: [...certDns],
+    signedWithDebugKey: debugCertReasons.length > 0,
+    debugCertReasons,
     warnings,
     rawOutput: combined,
   };

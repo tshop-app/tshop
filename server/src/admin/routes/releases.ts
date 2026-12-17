@@ -12,7 +12,7 @@ import type {
   ReleaseState,
   RollbackAppResponse,
 } from "@tshop/shared";
-import { isValidSha256 } from "@tshop/shared";
+import { getKnownAndroidDebugCertLabel, isValidSha256 } from "@tshop/shared";
 import type { AdminEnv } from "../../types";
 import { recordAuditLog } from "../audit";
 import type { AuthContext } from "../auth";
@@ -1016,6 +1016,17 @@ function parseAddCertInput(value: unknown): ParseResult<ParsedAddCert> {
       response: adminError(
         "validation_failed",
         `Invalid allowAddCert.sha256Fingerprint "${fpResult.value}".`,
+        400,
+      ),
+    };
+  }
+  const debugCertLabel = getKnownAndroidDebugCertLabel(normalized);
+  if (debugCertLabel !== null) {
+    return {
+      ok: false,
+      response: adminError(
+        "validation_failed",
+        `allowAddCert.sha256Fingerprint ${normalized} is a disallowed Android debug/test key (${debugCertLabel}); apps signed with the default Android debug key cannot be added to the store.`,
         400,
       ),
     };

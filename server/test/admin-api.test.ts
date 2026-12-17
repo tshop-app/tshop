@@ -270,6 +270,42 @@ describe("Admin Worker API: apps, certs, releases, uploads, assets", () => {
     expect(addedCert.status).toBe(201);
     expect(addedCert.body.cert.active).toBe(true);
 
+    // Reject known default Android debug / AOSP testkey fingerprints on both
+    // direct cert registration and release allowAddCert.
+    const defaultDebugKeySha =
+      "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c";
+    const blockedDebugCert = await apiJson<{ error: string; message: string }>(
+      harness,
+      "POST",
+      "/api/admin/apps/org.example.emu/certs",
+      {
+        sha256Fingerprint: defaultDebugKeySha,
+        label: "Debug key",
+        reason: "Should be blocked",
+      },
+    );
+    expect(blockedDebugCert.status).toBe(400);
+    expect(blockedDebugCert.body.error).toBe("validation_failed");
+    expect(blockedDebugCert.body.message).toMatch(/debug/i);
+
+    const blockedReleaseDebugCert = await apiJson<{
+      error: string;
+      message: string;
+    }>(harness, "POST", "/api/admin/apps/org.example.emu/releases", {
+      versionCode: 1,
+      versionName: "1.0",
+      releasedAt: "2026-11-01T00:00:00Z",
+      allowAddCert: {
+        sha256Fingerprint: defaultDebugKeySha,
+        label: "Debug key",
+        reason: "Should be blocked",
+      },
+      variants: [makeVariantInput(APK_SHA_1, APK_BYTES_1.byteLength)],
+    });
+    expect(blockedReleaseDebugCert.status).toBe(400);
+    expect(blockedReleaseDebugCert.body.error).toBe("validation_failed");
+    expect(blockedReleaseDebugCert.body.message).toMatch(/debug/i);
+
     const revoked = await apiJson<{ cert: { active: boolean } }>(
       harness,
       "POST",
