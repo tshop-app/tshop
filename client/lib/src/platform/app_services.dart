@@ -478,6 +478,10 @@ abstract interface class AppServices {
   /// Whether the app currently holds Android's "Install unknown apps" grant.
   Future<bool> canRequestPackageInstalls();
 
+  /// Available free storage bytes on the volume used for APK downloads and
+  /// package installation, or `null` when unavailable on this host.
+  Future<int?> availableStorageBytes();
+
   /// Starts installing a local APK at [filePath] for [packageName].
   ///
   /// Install outcomes are emitted on [installEvents].
@@ -595,6 +599,9 @@ final class StubAppServices implements AppServices {
     talker.info('demo: install-unknown-apps permission is unavailable');
     return false;
   }
+
+  @override
+  Future<int?> availableStorageBytes() async => null;
 
   @override
   Future<void> installApkFile({

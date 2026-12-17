@@ -1886,6 +1886,219 @@ void main() {
       expect(await File(filePath).readAsBytes(), payload);
     });
   });
+
+  group('Pre-flight storage checks', () {
+    const androidDevice = DeviceInfo(
+      supportedAbis: <String>['arm64-v8a'],
+      sdkInt: 34,
+      hasPServiceBridge: true,
+    );
+
+    _FakeApkDownloader createSimpleDownloader() => _FakeApkDownloader(
+      onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+    );
+
+    test('requiredStorageBytesForApk reserves room for cached APK and install copy', () {
+      expect(requiredStorageBytesForApk(0), 0);
+      expect(requiredStorageBytesForApk(-100), 0);
+      expect(requiredStorageBytesForApk(50 * 1024 * 1024), 100 * 1024 * 1024);
+    });
+
+    test('fails immediately with InstallFailureReason.storage before downloading when free space is insufficient', () async {
+      const apkSize = 50 * 1024 * 1024;
+      final entry = _makeEntry(
+        packageName: 'org.example.big',
+        name: 'Big App',
+        versionCode: 1,
+        sha256: 'a' * 64,
+        sizeBytes: apkSize,
+      );
+      final services = _FakeAppServices(
+        device: androidDevice,
+        availableStorage: apkSize * installStorageMultiplier - 1,
+      );
+      addTearDown(services.close);
+      final downloader = createSimpleDownloader();
+      final container = _createTestContainer(
+        services: services,
+        downloader: downloader,
+        entries: <CatalogEntry>[entry],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      expect(downloader.requests, isEmpty);
+      expect(services.installedFileCalls, isEmpty);
+      final task = container.read(installQueueProvider).taskFor('org.example.big');
+      expect(task, isNotNull);
+      expect(task!.stage, InstallTaskStage.failed);
+      expect(task.failureReason, InstallFailureReason.storage);
+      expect(task.failureChipLabel, 'Not enough space');
+      expect(task.errorMessage, contains('100.0 MB'));
+      expect(task.errorMessage, contains('Free up space and retry'));
+    });
+
+    test('allows download when free space meets the required threshold and allows retry after freeing space', () async {
+      const apkSize = 50 * 1024 * 1024;
+      final entry = _makeEntry(
+        packageName: 'org.example.retry',
+        name: 'Retry App',
+        versionCode: 1,
+        sha256: 'b' * 64,
+        sizeBytes: apkSize,
+      );
+      final services = _FakeAppServices(
+        device: androidDevice,
+        availableStorage: 20 * 1024 * 1024,
+      );
+      addTearDown(services.close);
+      final downloader = createSimpleDownloader();
+      final container = _createTestContainer(
+        services: services,
+        downloader: downloader,
+        entries: <CatalogEntry>[entry],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+      expect(downloader.requests, isEmpty);
+      expect(
+        container.read(installQueueProvider).taskFor('org.example.retry')?.failureReason,
+        InstallFailureReason.storage,
+      );
+
+      // User frees up space and retries.
+      services.availableStorage = apkSize * installStorageMultiplier;
+      await container.read(installQueueProvider.notifier).retryTask(entry);
+      await _pumpMicrotasks();
+
+      expect(downloader.requests, hasLength(1));
+      expect(services.installedFileCalls, hasLength(1));
+    });
+
+    test('proceeds with download when availableStorageBytes is unavailable or throws', () async {
+      final entry = _makeEntry(
+        packageName: 'org.example.failopen',
+        name: 'Fail Open',
+        versionCode: 1,
+        sha256: 'c' * 64,
+        sizeBytes: 50 * 1024 * 1024,
+      );
+      final services = _FakeAppServices(
+        device: androidDevice,
+        onAvailableStorageBytes: () async => throw StateError('statfs unavailable'),
+      );
+      addTearDown(services.close);
+      final downloader = createSimpleDownloader();
+      final container = _createTestContainer(
+        services: services,
+        downloader: downloader,
+        entries: <CatalogEntry>[entry],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      expect(downloader.requests, hasLength(1));
+      expect(services.installedFileCalls, hasLength(1));
+    });
+
+    test('re-checks free storage when a queued task starts downloading after earlier downloads fill disk', () async {
+      const apkSize = 40 * 1024 * 1024;
+      final app1 = _makeEntry(packageName: 'org.example.one', name: 'One', versionCode: 1, sha256: '1' * 64, sizeBytes: apkSize);
+      final app2 = _makeEntry(packageName: 'org.example.two', name: 'Two', versionCode: 1, sha256: '2' * 64, sizeBytes: apkSize);
+      final app3 = _makeEntry(packageName: 'org.example.three', name: 'Three', versionCode: 1, sha256: '3' * 64, sizeBytes: apkSize);
+
+      final services = _FakeAppServices(
+        device: androidDevice,
+        availableStorage: 200 * 1024 * 1024,
+      );
+      addTearDown(services.close);
+
+      final app1Done = Completer<String>();
+      final app2Done = Completer<String>();
+      final downloader = _FakeApkDownloader(
+        onDownload: (call) {
+          if (call.expectedSha256 == '1' * 64) {
+            return app1Done.future;
+          }
+          if (call.expectedSha256 == '2' * 64) {
+            return app2Done.future;
+          }
+          return Future<String>.value('/tmp/${call.expectedSha256}.apk');
+        },
+      );
+      final container = _createTestContainer(
+        services: services,
+        downloader: downloader,
+        entries: <CatalogEntry>[app1, app2, app3],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(installQueueProvider.notifier);
+      await notifier.enqueueInstall(app1);
+      await notifier.enqueueInstall(app2);
+      await notifier.enqueueInstall(app3);
+      await _pumpMicrotasks();
+
+      // App 1 and 2 are downloading; app 3 is queued.
+      expect(container.read(installQueueProvider).taskFor('org.example.three')?.stage, InstallTaskStage.queued);
+      expect(downloader.requests, hasLength(2));
+
+      // Storage drops below app3's requirement before app3 begins downloading.
+      services.availableStorage = 30 * 1024 * 1024;
+      app1Done.complete('/tmp/app1.apk');
+      await _pumpMicrotasks();
+
+      expect(downloader.requests, hasLength(2));
+      final app3Task = container.read(installQueueProvider).taskFor('org.example.three');
+      expect(app3Task?.stage, InstallTaskStage.failed);
+      expect(app3Task?.failureReason, InstallFailureReason.storage);
+
+      app2Done.complete('/tmp/app2.apk');
+      await _pumpMicrotasks();
+    });
+
+    test('deletes cached APK when Android rejects install with storage failure', () async {
+      final entry = _makeEntry(
+        packageName: 'org.example.diskfull',
+        name: 'Disk Full',
+        versionCode: 1,
+        sha256: 'd' * 64,
+      );
+      final services = _FakeAppServices(
+        device: androidDevice,
+        availableStorage: 1024 * 1024,
+      );
+      addTearDown(services.close);
+      final downloader = createSimpleDownloader();
+      final container = _createTestContainer(
+        services: services,
+        downloader: downloader,
+        entries: <CatalogEntry>[entry],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      services.emitInstallEvent(
+        const InstallFailed(
+          packageName: 'org.example.diskfull',
+          sessionId: 7,
+          reason: 'storage',
+          message: 'Not enough storage space to install this app. Free up space and retry.',
+        ),
+      );
+      await _pumpMicrotasks();
+
+      expect(downloader.deletedSha256s, contains('d' * 64));
+    });
+  });
 }
 
 ProviderContainer _createTestContainer({
@@ -1952,6 +2165,7 @@ CatalogEntry _makeEntry({
   required String name,
   required int versionCode,
   required String sha256,
+  int sizeBytes = 1024,
   String upstreamUrl = 'https://upstream.example/app.apk',
   List<String> allowedSigningCerts = const <String>['aabbccdd'],
   List<String> abis = const <String>['arm64-v8a'],
@@ -1988,7 +2202,7 @@ CatalogEntry _makeEntry({
       variants: <CatalogVariant>[
         CatalogVariant(
           sha256: sha256,
-          sizeBytes: 1024,
+          sizeBytes: sizeBytes,
           abis: abis,
           minSdk: minSdk,
           targetSdk: 35,
@@ -2024,6 +2238,8 @@ final class _FakeAppServices implements AppServices {
     required this.device,
     this.canInstall = true,
     this.canRequestInstalls = true,
+    this.availableStorage,
+    this.onAvailableStorageBytes,
     this.installedPackages = const <InstalledPackage>[],
     this.onScanInstalled,
   });
@@ -2034,6 +2250,8 @@ final class _FakeAppServices implements AppServices {
   final bool canInstall;
 
   bool canRequestInstalls;
+  int? availableStorage;
+  Future<int?> Function()? onAvailableStorageBytes;
   List<InstalledPackage> installedPackages;
   Future<List<InstalledPackage>> Function()? onScanInstalled;
 
@@ -2067,6 +2285,9 @@ final class _FakeAppServices implements AppServices {
 
   @override
   Future<bool> canRequestPackageInstalls() async => canRequestInstalls;
+
+  @override
+  Future<int?> availableStorageBytes() => onAvailableStorageBytes?.call() ?? Future<int?>.value(availableStorage);
 
   @override
   Future<void> installApkFile({

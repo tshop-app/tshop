@@ -25,6 +25,10 @@ export 'package:tshop/src/settings/settings_providers.dart' show PrivacyModeNoti
 /// Maximum number of concurrent APK downloads permitted by the queue.
 const int maxConcurrentApkDownloads = 2;
 
+/// Multiplier applied to `variant.sizeBytes` to reserve room for both the
+/// downloaded APK in cache and Android's staged/installed copy on disk.
+const int installStorageMultiplier = 2;
+
 const String _defaultApkBasePath = '/apk';
 const String _installUnsupportedMessage = 'Installing apps is only supported on Android devices.';
 const String _installPermissionRequiredMessage = 'Allow "Install unknown apps" for tShop in Android Settings to continue.';
@@ -280,6 +284,40 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
             sha256: variant.sha256,
             intent: intent,
             reason: InstallFailureReason.permissionRequired,
+            deviceInfo: deviceInfo,
+            privacyMode: effectivePrivacyMode,
+          );
+          return;
+        }
+      }
+
+      final requiredBytes = requiredStorageBytesForApk(variant.sizeBytes);
+      if (requiredBytes > 0) {
+        final availableBytes = await _readAvailableStorageBytes(services);
+        if (_disposed) {
+          return;
+        }
+        if (availableBytes != null && availableBytes < requiredBytes) {
+          _upsertTask(
+            InstallTask(
+              packageName: packageName,
+              appName: appName,
+              variant: variant,
+              intent: intent,
+              stage: InstallTaskStage.failed,
+              totalBytes: variant.sizeBytes,
+              errorMessage: _formatInsufficientStorageMessage(
+                requiredBytes: requiredBytes,
+                availableBytes: availableBytes,
+              ),
+              failureReason: InstallFailureReason.storage,
+            ),
+          );
+          _reportInstallFailure(
+            packageName: packageName,
+            sha256: variant.sha256,
+            intent: intent,
+            reason: InstallFailureReason.storage,
             deviceInfo: deviceInfo,
             privacyMode: effectivePrivacyMode,
           );
@@ -566,6 +604,26 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
 
     final downloader = ref.read(apkDownloaderProvider);
     try {
+      final requiredBytes = requiredStorageBytesForApk(request.variant.sizeBytes);
+      if (requiredBytes > 0) {
+        final availableBytes = await _readAvailableStorageBytes(ref.read(appServicesProvider));
+        if (_disposed || cancelToken.isCancelled) {
+          return;
+        }
+        if (availableBytes != null && availableBytes < requiredBytes) {
+          _markTaskFailed(
+            packageName,
+            _formatInsufficientStorageMessage(
+              requiredBytes: requiredBytes,
+              availableBytes: availableBytes,
+            ),
+            failureReason: InstallFailureReason.storage,
+            privacyMode: request.privacyMode,
+          );
+          return;
+        }
+      }
+
       final localPath = await downloader.downloadAndVerify(
         uri: request.uri,
         expectedSha256: request.variant.sha256,
@@ -878,6 +936,11 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         );
         if (resolvedReason == InstallFailureReason.otherSource) {
           unawaited(ref.read(installedPackagesProvider.notifier).refresh());
+        } else if (resolvedReason == InstallFailureReason.storage) {
+          final failedTask = state.taskFor(packageName);
+          if (failedTask != null) {
+            unawaited(_cleanupCachedApk(failedTask.variant.sha256));
+          }
         }
         _pumpInstalls();
         _pumpDownloads();
@@ -918,6 +981,15 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
       return await ref.read(installedPackagesProvider.future);
     } on Object {
       return const <String, InstalledPackage>{};
+    }
+  }
+
+  Future<int?> _readAvailableStorageBytes(AppServices services) async {
+    try {
+      return await services.availableStorageBytes();
+    } on Object catch (error, stackTrace) {
+      ref.read(talkerProvider).warning('Failed to read available storage bytes', error, stackTrace);
+      return null;
     }
   }
 
@@ -1268,6 +1340,27 @@ final class _DownloadRequest {
 
 bool _isSelfPackage(String packageName, DeviceInfo deviceInfo) {
   return _selfPackageNames.contains(packageName) || (deviceInfo.appPackageName.isNotEmpty && packageName == deviceInfo.appPackageName);
+}
+
+/// Returns the minimum free storage bytes required before downloading and
+/// installing an APK of [apkSizeBytes].
+///
+/// Returns `0` when [apkSizeBytes] is non-positive (unknown size).
+int requiredStorageBytesForApk(int apkSizeBytes) {
+  if (apkSizeBytes <= 0) {
+    return 0;
+  }
+  return apkSizeBytes * installStorageMultiplier;
+}
+
+String _formatInsufficientStorageMessage({
+  required int requiredBytes,
+  required int availableBytes,
+}) {
+  return 'Not enough storage space to install this app '
+      '(needs about ${formatByteSize(requiredBytes)}, '
+      '${formatByteSize(availableBytes)} free). '
+      'Free up space and retry.';
 }
 
 Map<String, InstalledPackage> _indexPackages(List<InstalledPackage> packages) {

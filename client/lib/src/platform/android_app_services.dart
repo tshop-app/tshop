@@ -148,6 +148,24 @@ final class AndroidAppServices implements AppServices {
   }
 
   @override
+  Future<int?> availableStorageBytes() async {
+    try {
+      final raw = await _methodChannel.invokeMethod<num>(
+        'availableStorageBytes',
+      );
+      final bytes = raw?.toInt();
+      return bytes != null && bytes >= 0 ? bytes : null;
+    } on PlatformException catch (error, stackTrace) {
+      talker.warning(
+        'android: availableStorageBytes failed',
+        error,
+        stackTrace,
+      );
+      return null;
+    }
+  }
+
+  @override
   Future<void> installApkFile({
     required String packageName,
     required String filePath,

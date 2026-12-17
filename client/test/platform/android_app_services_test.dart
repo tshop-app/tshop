@@ -187,6 +187,39 @@ void main() {
     );
   });
 
+  test('availableStorageBytes returns free bytes, ignores negative values, and falls back to null on error', () async {
+    Object? response = 2 * 1024 * 1024 * 1024;
+    var shouldThrow = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
+      call,
+    ) async {
+      recordedCalls.add(call);
+      if (call.method == 'availableStorageBytes') {
+        if (shouldThrow) {
+          throw PlatformException(code: 'STORAGE_CHECK_FAILED', message: 'statfs failed');
+        }
+        return response;
+      }
+      return null;
+    });
+
+    expect(await services.availableStorageBytes(), 2 * 1024 * 1024 * 1024);
+
+    response = -1;
+    expect(await services.availableStorageBytes(), isNull);
+
+    response = null;
+    expect(await services.availableStorageBytes(), isNull);
+
+    shouldThrow = true;
+    expect(await services.availableStorageBytes(), isNull);
+
+    expect(
+      recordedCalls.map((c) => c.method),
+      List<String>.filled(4, 'availableStorageBytes'),
+    );
+  });
+
   test('installApkFile, confirmation controls, open, and uninstall', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
       call,
