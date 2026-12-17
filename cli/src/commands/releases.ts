@@ -441,6 +441,13 @@ async function handleReleasesAdd(
           `Quarantined (APKs not uploaded): ${res.validation.quarantineReasons.join(", ")}`,
         );
       }
+      if (res.validation.quarantineReasons.includes("debug_signing_key")) {
+        lines.push(
+          isQuarantined
+            ? 'WARNING: APK is signed with an Android debug key. Verify authenticity and re-run with --override-quarantine --reason "..." to allow it.'
+            : "WARNING: Quarantine overridden for APK signed with an Android debug key.",
+        );
+      }
       return lines;
     },
   );
@@ -579,7 +586,11 @@ async function handleApkInspect(
         certFingerprints: inspected.signature.certFingerprints,
         certDns: inspected.signature.certDns,
         signedWithDebugKey: inspected.signature.signedWithDebugKey,
+        signedWithKnownPublicDebugKey:
+          inspected.signature.signedWithKnownPublicDebugKey,
         debugCertReasons: inspected.signature.debugCertReasons,
+        knownPublicDebugCertReasons:
+          inspected.signature.knownPublicDebugCertReasons,
       },
       signingBlock: inspected.signingBlock,
       elfAlignment: inspected.elfAlignment,
@@ -593,7 +604,7 @@ async function handleApkInspect(
       `SHA-256:      ${res.sha256}`,
       `SDK:          min=${String(res.minSdk)} target=${String(res.targetSdk)}`,
       `ABIs:         ${res.abis.length > 0 ? res.abis.join(", ") : "universal"}`,
-      `Signature:    ${res.signature.verified ? "VERIFIED" : "FAILED"} (v2=${res.signature.schemes.v2}, v3=${res.signature.schemes.v3})${res.signature.signedWithDebugKey ? " [REJECTED: DEFAULT ANDROID DEBUG KEY]" : ""}`,
+      `Signature:    ${res.signature.verified ? "VERIFIED" : "FAILED"} (v2=${res.signature.schemes.v2}, v3=${res.signature.schemes.v3})${res.signature.signedWithKnownPublicDebugKey ? " [REJECTED: KNOWN PUBLIC ANDROID DEBUG/TEST KEY]" : res.signature.signedWithDebugKey ? " [WARNING: ANDROID DEBUG KEY (QUARANTINED)]" : ""}`,
       `Cert SHA-256: ${res.signature.certFingerprints.join(", ") || "none"}`,
       `Cert DN:      ${res.signature.certDns.join("; ") || "none"}`,
       `Signing Blk:  ${res.signingBlock.unknownBlockIds.length === 0 ? "clean" : `UNKNOWN IDs: ${res.signingBlock.flaggedBlockDescriptions.join(", ")}`}`,

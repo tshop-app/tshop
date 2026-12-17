@@ -72,7 +72,9 @@ export interface ApksignerVerifyInfo {
   certFingerprints: Array<string>;
   certDns: Array<string>;
   signedWithDebugKey: boolean;
+  signedWithKnownPublicDebugKey: boolean;
   debugCertReasons: Array<string>;
+  knownPublicDebugCertReasons: Array<string>;
   warnings: Array<string>;
   rawOutput: string;
 }
@@ -364,6 +366,7 @@ export function parseApksignerVerifyOutput(
   }
 
   const debugCertReasons: Array<string> = [];
+  const knownPublicDebugCertReasons: Array<string> = [];
   for (const dn of certDns) {
     if (isAndroidDebugCertDn(dn)) {
       debugCertReasons.push(`certificate DN "${dn}"`);
@@ -372,7 +375,9 @@ export function parseApksignerVerifyOutput(
   for (const fp of certs) {
     const label = getKnownAndroidDebugCertLabel(fp);
     if (label !== null) {
-      debugCertReasons.push(`${label} (${fp})`);
+      const reason = `${label} (${fp})`;
+      knownPublicDebugCertReasons.push(reason);
+      debugCertReasons.push(reason);
     }
   }
 
@@ -396,7 +401,9 @@ export function parseApksignerVerifyOutput(
     certFingerprints: [...certs],
     certDns: [...certDns],
     signedWithDebugKey: debugCertReasons.length > 0,
+    signedWithKnownPublicDebugKey: knownPublicDebugCertReasons.length > 0,
     debugCertReasons,
+    knownPublicDebugCertReasons,
     warnings,
     rawOutput: combined,
   };

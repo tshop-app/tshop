@@ -225,10 +225,12 @@ describe("Android build-tools strict discovery and non-APK command independence"
       "",
     );
     expect(bt36.signedWithDebugKey).toBe(true);
+    expect(bt36.signedWithKnownPublicDebugKey).toBe(false);
     expect(bt36.certDns).toEqual(["C=US, O=Android, CN=Android Debug"]);
     expect(bt36.debugCertReasons).toEqual([
       'certificate DN "C=US, O=Android, CN=Android Debug"',
     ]);
+    expect(bt36.knownPublicDebugCertReasons).toEqual([]);
 
     const bt37 = parseApksignerVerifyOutput(
       true,
@@ -241,6 +243,7 @@ describe("Android build-tools strict discovery and non-APK command independence"
       "",
     );
     expect(bt37.signedWithDebugKey).toBe(true);
+    expect(bt37.signedWithKnownPublicDebugKey).toBe(false);
     expect(bt37.certDns).toEqual(["CN=Android Debug, O=Android, C=US"]);
 
     const knownPublicTestKey = parseApksignerVerifyOutput(
@@ -254,7 +257,11 @@ describe("Android build-tools strict discovery and non-APK command independence"
       "",
     );
     expect(knownPublicTestKey.signedWithDebugKey).toBe(true);
+    expect(knownPublicTestKey.signedWithKnownPublicDebugKey).toBe(true);
     expect(knownPublicTestKey.debugCertReasons[0]).toContain(
+      "AOSP public testkey",
+    );
+    expect(knownPublicTestKey.knownPublicDebugCertReasons[0]).toContain(
       "AOSP public testkey",
     );
 
@@ -270,6 +277,7 @@ describe("Android build-tools strict discovery and non-APK command independence"
       "",
     );
     expect(sourceStampOnly.signedWithDebugKey).toBe(false);
+    expect(sourceStampOnly.signedWithKnownPublicDebugKey).toBe(false);
     expect(sourceStampOnly.certDns).toEqual([
       "CN=Release Publisher, O=Example, C=US",
     ]);
@@ -487,11 +495,11 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     expect(badRes.gates.find((g) => g.gate === 6)?.status).toBe("reject");
   });
 
-  it("hard-rejects APKs signed with the default Android debug key even when allowAddCert is set or cert is allowlisted", async () => {
+  it("quarantines APKs signed with a unique per-machine Android debug key and hard-rejects known public debug/test keys", async () => {
     const debugSignedApk = join(tempDir, "debug-key-release.apk");
     await writeFile(debugSignedApk, buildMinimalApkZip());
 
-    const res = await validateReleaseApks({
+    const uniqueDebugRes = await validateReleaseApks({
       packageName: "org.example.emu",
       candidates: [
         {
@@ -517,11 +525,55 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       }),
     });
 
-    expect(res.outcome).toBe("reject");
-    const gate5 = res.gates.find((g) => g.gate === 5);
-    expect(gate5?.status).toBe("reject");
-    expect(gate5?.message).toMatch(/default Android debug key/i);
-    expect(res.hardFailures.some((msg) => /debug key/i.test(msg))).toBe(true);
+    expect(uniqueDebugRes.outcome).toBe("quarantine");
+    expect(uniqueDebugRes.quarantineReasons).toContain("debug_signing_key");
+    const uniqueGate5 = uniqueDebugRes.gates.find((g) => g.gate === 5);
+    expect(uniqueGate5?.status).toBe("quarantine");
+    expect(uniqueGate5?.message).toMatch(/WARNING:.*Android debug key/i);
+    expect(uniqueDebugRes.hardFailures).toHaveLength(0);
+
+    const knownPublicDebugRes = await validateReleaseApks({
+      packageName: "org.example.emu",
+      candidates: [
+        {
+          filePath: debugSignedApk,
+          upstreamUrl: "https://example.org/public-debug-key-release.apk",
+        },
+      ],
+      activeCerts: [
+        makeActiveCert(
+          "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        ),
+      ],
+      approvedRelease: null,
+      variantsAreUserChoice: false,
+      allowAddCert: true,
+      changelog: null,
+      tools: MOCK_TOOLS,
+      runCommand: createMockApkToolRunner({
+        packageName: "org.example.emu",
+        versionCode: 10,
+        versionName: "1.0.0",
+        minSdk: 26,
+        targetSdk: 35,
+        abis: ["arm64-v8a"],
+        certSha256:
+          "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        certDn: "C=US, O=Android, CN=Android Debug",
+      }),
+    });
+
+    expect(knownPublicDebugRes.outcome).toBe("reject");
+    const publicGate5 = knownPublicDebugRes.gates.find((g) => g.gate === 5);
+    expect(publicGate5?.status).toBe("reject");
+    expect(publicGate5?.message).toMatch(
+      /known publicly committed Android debug\/test key/i,
+    );
+    expect(
+      knownPublicDebugRes.hardFailures.some((msg) =>
+        /debug\/test key/i.test(msg),
+      ),
+    ).toBe(true);
   });
 
   it("quarantines untrusted cert, Frosting block ID, sensitive service, new dangerous perm, low targetSdk, missing arm64, and reports 4KB ELF note", async () => {
@@ -713,6 +765,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       versionCode: number,
       versionName: string,
       certDn?: string,
+      certSha256: string = TRUSTED_CERT,
     ): CommandRunner => {
       const inner = createMockApkToolRunner({
         packageName,
@@ -721,7 +774,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         minSdk: 26,
         targetSdk: 35,
         abis: ["arm64-v8a"],
-        certSha256: TRUSTED_CERT,
+        certSha256,
         certDn,
       });
       return async (cmd) => {
@@ -732,8 +785,47 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       };
     };
 
-    // Debug-signed app APK must fail hard even with --allow-add-cert and --override-quarantine.
-    const debugSignedAdd = await runCliCapture(
+    // Known publicly committed debug/test key must fail hard even with --allow-add-cert and --override-quarantine.
+    const knownPublicDebugAdd = await runCliCapture(
+      [
+        "--json",
+        "apps",
+        "releases",
+        "add",
+        "org.example.emu",
+        apkV1,
+        "--upstream-url",
+        "https://example.org/emu-public-debug.apk",
+        "--allow-add-cert",
+        "--cert-label",
+        "Debug Key",
+        "--override-quarantine",
+        "--reason",
+        "Attempt with public debug key",
+        "--promote",
+      ],
+      {
+        fetch: fetchFn,
+        configDir: join(tempDir, "cfg"),
+        env: toolEnv,
+        runCommand: makeToolRunner(
+          "org.example.emu",
+          1,
+          "1.0.0",
+          "C=US, O=Android, CN=Android Debug",
+          "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        ),
+      },
+    );
+    expect(knownPublicDebugAdd.exitCode).toBe(1);
+    expect(knownPublicDebugAdd.stderr).toMatch(
+      /known publicly committed Android debug\/test key/i,
+    );
+    expect(state.apks.size).toBe(0);
+    expect(state.releases.size).toBe(0);
+
+    // Unique per-machine Android debug key must quarantine without --override-quarantine (APKs not uploaded).
+    const debugQuarantinedAdd = await runCliCapture(
       [
         "--json",
         "apps",
@@ -746,9 +838,8 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         "--allow-add-cert",
         "--cert-label",
         "Debug Key",
-        "--override-quarantine",
         "--reason",
-        "Attempt with debug key",
+        "Initial onboarding",
         "--promote",
       ],
       {
@@ -763,10 +854,69 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         ),
       },
     );
-    expect(debugSignedAdd.exitCode).toBe(1);
-    expect(debugSignedAdd.stderr).toMatch(/default Android debug key/i);
+    expect(debugQuarantinedAdd.exitCode).toBe(0);
+    const debugQJson = JSON.parse(debugQuarantinedAdd.stdout) as {
+      promoted: boolean;
+      release: { id: number; state: string };
+      validation: { outcome: string; quarantineReasons: Array<string> };
+    };
+    expect(debugQJson.promoted).toBe(false);
+    expect(debugQJson.release.state).toBe("quarantined");
+    expect(debugQJson.validation.outcome).toBe("quarantine");
+    expect(debugQJson.validation.quarantineReasons).toContain(
+      "debug_signing_key",
+    );
     expect(state.apks.size).toBe(0);
-    expect(state.releases.size).toBe(0);
+
+    // Overriding quarantine for a unique per-machine Android debug key must succeed and upload/promote.
+    const debugOverrideAdd = await runCliCapture(
+      [
+        "--json",
+        "apps",
+        "releases",
+        "add",
+        "org.example.emu",
+        apkV1,
+        "--upstream-url",
+        "https://example.org/emu-debug.apk",
+        "--override-quarantine",
+        "--reason",
+        "Verified upstream unique debug-signed release",
+        "--promote",
+      ],
+      {
+        fetch: fetchFn,
+        configDir: join(tempDir, "cfg"),
+        env: toolEnv,
+        runCommand: makeToolRunner(
+          "org.example.emu",
+          1,
+          "1.0.0",
+          "C=US, O=Android, CN=Android Debug",
+        ),
+      },
+    );
+    expect(debugOverrideAdd.exitCode).toBe(0);
+    const debugOverrideJson = JSON.parse(debugOverrideAdd.stdout) as {
+      promoted: boolean;
+      release: { id: number; state: string };
+      validation: { outcome: string; quarantineReasons: Array<string> };
+    };
+    expect(debugOverrideJson.promoted).toBe(true);
+    expect(debugOverrideJson.release.state).toBe("approved");
+    expect(debugOverrideJson.validation.quarantineReasons).toContain(
+      "debug_signing_key",
+    );
+    expect(state.apks.size).toBe(1);
+
+    // Clean up debug-key test artifacts so the subsequent onboarding checks start fresh.
+    state.releases.clear();
+    state.certs.clear();
+    state.apks.clear();
+    const emuApp = state.apps.get("org.example.emu");
+    if (emuApp) {
+      emuApp.approvedReleaseId = null;
+    }
 
     // Known default Android debug key fingerprint must be rejected by apps certs add.
     const debugCertAdd = await runCliCapture(

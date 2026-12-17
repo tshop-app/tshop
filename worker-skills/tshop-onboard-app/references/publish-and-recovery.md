@@ -60,6 +60,7 @@ uploaded**. Overriding is a deliberate act: re-submit with
 
 | Reason | Real example | Verdict |
 |---|---|---|
+| `debug_signing_key` | `CN=Android Debug, O=Android, C=US` with a unique per-machine key | Per-machine Android debug keys are unique (not publicly shared), so not catastrophically unsafe, but developers may lose or rotate them. Verify the APK is authentic from upstream and document the caveat in `--reason` before overriding. Known *public* debug/test keys (e.g. React Native `debug.keystore`, AOSP `testkey`) remain hard-rejected |
 | `unknown_signing_block_id` | `0x504b4453` Google Play Dependency Metadata, `0x2146444e` Play Frosting | Usually safe: pure Gradle/Play publishing metadata, no security meaning. Will appear on most Play-published apps |
 | `unknown_signing_block_id` | Any genuinely unrecognised block | Investigate before overriding |
 | `sensitive_service_declared` | `WalkThor` declares `AccessibilityService` + `NotificationListenerService` | Judgment call. Justified for a home-screen replacement whose in-game drawer, button shortcuts and front-app detection are all accessibility-driven — with the reason written down. Not justified silently |
