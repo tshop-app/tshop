@@ -85,7 +85,7 @@ export async function loadWebAppHead(
         { property: "og:image", content: image },
         { property: "og:image:type", content: imageType },
         { property: "og:image:alt", content: imageAlt },
-        { name: "twitter:card", content: "summary" },
+        { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
         { name: "twitter:image", content: image },

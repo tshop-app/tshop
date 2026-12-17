@@ -392,7 +392,9 @@ describe("worker routing and /health", () => {
     expect(slugHtml).toContain(
       '<meta property="og:site_name" content="tShop">',
     );
-    expect(slugHtml).toContain('<meta name="twitter:card" content="summary">');
+    expect(slugHtml).toContain(
+      '<meta name="twitter:card" content="summary_large_image">',
+    );
     expect(slugHtml).toContain(
       `<meta name="twitter:image" content="${stagingOrigin}${iconPath}">`,
     );
