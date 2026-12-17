@@ -1673,8 +1673,10 @@ function ReleasesTab({
                 >
                   {inspectResult.validation?.outcome ?? "inspected"}
                 </Badge>
-                {inspectResult.signature.signedWithDebugKey ? (
-                  <Badge color="red">Default Android Debug Key</Badge>
+                {inspectResult.signature.signedWithKnownPublicDebugKey ? (
+                  <Badge color="red">Known Public Debug/Test Key</Badge>
+                ) : inspectResult.signature.signedWithDebugKey ? (
+                  <Badge color="orange">Android Debug Key (Quarantined)</Badge>
                 ) : null}
               </Group>
               <Text size="xs">

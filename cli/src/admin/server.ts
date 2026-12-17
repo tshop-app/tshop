@@ -899,7 +899,11 @@ async function handleLocalApkInspect(
         certFingerprints: inspected.signature.certFingerprints,
         certDns: inspected.signature.certDns,
         signedWithDebugKey: inspected.signature.signedWithDebugKey,
+        signedWithKnownPublicDebugKey:
+          inspected.signature.signedWithKnownPublicDebugKey,
         debugCertReasons: inspected.signature.debugCertReasons,
+        knownPublicDebugCertReasons:
+          inspected.signature.knownPublicDebugCertReasons,
       },
       signingBlock: inspected.signingBlock,
       elfAlignment: inspected.elfAlignment,

@@ -50,7 +50,9 @@ export interface LocalApkInspectResponse {
     certFingerprints: Array<string>;
     certDns: Array<string>;
     signedWithDebugKey: boolean;
+    signedWithKnownPublicDebugKey: boolean;
     debugCertReasons: Array<string>;
+    knownPublicDebugCertReasons: Array<string>;
   };
   signingBlock: {
     unknownBlockIds: Array<number>;

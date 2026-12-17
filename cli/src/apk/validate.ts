@@ -574,7 +574,7 @@ export async function validateReleaseApks(
     });
   }
 
-  // Gate 5: apksigner verify (v2+ scheme, non-debug signing key, known signing block IDs, active app_certs allowlist).
+  // Gate 5: apksigner verify (v2+ scheme, signing key checks, known signing block IDs, active app_certs allowlist).
   const activeCertSet = new Set(
     input.activeCerts
       .filter((cert) => cert.active)
@@ -601,10 +601,16 @@ export async function validateReleaseApks(
         `"${item.candidate.filePath}" is not signed with APK Signature Scheme v2 or newer.`,
       );
     }
-    if (item.signature.signedWithDebugKey) {
-      const reasons = item.signature.debugCertReasons.join(", ");
+    if (item.signature.signedWithKnownPublicDebugKey) {
+      const reasons = item.signature.knownPublicDebugCertReasons.join(", ");
       sigHardIssues.push(
-        `"${item.candidate.filePath}" is signed with the default Android debug key (${reasons}); apps signed with the debug key cannot be added to the store.`,
+        `"${item.candidate.filePath}" is signed with a known publicly committed Android debug/test key (${reasons}); apps signed with a publicly known private key cannot be added to the store.`,
+      );
+    } else if (item.signature.signedWithDebugKey) {
+      const reasons = item.signature.debugCertReasons.join(", ");
+      quarantineReasons.add("debug_signing_key");
+      sigQuarantineIssues.push(
+        `WARNING: "${item.candidate.filePath}" is signed with an Android debug key (${reasons}). Per-machine Android debug keys are unique, so this can be overridden with --override-quarantine --reason "..." after verifying authenticity, though developers may lose or rotate debug keystores.`,
       );
     }
     if (item.signingBlock.unknownBlockIds.length > 0) {

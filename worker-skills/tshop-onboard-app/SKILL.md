@@ -125,8 +125,10 @@ Confirm from the binary, never from the README:
 - ABIs — arm64-only is normal and fine. Note 32-bit-only builds as unsupported.
 - Certificates — `apksigner verify --print-certs app.apk`; register **every** cert
   (v3.1 rotation reports both the rotated and the lineage cert). APKs signed with
-  the default Android debug key (`CN=Android Debug, O=Android, C=US` or known
-  public debug/test keys) are hard-rejected and cannot be added to the store.
+  known publicly committed debug/test keys (e.g. React Native `debug.keystore`,
+  AOSP `testkey`) are hard-rejected. APKs signed with a unique per-machine
+  Android debug key (`CN=Android Debug, O=Android, C=US`) quarantine with
+  `debug_signing_key` and require an explicit `--override-quarantine --reason "..."`.
 
 Large or oddly packaged releases are normal in this ecosystem: APKs arrive inside
 `.zip` (extract it), `.7z`, `.tar.gz`, or as a tarball per platform. Download the
