@@ -1804,6 +1804,9 @@ final class _FakeAppServices implements AppServices {
   Future<bool> canRequestPackageInstalls() => _delegate.canRequestPackageInstalls();
 
   @override
+  Future<int?> availableStorageBytes() => _delegate.availableStorageBytes();
+
+  @override
   Future<void> installApkFile({
     required String packageName,
     required String filePath,

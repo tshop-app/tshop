@@ -69,6 +69,7 @@ void main() {
       ),
     );
     expect(await services.canRequestPackageInstalls(), isFalse);
+    expect(await services.availableStorageBytes(), isNull);
   });
 
   test('confirmation helpers and event streams are safe no-ops', () async {

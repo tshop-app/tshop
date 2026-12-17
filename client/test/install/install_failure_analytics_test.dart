@@ -146,6 +146,36 @@ void main() {
       expect(reporter.reports.single.reason, InstallFailureReason.storage);
     });
 
+    test('pre-flight storage check reports storage failure without downloading', () async {
+      final services = _FakeAndroidServices(
+        info: _thorDeviceInfo,
+        availableStorage: 10 * 1024 * 1024,
+      );
+      addTearDown(services.close);
+      final downloader = _CountingDownloader(returnPath: '/tmp/ppsspp.apk');
+      final reporter = _RecordingAnalyticsReporter();
+      final container = _buildContainer(
+        services: services,
+        downloader: downloader,
+        reporter: reporter,
+      );
+      addTearDown(container.dispose);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(_buildEntry());
+      await _flushMicrotasks();
+
+      expect(downloader.callCount, 0);
+      final task = container.read(installQueueProvider).taskFor('org.ppsspp.ppsspp');
+      expect(task, isNotNull);
+      expect(task!.stage, InstallTaskStage.failed);
+      expect(task.failureReason, InstallFailureReason.storage);
+      expect(task.failureChipLabel, 'Not enough space');
+      expect(task.errorMessage, contains('48.0 MB'));
+      expect(task.errorMessage, contains('10.0 MB'));
+      expect(reporter.reports, hasLength(1));
+      expect(reporter.reports.single.reason, InstallFailureReason.storage);
+    });
+
     test('Privacy Mode suppresses install failure analytics across all failure paths', () async {
       final services = _FakeAndroidServices(
         info: _thorDeviceInfo,
@@ -383,10 +413,12 @@ final class _FakeAndroidServices implements AppServices {
   _FakeAndroidServices({
     required this.info,
     this.installed = const <InstalledPackage>[],
+    this.availableStorage,
   });
 
   final DeviceInfo info;
   final List<InstalledPackage> installed;
+  final int? availableStorage;
   final StreamController<InstallEvent> _installEvents = StreamController<InstallEvent>.broadcast();
 
   void emitInstallEvent(InstallEvent event) => _installEvents.add(event);
@@ -410,6 +442,9 @@ final class _FakeAndroidServices implements AppServices {
 
   @override
   Future<bool> canRequestPackageInstalls() async => true;
+
+  @override
+  Future<int?> availableStorageBytes() async => availableStorage;
 
   @override
   Future<void> installApkFile({

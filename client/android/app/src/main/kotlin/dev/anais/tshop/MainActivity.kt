@@ -216,6 +216,10 @@ class MainActivity : FlutterActivity() {
                 result.success(PackageScanner.canRequestPackageInstalls(applicationContext))
             }
 
+            "availableStorageBytes" -> {
+                handleAvailableStorageBytes(result)
+            }
+
             "openInstallPermissionSettings" -> {
                 handleOpenInstallPermissionSettings(result)
             }
@@ -326,6 +330,21 @@ class MainActivity : FlutterActivity() {
                 t.message ?: "Could not open install unknown apps settings",
                 null,
             )
+        }
+    }
+
+    private fun handleAvailableStorageBytes(result: MethodChannel.Result) {
+        ioExecutor.execute {
+            try {
+                val bytes = PackageScanner.availableStorageBytes(applicationContext)
+                postSuccess(result, bytes)
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "STORAGE_CHECK_FAILED",
+                    t.message ?: "Failed to read available storage",
+                )
+            }
         }
     }
 

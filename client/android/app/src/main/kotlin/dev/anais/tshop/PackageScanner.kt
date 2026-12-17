@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import android.util.Log
 import java.security.MessageDigest
@@ -111,6 +113,15 @@ object PackageScanner {
     fun requestUninstall(activity: Activity, packageName: String) {
         val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))
         activity.startActivity(intent)
+    }
+
+    /**
+     * Returns available free bytes on the storage volume used for APK caching
+     * and app installation, or `null` if unavailable.
+     */
+    fun availableStorageBytes(context: Context): Long? {
+        val targetDir = context.cacheDir?.takeIf { it.exists() } ?: Environment.getDataDirectory()
+        return availableStorageBytesForPath(targetDir.absolutePath)
     }
 }
 
@@ -232,3 +243,8 @@ private fun toLowerHex(bytes: ByteArray): String {
     }
     return String(out)
 }
+
+internal fun availableStorageBytesForPath(path: String): Long? =
+    runCatching {
+        StatFs(path).availableBytes.takeIf { it >= 0L }
+    }.getOrNull()
