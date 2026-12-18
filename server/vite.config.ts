@@ -1,5 +1,7 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
+import fbtee from "@nkzw/vite-plugin-fbtee";
 import { voidReact } from "@void/react/plugin";
+import type { PluginOption } from "vite-plus";
 import { defineConfig } from "vite-plus";
 import { voidPlugin } from "void";
 
@@ -23,7 +25,11 @@ export default defineConfig({
       ".prod-assets/**",
       ".void-wrangler.jsonc",
       "bun.lock",
+      ".enum_manifest.json",
+      "source_strings.json",
       "src/licenses/licenses.generated.json",
+      "src/translations/**",
+      "translations/**",
     ],
     printWidth: 80,
     semi: true,
@@ -48,7 +54,11 @@ export default defineConfig({
       "**/.staging-assets/**",
       "**/.prod-bundle/**",
       "**/.prod-assets/**",
+      ".enum_manifest.json",
+      "source_strings.json",
       "src/licenses/licenses.generated.json",
+      "src/translations/**",
+      "translations/**",
     ],
     options: {
       typeAware: true,
@@ -71,8 +81,9 @@ export default defineConfig({
     ],
   },
   plugins: isTest
-    ? []
+    ? [fbtee() as PluginOption]
     : [
+        fbtee() as PluginOption,
         voidPlugin({
           persistTo: WRANGLER_PERSIST_DIR,
         }),
@@ -86,5 +97,6 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
+    setupFiles: ["test/setup.ts"],
   },
 });

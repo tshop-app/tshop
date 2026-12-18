@@ -68,7 +68,11 @@ export function LandingPageView() {
             <div className="ts-sb-actions">
               <a className="ts-btn ts-btn--primary" href={SITE_LINKS.download}>
                 <DownloadIcon />
-                <span>Download the App</span>
+                <span>
+                  <fbt desc="Primary download button label in the landing page hero">
+                    Download the App
+                  </fbt>
+                </span>
               </a>
             </div>
           </div>
