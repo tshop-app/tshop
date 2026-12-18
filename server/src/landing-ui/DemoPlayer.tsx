@@ -1,3 +1,4 @@
+import { fbs } from "fbtee";
 import { useState } from "react";
 import {
   DEMO_PREVIEW_DAY_URL,
@@ -34,11 +35,21 @@ export function DemoPlayer({
         <PlayIcon />
       </span>
       <span className="ts-lp-player__play-copy">
-        <span className="ts-lp-player__play-label">Try it out</span>
+        <span className="ts-lp-player__play-label">
+          <fbt desc="Play-button label on the landing-page demo player overlay. Invites the visitor to launch the interactive web storefront.">
+            Try it out
+          </fbt>
+        </span>
         <span className="ts-lp-player__play-hint">
-          {isSmallScreen
-            ? "Opens full-screen interactive demo with current catalog"
-            : "Interactive demo, displays the current catalog"}
+          {isSmallScreen ? (
+            <fbt desc="Hint under 'Try it out' on small screens, where the demo opens as a full-page /app experience rather than an embedded iframe. 'Catalog' is the tShop app listing.">
+              Opens full-screen interactive demo with current catalog
+            </fbt>
+          ) : (
+            <fbt desc="Hint under 'Try it out' on large screens, where the demo loads as an iframe showing the live tShop catalog">
+              Interactive demo, displays the current catalog
+            </fbt>
+          )}
         </span>
       </span>
     </>
@@ -51,7 +62,10 @@ export function DemoPlayer({
           <iframe
             className="ts-lp-player__iframe"
             src={demoSrc}
-            title="tShop interactive web demo"
+            title={fbs(
+              "tShop interactive web demo",
+              "iframe title for the embedded interactive tShop web storefront on the landing page. Keep 'tShop' unchanged.",
+            )}
             allow="gamepad; fullscreen"
           />
         ) : (
@@ -64,7 +78,10 @@ export function DemoPlayer({
               <img
                 className="ts-lp-player__img"
                 src={DEMO_PREVIEW_DAY_URL}
-                alt="tShop storefront screenshot showing curated emulator and companion app tiles"
+                alt={fbs(
+                  "tShop storefront screenshot showing curated emulator and companion app tiles",
+                  "Alt text for the landing-page demo poster image shown before the interactive player launches. Keep 'tShop' unchanged.",
+                )}
                 width={1440}
                 height={810}
                 decoding="async"
@@ -99,11 +116,20 @@ export function DemoPlayer({
             aria-hidden="true"
           />
           <span>
-            {activePlaying
-              ? "Live interactive web demo - view the current live app catalog."
-              : isSafari
-                ? "tShop on Android handhelds - Browse, Library, and Settings."
-                : "Try out a web demo of the actual app, with the current live app catalog."}
+            {activePlaying ? (
+              <fbt desc="Status text in the demo player bar while the interactive iframe is running. 'Catalog' is the live tShop app listing.">
+                Live interactive web demo - view the current live app catalog.
+              </fbt>
+            ) : isSafari ? (
+              <fbt desc="Status text in the demo player bar on Safari, where the interactive iframe is omitted. Browse, Library, and Settings are in-app screen names and should stay recognizable. Keep 'tShop' unchanged.">
+                tShop on Android handhelds - Browse, Library, and Settings.
+              </fbt>
+            ) : (
+              <fbt desc="Status text in the demo player bar before the visitor launches the interactive demo. 'Catalog' is the live tShop app listing.">
+                Try out a web demo of the actual app, with the current live app
+                catalog.
+              </fbt>
+            )}
           </span>
         </div>
         {!isSafari ? (
@@ -116,7 +142,9 @@ export function DemoPlayer({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Full screen
+                  <fbt desc="Link in the demo player bar that opens the interactive /app storefront in a new full-size tab">
+                    Full screen
+                  </fbt>
                   <ExternalIcon />
                 </a>
                 <button
@@ -125,12 +153,16 @@ export function DemoPlayer({
                   onClick={() => setIsPlaying(false)}
                 >
                   <CloseIcon />
-                  Close demo
+                  <fbt desc="Button in the demo player bar that stops the interactive iframe and returns to the poster screenshot">
+                    Close demo
+                  </fbt>
                 </button>
               </>
             ) : isSmallScreen ? (
               <a className="ts-lp-player__bar-link" href={demoSrc}>
-                Launch /app →
+                <fbt desc="Link in the demo player bar on small screens that opens the /app web storefront. Keep '/app' as the URL path. The trailing arrow indicates navigation.">
+                  Launch /app →
+                </fbt>
               </a>
             ) : (
               <button
@@ -138,7 +170,9 @@ export function DemoPlayer({
                 className="ts-lp-player__bar-link"
                 onClick={() => setIsPlaying(true)}
               >
-                Launch /app →
+                <fbt desc="Button in the demo player bar on large screens that starts the interactive iframe. Keep '/app' as the URL path. The trailing arrow indicates launching the demo.">
+                  Launch /app →
+                </fbt>
               </button>
             )}
           </div>

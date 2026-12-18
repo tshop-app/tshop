@@ -1,3 +1,4 @@
+import { fbt } from "fbtee";
 import type {
   Graph,
   Organization,
@@ -13,8 +14,6 @@ export const SITE_THEME_COLOR = "#ff7a1a";
 export const OG_IMAGE_PATH = "/og-image.png";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export const OG_IMAGE_ALT =
-  "tShop storefront showing curated Android handheld emulators, launchers, and homebrew games";
 export const ICON_512_PATH = "/icon-512.png";
 export const OEMBED_ENDPOINT_PATH = "/oembed.json";
 export const GITHUB_REPO_URL = "https://github.com/tshop-app/tshop";
@@ -93,103 +92,73 @@ interface ThumbnailDimensions {
   height: number;
 }
 
-export const PUBLIC_PAGES: ReadonlyArray<PublicPageSeoDefinition> = [
-  {
-    path: "/",
-    title: "tShop - The app store for Android handhelds",
-    description:
-      "A 3DS-inspired storefront for Android handhelds. Emulators, launchers, homebrew games, and console utilities - verified releases, proper artwork, and controller-first browsing.",
-    keywords: DEFAULT_KEYWORDS,
-  },
-  {
-    path: "/faq",
-    title: "tShop FAQ - Android handheld app store",
-    description:
-      "Frequently asked questions about tShop, the curated open-source app store for Android gaming handhelds like AYN Odin, Retroid Pocket, and Anbernic.",
-    keywords: [
-      "tShop FAQ",
-      "Android handhelds",
-      "APK installation",
-      "Android emulators",
-    ],
-  },
-  {
-    path: "/security-faq",
-    title: "tShop Security FAQ - APK verification and privacy",
-    description:
-      "How tShop verifies upstream APK signatures, tracks releases, signs its catalog, and protects your privacy with zero accounts and Privacy Mode.",
-    keywords: [
-      "tShop security",
-      "APK signature verification",
-      "open source app store",
-      "Privacy Mode",
-    ],
-  },
-  {
-    path: "/suggest",
-    title: "Suggest an app - tShop",
-    description:
-      "Suggest a free and open-source Android emulator, launcher, homebrew game, or handheld utility for the tShop catalog.",
-    keywords: [
-      "suggest Android app",
-      "tShop catalog",
-      "Android handheld apps",
-      "FOSS emulators",
-    ],
-  },
-  {
-    path: "/stats",
-    title: "tShop public stats - Download totals and install telemetry",
-    description:
-      "Public, anonymized APK download totals and install failure telemetry across every published app in the tShop catalog.",
-    keywords: [
-      "tShop stats",
-      "open download stats",
-      "Android handheld emulators",
-    ],
-  },
-  {
-    path: "/licenses",
-    title: "tShop open-source licenses",
-    description:
-      "AGPL-3.0 and third-party open-source licenses for the tShop client and Cloudflare Worker server.",
-    keywords: [
-      "tShop licenses",
-      "AGPL-3.0",
-      "open source software",
-      "third-party licenses",
-    ],
-  },
-  {
-    path: "/privacy",
-    title:
-      "tShop Privacy Policy - Data collection and Cloudflare Observability",
-    description:
-      "How tShop handles anonymized download and install-failure telemetry, opt-in crash reports, app suggestions, and sampled Cloudflare Workers Observability logs.",
-    keywords: [
-      "tShop privacy policy",
-      "data protection",
-      "Cloudflare Observability",
-      "Privacy Mode",
-    ],
-  },
-  {
-    path: "/impressum",
-    title: "tShop Impressum - Legal notice",
-    description:
-      "Legal notice identifying the operator of tShop, the curated open-source app store for Android gaming handhelds.",
-    keywords: [
-      "tShop Impressum",
-      "legal notice",
-      "provider identification",
-      "Anais Betts",
-    ],
-  },
+const PUBLIC_PAGE_KEYWORDS: Readonly<
+  Record<PublicPagePath, ReadonlyArray<string>>
+> = {
+  "/": DEFAULT_KEYWORDS,
+  "/faq": [
+    "tShop FAQ",
+    "Android handhelds",
+    "APK installation",
+    "Android emulators",
+  ],
+  "/security-faq": [
+    "tShop security",
+    "APK signature verification",
+    "open source app store",
+    "Privacy Mode",
+  ],
+  "/suggest": [
+    "suggest Android app",
+    "tShop catalog",
+    "Android handheld apps",
+    "FOSS emulators",
+  ],
+  "/stats": [
+    "tShop stats",
+    "open download stats",
+    "Android handheld emulators",
+  ],
+  "/licenses": [
+    "tShop licenses",
+    "AGPL-3.0",
+    "open source software",
+    "third-party licenses",
+  ],
+  "/privacy": [
+    "tShop privacy policy",
+    "data protection",
+    "Cloudflare Observability",
+    "Privacy Mode",
+  ],
+  "/impressum": [
+    "tShop Impressum",
+    "legal notice",
+    "provider identification",
+    "Anais Betts",
+  ],
+};
+
+const PUBLIC_PAGE_PATH_LIST: ReadonlyArray<PublicPagePath> = [
+  "/",
+  "/faq",
+  "/security-faq",
+  "/suggest",
+  "/stats",
+  "/licenses",
+  "/privacy",
+  "/impressum",
 ];
 
-const PUBLIC_PAGES_BY_PATH = new Map<string, PublicPageSeoDefinition>(
-  PUBLIC_PAGES.map((page) => [page.path, page]),
-);
+const PUBLIC_PAGE_PATHS = new Set<string>(PUBLIC_PAGE_PATH_LIST);
+
+/**
+ * Public page SEO definitions. Title and description are resolved at call time
+ * so they pick up the active fbtee locale during page SSR.
+ */
+export function getPublicPages(): ReadonlyArray<PublicPageSeoDefinition> {
+  return PUBLIC_PAGE_PATH_LIST.map((path) => getPublicPageDefinition(path));
+}
 
 /**
  * Builds complete SEO, Open Graph, Twitter Card, oEmbed discovery, canonical,
@@ -233,12 +202,12 @@ export function buildPageHead(
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: String(OG_IMAGE_WIDTH) },
       { property: "og:image:height", content: String(OG_IMAGE_HEIGHT) },
-      { property: "og:image:alt", content: OG_IMAGE_ALT },
+      { property: "og:image:alt", content: ogImageAlt() },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: page.title },
       { name: "twitter:description", content: page.description },
       { name: "twitter:image", content: ogImageUrl },
-      { name: "twitter:image:alt", content: OG_IMAGE_ALT },
+      { name: "twitter:image:alt", content: ogImageAlt() },
     ],
     link: [
       { rel: "canonical", href: canonicalUrl },
@@ -306,13 +275,13 @@ export function resolveOEmbedRequest(
   }
 
   const normalizedPath = normalizePublicPathname(targetUrl.pathname);
-  const page = PUBLIC_PAGES_BY_PATH.get(normalizedPath);
-  if (!page) {
+  if (!isPublicPagePath(normalizedPath)) {
     return {
       status: 404,
       body: { error: "not_found" },
     };
   }
+  const page = getPublicPageDefinition(normalizedPath);
 
   const maxWidth = parsePositiveInt(parsedRequest.searchParams.get("maxwidth"));
   const maxHeight = parsePositiveInt(
@@ -390,9 +359,9 @@ export function buildRobotsTxt(context: SeoRequestContext): string {
  */
 export function buildSitemapXml(context: SeoRequestContext): string {
   const origin = resolveSiteOrigin(context);
-  const urls = PUBLIC_PAGES.map(
-    (page) =>
-      `  <url>\n    <loc>${escapeXml(buildAbsoluteUrl(origin, page.path))}</loc>\n  </url>`,
+  const urls = PUBLIC_PAGE_PATH_LIST.map(
+    (pagePath) =>
+      `  <url>\n    <loc>${escapeXml(buildAbsoluteUrl(origin, pagePath))}</loc>\n  </url>`,
   ).join("\n");
 
   return [
@@ -511,14 +480,167 @@ function buildWebPageJsonLd(
   };
 }
 
+function ogImageAlt(): string {
+  return String(
+    fbt(
+      "tShop storefront showing curated Android handheld emulators, launchers, and homebrew games",
+      "Open Graph and Twitter image alt text for public tShop pages. Keep 'tShop' unchanged. Describes the orange storefront screenshot of emulator and companion app tiles.",
+    ),
+  );
+}
+
+function isPublicPagePath(path: string): path is PublicPagePath {
+  return PUBLIC_PAGE_PATHS.has(path);
+}
+
 function getPublicPageDefinition(
   path: PublicPagePath,
 ): PublicPageSeoDefinition {
-  const page = PUBLIC_PAGES_BY_PATH.get(path);
-  if (!page) {
-    throw new Error(`Unknown public SEO page path: ${path}`);
+  const keywords = PUBLIC_PAGE_KEYWORDS[path];
+  switch (path) {
+    case "/":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop - The app store for Android handhelds",
+            "Document title and Open Graph title for the landing page. Keep 'tShop' unchanged. Android handhelds are gaming devices that run Android.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "A 3DS-inspired storefront for Android handhelds. Emulators, launchers, homebrew games, and console utilities - verified releases, proper artwork, and controller-first browsing.",
+            "Meta description for the landing page. '3DS-inspired' refers to the Nintendo 3DS eShop visual language. Keep tShop product categories recognizable.",
+          ),
+        ),
+      };
+    case "/faq":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop FAQ - Android handheld app store",
+            "Document title for the general FAQ page. Keep 'tShop' unchanged. FAQ may stay abbreviated.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "Frequently asked questions about tShop, the curated open-source app store for Android gaming handhelds like AYN Odin, Retroid Pocket, and Anbernic.",
+            "Meta description for the FAQ page. AYN Odin, Retroid Pocket, and Anbernic are device brand names and must not be translated. Keep 'tShop' unchanged.",
+          ),
+        ),
+      };
+    case "/security-faq":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop Security FAQ - APK verification and privacy",
+            "Document title for the Security FAQ page. Keep 'tShop' and APK unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "How tShop verifies upstream APK signatures, tracks releases, signs its catalog, and protects your privacy with zero accounts and Privacy Mode.",
+            "Meta description for the Security FAQ. Privacy Mode is an in-app setting name. Keep 'tShop' and APK unchanged.",
+          ),
+        ),
+      };
+    case "/suggest":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "Suggest an app - tShop",
+            "Document title for the public Suggest an app page. Keep 'tShop' unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "Suggest a free and open-source Android emulator, launcher, homebrew game, or handheld utility for the tShop catalog.",
+            "Meta description for the Suggest an app page. Keep 'tShop' unchanged.",
+          ),
+        ),
+      };
+    case "/stats":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop public stats - Download totals and install telemetry",
+            "Document title for the public stats dashboard. Keep 'tShop' unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "Public, anonymized APK download totals and install failure telemetry across every published app in the tShop catalog.",
+            "Meta description for the stats dashboard. Keep 'tShop' and APK unchanged.",
+          ),
+        ),
+      };
+    case "/licenses":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop open-source licenses",
+            "Document title for the open-source licenses page. Keep 'tShop' unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "AGPL-3.0 and third-party open-source licenses for the tShop client and Cloudflare Worker server.",
+            "Meta description for the licenses page. AGPL-3.0 is the SPDX license identifier. Cloudflare Worker is a product name. Keep 'tShop' unchanged.",
+          ),
+        ),
+      };
+    case "/privacy":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop Privacy Policy - Data collection and Cloudflare Observability",
+            "Document title for the privacy policy. Cloudflare Observability is a product name. Keep 'tShop' unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "How tShop handles anonymized download and install-failure telemetry, opt-in crash reports, app suggestions, and sampled Cloudflare Workers Observability logs.",
+            "Meta description for the privacy policy. Cloudflare Workers Observability is a product name. Keep 'tShop' unchanged.",
+          ),
+        ),
+      };
+    case "/impressum":
+      return {
+        path,
+        keywords,
+        title: String(
+          fbt(
+            "tShop Impressum - Legal notice",
+            "Document title for the German legal notice page. Keep 'Impressum' untranslated and 'tShop' unchanged.",
+          ),
+        ),
+        description: String(
+          fbt(
+            "Legal notice identifying the operator of tShop, the curated open-source app store for Android gaming handhelds.",
+            "Meta description for the Impressum page. Keep 'tShop' unchanged.",
+          ),
+        ),
+      };
+    default:
+      return assertNever(path);
   }
-  return page;
+}
+
+function assertNever(value: never): never {
+  throw new Error(`Unknown public SEO page path: ${String(value)}`);
 }
 
 function buildAbsoluteUrl(origin: string, path: string): string {

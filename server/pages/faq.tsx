@@ -7,11 +7,24 @@ export default function FaqPage() {
   return (
     <MarkdownPageView
       activePage="faq"
-      title="Frequently Asked Questions"
-      subtitle="Common questions about installing, updating, and using tShop on Android handhelds."
+      title={
+        <fbt desc="Hero title of the general frequently asked questions page about installing and using tShop">
+          Frequently Asked Questions
+        </fbt>
+      }
+      subtitle={
+        <fbt desc="Hero subtitle of the general FAQ page. Keep 'tShop' unchanged. Android handhelds are gaming devices that run Android.">
+          Common questions about installing, updating, and using tShop on
+          Android handhelds.
+        </fbt>
+      }
       markdown={faqMarkdown}
       relatedLink={{
-        label: "Security FAQ →",
+        label: (
+          <fbt desc="Hero action link on the general FAQ page pointing to the Security FAQ. Keep the trailing arrow as a visual cue that the link goes to another page.">
+            Security FAQ →
+          </fbt>
+        ),
         href: SITE_LINKS.securityFaq,
       }}
     />

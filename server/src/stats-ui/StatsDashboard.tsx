@@ -1,5 +1,6 @@
 import type { StatsAppRow, StatsDocument } from "@tshop/shared/stats";
 import type { CategoryId } from "@tshop/shared/types";
+import { fbs } from "fbtee";
 import { Fragment, useMemo, useState } from "react";
 import { SitePageShell } from "../site-ui/SiteChrome";
 import { RawDatasetExplorer } from "./RawDatasetExplorer";
@@ -81,13 +82,32 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
     <SitePageShell
       activePage="stats"
       className="ts-web"
-      title="tShop public stats"
-      subtitle="Completed APK downloads and anonymized install failures across published tShop apps."
+      title={
+        <fbt desc="Hero title of the public stats dashboard. Keep 'tShop' unchanged.">
+          tShop public stats
+        </fbt>
+      }
+      subtitle={
+        <fbt desc="Hero subtitle of the public stats dashboard. APK is the Android package format. Keep 'tShop' unchanged.">
+          Completed APK downloads and anonymized install failures across
+          published tShop apps.
+        </fbt>
+      }
     >
       <div className="ts-web__inner">
-        <section className="ts-web__totals" aria-label="Headline totals">
+        <section
+          className="ts-web__totals"
+          aria-label={fbs(
+            "Headline totals",
+            "Accessibility label for the four headline statistic cards at the top of the stats dashboard",
+          )}
+        >
           <article className="ts-card ts-web__total">
-            <h3>Last 7 days</h3>
+            <h3>
+              <fbt desc="Headline card title for completed downloads in the last 7 days">
+                Last 7 days
+              </fbt>
+            </h3>
             <p className="ts-web__total-num">
               {doc.totals.last7Days.toLocaleString("en-US")}
             </p>
@@ -98,12 +118,18 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
           </article>
 
           <article className="ts-card ts-web__total">
-            <h3>All time</h3>
+            <h3>
+              <fbt desc="Headline card title for completed downloads since tShop started counting">
+                All time
+              </fbt>
+            </h3>
             <p className="ts-web__total-num">
               {doc.totals.allTime.toLocaleString("en-US")}
             </p>
             <p className="ts-web__total-note">
-              Sum of completed downloads across all published releases.
+              <fbt desc="Note under the all-time downloads total explaining that it sums completed downloads of every published release">
+                Sum of completed downloads across all published releases.
+              </fbt>
             </p>
           </article>
 
@@ -111,7 +137,11 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
             className="ts-card ts-web__total ts-web__total--link ts-web__total--failures"
             href="#stats-failed-installs"
           >
-            <h3>Failed installs · 7d</h3>
+            <h3>
+              <fbt desc="Headline card title for failed installs in the last 7 days. The middle dot separates the metric from the 7d time window. 7d means seven days.">
+                Failed installs · 7d
+              </fbt>
+            </h3>
             <p
               className={`ts-web__total-num${
                 breakdown.failures7d > 0 ? " ts-web__total-num--warn" : ""
@@ -120,22 +150,41 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
               {breakdown.failures7d.toLocaleString("en-US")}
             </p>
             <p className="ts-web__total-note">
-              {breakdown.failuresAllTime.toLocaleString("en-US")} all time ·
-              jump to breakdown ↓
+              <fbt desc="Note on the failed-installs headline card. {allTimeCount} is the all-time failure total. The down arrow indicates the card jumps to the breakdown further down the page.">
+                <fbt:param name="allTimeCount">
+                  {breakdown.failuresAllTime.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                all time · jump to breakdown ↓
+              </fbt>
             </p>
           </a>
 
           <article className="ts-card ts-web__total">
-            <h3>Counted apps</h3>
+            <h3>
+              <fbt desc="Headline card title for how many catalog apps are included in download totals">
+                Counted apps
+              </fbt>
+            </h3>
             <p className="ts-web__total-num">
               {doc.totals.apps.toLocaleString("en-US")}
             </p>
             <p className="ts-web__total-note">
-              {doc.notCounted.length > 0
-                ? `${doc.notCounted.length} external landing ${
-                    doc.notCounted.length === 1 ? "app" : "apps"
-                  } excluded.`
-                : "Rehosted apps with published APKs."}
+              {doc.notCounted.length > 0 ? (
+                <fbt desc="Note under Counted apps when some catalog entries are external landing pages without hosted APKs and are excluded from totals">
+                  <fbt:plural
+                    count={doc.notCounted.length}
+                    many="external landing apps excluded."
+                    name="excludedAppCount"
+                    showCount="yes"
+                  >
+                    external landing app excluded.
+                  </fbt:plural>
+                </fbt>
+              ) : (
+                <fbt desc="Note under Counted apps when every listed app is a rehosted APK. Keep APK as the Android package format.">
+                  Rehosted apps with published APKs.
+                </fbt>
+              )}
             </p>
           </article>
         </section>
@@ -148,27 +197,41 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
 
         <section
           className="ts-card ts-web__table"
-          aria-label="App popularity and downloads"
+          aria-label={fbs(
+            "App popularity and downloads",
+            "Accessibility label for the sortable table of apps by popularity on the stats dashboard",
+          )}
         >
           <div className="ts-stats-card-head">
             <div>
-              <h3>Apps by popularity</h3>
+              <h3>
+                <fbt desc="Heading of the sortable apps-by-popularity table on the stats dashboard">
+                  Apps by popularity
+                </fbt>
+              </h3>
               <p className="ts-stats-sub">
-                Click any app row to inspect its 12-week trend, APK variants,
-                and install-failure breakdown.
+                <fbt desc="Subtitle under Apps by popularity. APK variants are ABI/architecture builds of the same app. 12-week trend is the sparkline shown when a row is expanded.">
+                  Click any app row to inspect its 12-week trend, APK variants,
+                  and install-failure breakdown.
+                </fbt>
               </p>
             </div>
           </div>
 
           <div className="ts-web__controls">
             <label className="ts-sr-only" htmlFor="ts-stats-search">
-              Filter apps
+              <fbt desc="Screen-reader label for the stats table search field">
+                Filter apps
+              </fbt>
             </label>
             <input
               id="ts-stats-search"
               type="search"
               className="ts-web__search"
-              placeholder="Filter apps or package IDs…"
+              placeholder={fbs(
+                "Filter apps or package IDs…",
+                "Search placeholder for filtering the stats table by app name or Android package ID. Ellipsis indicates incremental filtering.",
+              )}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
@@ -177,7 +240,10 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
               <div
                 className="ts-stats-pills"
                 role="group"
-                aria-label="Filter table by category"
+                aria-label={fbs(
+                  "Filter table by category",
+                  "Accessibility label for the category filter pills above the stats popularity table",
+                )}
               >
                 <button
                   type="button"
@@ -186,7 +252,10 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                   }`}
                   onClick={() => setCategoryFilter("all")}
                 >
-                  All ({doc.rows.length})
+                  <fbt desc="Category filter pill that shows every app in the stats table. {appCount} is the number of apps.">
+                    All (
+                    <fbt:param name="appCount">{doc.rows.length}</fbt:param>)
+                  </fbt>
                 </button>
                 {doc.categories.map((cat) => (
                   <button
@@ -210,7 +279,12 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                 <tr>
                   <th scope="col">
                     <SortButton
-                      label="#"
+                      label={String(
+                        fbs(
+                          "#",
+                          "Column header for popularity rank in the stats table. Keep as a compact rank symbol.",
+                        ),
+                      )}
                       column="rank"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -219,7 +293,12 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                   </th>
                   <th scope="col">
                     <SortButton
-                      label="App"
+                      label={String(
+                        fbs(
+                          "App",
+                          "Column header for the app name in the stats popularity table",
+                        ),
+                      )}
                       column="name"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -227,11 +306,18 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                     />
                   </th>
                   <th scope="col" className="col-cat">
-                    Category
+                    <fbt desc="Column header for catalog category in the stats popularity table">
+                      Category
+                    </fbt>
                   </th>
                   <th scope="col" className="num">
                     <SortButton
-                      label="7d installs"
+                      label={String(
+                        fbs(
+                          "7d installs",
+                          "Column header for completed first-time installs in the last 7 days. 7d means seven days.",
+                        ),
+                      )}
                       column="installs7d"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -240,7 +326,12 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                   </th>
                   <th scope="col" className="num">
                     <SortButton
-                      label="7d updates"
+                      label={String(
+                        fbs(
+                          "7d updates",
+                          "Column header for completed updates in the last 7 days. 7d means seven days.",
+                        ),
+                      )}
                       column="updates7d"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -249,7 +340,12 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                   </th>
                   <th scope="col" className="num col-fail">
                     <SortButton
-                      label="Failed · 7d"
+                      label={String(
+                        fbs(
+                          "Failed · 7d",
+                          "Column header for failed installs in the last 7 days. The middle dot separates Failed from the 7d window.",
+                        ),
+                      )}
                       column="failures7d"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -258,7 +354,12 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                   </th>
                   <th scope="col" className="num">
                     <SortButton
-                      label="All time"
+                      label={String(
+                        fbs(
+                          "All time",
+                          "Column header for all-time completed downloads in the stats popularity table",
+                        ),
+                      )}
                       column="allTime"
                       activeKey={sortKey}
                       dir={sortDir}
@@ -266,7 +367,11 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                     />
                   </th>
                   <th scope="col" className="col-toggle">
-                    <span className="ts-sr-only">Details</span>
+                    <span className="ts-sr-only">
+                      <fbt desc="Screen-reader heading for the expand/collapse column in the stats popularity table">
+                        Details
+                      </fbt>
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -274,7 +379,9 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                 {filteredRows.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="muted">
-                      No matching apps found.
+                      <fbt desc="Empty state in the stats popularity table when search or category filters match no apps">
+                        No matching apps found.
+                      </fbt>
                     </td>
                   </tr>
                 ) : (
@@ -315,7 +422,9 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                                   {row.name}
                                   {!row.isWarm ? (
                                     <span className="ts-stats-badge ts-stats-badge--seeded">
-                                      New
+                                      <fbt desc="Badge on a stats table row for a newly seeded app that does not yet have a warm ranking (under 14 days or 25 installs)">
+                                        New
+                                      </fbt>
                                     </span>
                                   ) : null}
                                 </span>
@@ -355,8 +464,16 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
                               }`}
                               aria-label={
                                 isExpanded
-                                  ? `Collapse ${row.name}`
-                                  : `Expand ${row.name}`
+                                  ? fbs(
+                                      "Collapse " +
+                                        fbs.param("appName", row.name),
+                                      "Accessibility label to collapse an expanded stats app row. {appName} is the app display name and should not be translated.",
+                                    )
+                                  : fbs(
+                                      "Expand " +
+                                        fbs.param("appName", row.name),
+                                      "Accessibility label to expand a stats app row. {appName} is the app display name and should not be translated.",
+                                    )
                               }
                               aria-expanded={isExpanded}
                               onClick={() =>
@@ -472,25 +589,53 @@ function AppRowDetail({
       <div className="ts-stats-drawer__top">
         <dl className="ts-stats-drawer__facts">
           <div>
-            <dt>Package ID</dt>
+            <dt>
+              <fbt desc="Label for the Android package name in an expanded stats app row">
+                Package ID
+              </fbt>
+            </dt>
             <dd className="mono">{row.packageName}</dd>
           </div>
           <div>
-            <dt>Ranking state</dt>
+            <dt>
+              <fbt desc="Label for whether the app is in the warm ranking set or still seeded as new">
+                Ranking state
+              </fbt>
+            </dt>
             <dd>
-              {row.isWarm
-                ? `Warm · global #${row.rank}`
-                : "Seeded · new app (<14d or <25 installs)"}
+              {row.isWarm ? (
+                <fbt desc="Warm ranking state in an expanded stats app row. {rank} is the global popularity rank number. Warm means the app has enough history to rank normally.">
+                  Warm · global #
+                  <fbt:param name="rank">{row.rank}</fbt:param>
+                </fbt>
+              ) : (
+                <fbt desc="Seeded ranking state for a new app. <14d means fewer than 14 days. <25 installs is the warmth threshold. Keep the inequalities as numeric thresholds.">
+                  Seeded · new app (&lt;14d or &lt;25 installs)
+                </fbt>
+              )}
             </dd>
           </div>
           <div>
-            <dt>7d weighted demand</dt>
+            <dt>
+              <fbt desc="Label for 7-day weighted demand in an expanded stats app row. 7d means seven days. Weighted demand counts installs plus a fraction of updates.">
+                7d weighted demand
+              </fbt>
+            </dt>
             <dd className="mono">
-              {weightedDemand7d.toLocaleString("en-US")} (ins + 0.25×upd)
+              <fbt desc="Weighted demand value. {demand} is the numeric score. 'ins + 0.25×upd' is the formula (installs plus 0.25 times updates) and should stay recognizable to technical readers.">
+                <fbt:param name="demand">
+                  {weightedDemand7d.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                (ins + 0.25×upd)
+              </fbt>
             </dd>
           </div>
           <div>
-            <dt>Failed installs · 7d / all</dt>
+            <dt>
+              <fbt desc="Label for failed installs in the last 7 days versus all time in an expanded stats app row">
+                Failed installs · 7d / all
+              </fbt>
+            </dt>
             <dd className="mono">
               {formatStatCount(row.failures7d)} /{" "}
               {formatStatCount(row.failuresAllTime)}
@@ -507,30 +652,59 @@ function AppRowDetail({
 
       <div className="ts-stats-drawer__variants">
         <p className="ts-stats-drawer__label">
-          Versions &amp; APK variants (last 12 UTC weeks · joined from{" "}
-          <code>completions.sha256</code>)
+          <fbt desc="Heading above the per-variant downloads table in an expanded stats app row. APK is the Android package format. UTC weeks are Monday-based. completions.sha256 is a database column name and must not be translated.">
+            Versions &amp; APK variants (last 12 UTC weeks · joined from{" "}
+            <fbt:param name="joinColumn">
+              <code>completions.sha256</code>
+            </fbt:param>
+            )
+          </fbt>
         </p>
         {row.variants.length === 0 ? (
-          <p className="ts-stats-raw__empty">No published APK variants.</p>
+          <p className="ts-stats-raw__empty">
+            <fbt desc="Empty state when an expanded stats app row has no published APK variants. Keep APK unchanged.">
+              No published APK variants.
+            </fbt>
+          </p>
         ) : (
           <div className="ts-stats-drawer__table-wrap">
             <table className="ts-stats-subtable">
               <thead>
                 <tr>
-                  <th scope="col">Version</th>
-                  <th scope="col">Variant / ABI</th>
-                  <th scope="col">APK SHA-256</th>
-                  <th scope="col" className="num">
-                    Installs
+                  <th scope="col">
+                    <fbt desc="Column header for app version name in the variant downloads table">
+                      Version
+                    </fbt>
+                  </th>
+                  <th scope="col">
+                    <fbt desc="Column header for APK variant label and CPU ABI (e.g. arm64-v8a). Keep ABI as the Android ABI abbreviation.">
+                      Variant / ABI
+                    </fbt>
+                  </th>
+                  <th scope="col">
+                    <fbt desc="Column header for the APK SHA-256 checksum. Keep APK and SHA-256 unchanged.">
+                      APK SHA-256
+                    </fbt>
                   </th>
                   <th scope="col" className="num">
-                    Updates
+                    <fbt desc="Column header for first-time install counts in the variant downloads table">
+                      Installs
+                    </fbt>
                   </th>
                   <th scope="col" className="num">
-                    Direct
+                    <fbt desc="Column header for update counts in the variant downloads table">
+                      Updates
+                    </fbt>
                   </th>
                   <th scope="col" className="num">
-                    Total
+                    <fbt desc="Column header for downloads with unknown/direct intent (not classified as install or update)">
+                      Direct
+                    </fbt>
+                  </th>
+                  <th scope="col" className="num">
+                    <fbt desc="Column header for total downloads across all intents in the variant table">
+                      Total
+                    </fbt>
                   </th>
                 </tr>
               </thead>
@@ -547,7 +721,15 @@ function AppRowDetail({
                           variant.current ? " ts-stats-badge--current" : ""
                         }`}
                       >
-                        {variant.current ? "Current" : "Superseded"}
+                        {variant.current ? (
+                          <fbt desc="Badge on the APK variant that is currently published">
+                            Current
+                          </fbt>
+                        ) : (
+                          <fbt desc="Badge on an older APK variant that has been replaced by a newer published build">
+                            Superseded
+                          </fbt>
+                        )}
                       </span>
                     </td>
                     <td>
@@ -557,7 +739,12 @@ function AppRowDetail({
                       <span className="muted">
                         {variant.abis.length > 0
                           ? variant.abis.join(", ")
-                          : "universal"}{" "}
+                          : String(
+                              fbs(
+                                "universal",
+                                "ABI label when an APK is not limited to a specific CPU architecture",
+                              ),
+                            )}{" "}
                         · {formatBytes(variant.sizeBytes)}
                       </span>
                     </td>

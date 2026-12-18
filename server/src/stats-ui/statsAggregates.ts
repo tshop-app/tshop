@@ -11,21 +11,7 @@ import type {
   InstallFailureReason,
   Tile,
 } from "@tshop/shared/types";
-
-const MONTH_ABBREVIATIONS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
+import { fbs, fbt } from "fbtee";
 
 export interface WeeklyAggregatePoint {
   weekStartUtcDay: string;
@@ -261,11 +247,74 @@ export function formatShortWeek(utcDay: string): string {
   }
   const monthIdx = Number(parts[1]) - 1;
   const day = Number(parts[2]);
-  const monthName = MONTH_ABBREVIATIONS[monthIdx];
-  if (!monthName || !Number.isFinite(day)) {
+  const monthName = localizedMonthAbbreviation(monthIdx);
+  if (monthName === null || !Number.isFinite(day)) {
     return utcDay;
   }
-  return `${monthName} ${day}`;
+  return String(
+    fbt(
+      fbt.param("month", monthName) + " " + fbt.param("day", String(day)),
+      "Short week label on stats charts and tables, e.g. 'Jan 6'. {month} is an already-translated month abbreviation. {day} is the day of month.",
+    ),
+  );
+}
+
+function localizedMonthAbbreviation(monthIdx: number): string | null {
+  switch (monthIdx) {
+    case 0:
+      return String(
+        fbs("Jan", "Abbreviated January on stats week labels. Keep it short."),
+      );
+    case 1:
+      return String(
+        fbs("Feb", "Abbreviated February on stats week labels. Keep it short."),
+      );
+    case 2:
+      return String(
+        fbs("Mar", "Abbreviated March on stats week labels. Keep it short."),
+      );
+    case 3:
+      return String(
+        fbs("Apr", "Abbreviated April on stats week labels. Keep it short."),
+      );
+    case 4:
+      return String(
+        fbs("May", "Abbreviated May on stats week labels. Keep it short."),
+      );
+    case 5:
+      return String(
+        fbs("Jun", "Abbreviated June on stats week labels. Keep it short."),
+      );
+    case 6:
+      return String(
+        fbs("Jul", "Abbreviated July on stats week labels. Keep it short."),
+      );
+    case 7:
+      return String(
+        fbs("Aug", "Abbreviated August on stats week labels. Keep it short."),
+      );
+    case 8:
+      return String(
+        fbs(
+          "Sep",
+          "Abbreviated September on stats week labels. Keep it short.",
+        ),
+      );
+    case 9:
+      return String(
+        fbs("Oct", "Abbreviated October on stats week labels. Keep it short."),
+      );
+    case 10:
+      return String(
+        fbs("Nov", "Abbreviated November on stats week labels. Keep it short."),
+      );
+    case 11:
+      return String(
+        fbs("Dec", "Abbreviated December on stats week labels. Keep it short."),
+      );
+    default:
+      return null;
+  }
 }
 
 export function formatStatCount(value: number): string {
@@ -274,14 +323,29 @@ export function formatStatCount(value: number): string {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) {
-    return `${bytes} B`;
+    return String(
+      fbs(
+        fbs.param("size", String(bytes)) + " B",
+        "File size in bytes on an APK variant row. Keep B as the SI byte unit abbreviation. {size} is the integer byte count.",
+      ),
+    );
   }
   const kb = bytes / 1024;
   if (kb < 1024) {
-    return `${kb.toFixed(1)} KB`;
+    return String(
+      fbs(
+        fbs.param("size", kb.toFixed(1)) + " KB",
+        "File size in kilobytes on an APK variant row. Keep KB as the unit abbreviation. {size} is a one-decimal number.",
+      ),
+    );
   }
   const mb = kb / 1024;
-  return `${mb.toFixed(1)} MB`;
+  return String(
+    fbs(
+      fbs.param("size", mb.toFixed(1)) + " MB",
+      "File size in megabytes on an APK variant row. Keep MB as the unit abbreviation. {size} is a one-decimal number.",
+    ),
+  );
 }
 
 export function formatTileBackground(tile: Tile): string {

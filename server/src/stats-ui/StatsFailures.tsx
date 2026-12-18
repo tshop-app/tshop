@@ -1,10 +1,12 @@
-import type { FailureReasonFamily, StatsDocument } from "@tshop/shared/stats";
-import {
-  classifyFailureReasonFamily,
-  formatFailureReasonDescription,
-  formatFailureReasonLabel,
-} from "@tshop/shared/stats";
+import type { StatsDocument } from "@tshop/shared/stats";
+import { classifyFailureReasonFamily } from "@tshop/shared/stats";
+import { fbs } from "fbtee";
 import { useState } from "react";
+import {
+  localizedFailureFamilyLabel,
+  localizedFailureReasonDescription,
+  localizedFailureReasonLabel,
+} from "./failureCopy";
 import {
   aggregateFailuresByDeviceBuild,
   formatShortWeek,
@@ -44,22 +46,37 @@ export function InstallFailuresCard({
     <section
       id="stats-failed-installs"
       className="ts-card ts-stats-failures"
-      aria-label="Install failures"
+      aria-label={fbs(
+        "Install failures",
+        "Accessibility label for the failed-installs card on the public stats dashboard",
+      )}
     >
       <div className="ts-stats-card-head">
         <div>
-          <h3>Failed installs</h3>
+          <h3>
+            <fbt desc="Heading of the failed-installs card on the stats dashboard">
+              Failed installs
+            </fbt>
+          </h3>
           <p className="ts-stats-sub">
-            Anonymized install-failure pings from{" "}
-            <code>POST /analytics/install-failure</code>, grouped by failure
-            reason, Android OS version, and coarse build info.
+            <fbt desc="Subtitle of the failed-installs card. The code token is the analytics API path and must not be translated. Keep Android unchanged.">
+              Anonymized install-failure pings from{" "}
+              <fbt:param name="endpoint">
+                <code>POST /analytics/install-failure</code>
+              </fbt:param>
+              , grouped by failure reason, Android OS version, and coarse build
+              info.
+            </fbt>
           </p>
         </div>
 
         <div
           className="ts-stats-pills"
           role="tablist"
-          aria-label="Failure breakdown"
+          aria-label={fbs(
+            "Failure breakdown",
+            "Accessibility label for the By reason / By Android & build tabs on the failed-installs card",
+          )}
         >
           <button
             type="button"
@@ -68,7 +85,10 @@ export function InstallFailuresCard({
             className={`ts-stats-pill${tab === "reasons" ? " is-active" : ""}`}
             onClick={() => setTab("reasons")}
           >
-            By reason ({reasons.length})
+            <fbt desc="Tab that groups failed installs by failure reason. {reasonCount} is how many distinct reasons are listed.">
+              By reason (
+              <fbt:param name="reasonCount">{reasons.length}</fbt:param>)
+            </fbt>
           </button>
           <button
             type="button"
@@ -77,23 +97,38 @@ export function InstallFailuresCard({
             className={`ts-stats-pill${tab === "devices" ? " is-active" : ""}`}
             onClick={() => setTab("devices")}
           >
-            By Android &amp; build ({deviceBuilds.length})
+            <fbt desc="Tab that groups failed installs by Android OS version and coarse device build. Keep Android unchanged. {buildCount} is how many rows are listed.">
+              By Android &amp; build (
+              <fbt:param name="buildCount">{deviceBuilds.length}</fbt:param>)
+            </fbt>
           </button>
         </div>
       </div>
 
       {!hasAnyFailures ? (
         <p className="ts-stats-raw__empty">
-          No failed installs have been recorded yet.
+          <fbt desc="Empty state on the failed-installs card when no install-failure pings have been recorded">
+            No failed installs have been recorded yet.
+          </fbt>
         </p>
       ) : (
         <>
           <div className="ts-stats-failures__summary">
             <span className="ts-chip ts-chip--warn">
-              {doc.totals.failuresLast7Days.toLocaleString("en-US")} · 7d
+              <fbt desc="Chip showing failed installs in the last 7 days. {count} is the number. 7d means seven days.">
+                <fbt:param name="count">
+                  {doc.totals.failuresLast7Days.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                · 7d
+              </fbt>
             </span>
             <span className="ts-chip">
-              {doc.totals.failuresAllTime.toLocaleString("en-US")} · all time
+              <fbt desc="Chip showing failed installs across all time. {count} is the number.">
+                <fbt:param name="count">
+                  {doc.totals.failuresAllTime.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                · all time
+              </fbt>
             </span>
           </div>
 
@@ -102,15 +137,25 @@ export function InstallFailuresCard({
               <table className="ts-stats-fail-table">
                 <thead>
                   <tr>
-                    <th scope="col">Failure reason</th>
+                    <th scope="col">
+                      <fbt desc="Column header for the human-readable install-failure reason">
+                        Failure reason
+                      </fbt>
+                    </th>
                     <th scope="col" className="col-family">
-                      Category
+                      <fbt desc="Column header for the failure-reason family (source/user/compat/installer)">
+                        Category
+                      </fbt>
                     </th>
                     <th scope="col" className="num">
-                      7d
+                      <fbt desc="Column header for counts in the last 7 days. 7d means seven days.">
+                        7d
+                      </fbt>
                     </th>
                     <th scope="col" className="num">
-                      All time
+                      <fbt desc="Column header for all-time failure counts">
+                        All time
+                      </fbt>
                     </th>
                   </tr>
                 </thead>
@@ -134,20 +179,20 @@ export function InstallFailuresCard({
                                 className={`ts-stats-dot ts-stats-dot--fail-${family}`}
                               />
                               <strong>
-                                {formatFailureReasonLabel(row.reason)}
+                                {localizedFailureReasonLabel(row.reason)}
                               </strong>
                               <code className="ts-stats-reason-code">
                                 {row.reason}
                               </code>
                             </div>
                             <span className="ts-stats-reason-desc">
-                              {formatFailureReasonDescription(row.reason)}
+                              {localizedFailureReasonDescription(row.reason)}
                             </span>
                           </div>
                         </td>
                         <td className="col-family">
                           <span className="ts-stats-badge">
-                            {formatFamilyLabel(family)}
+                            {localizedFailureFamilyLabel(family)}
                           </span>
                         </td>
                         <td
@@ -179,13 +224,25 @@ export function InstallFailuresCard({
               <table className="ts-stats-fail-table">
                 <thead>
                   <tr>
-                    <th scope="col">Android OS</th>
-                    <th scope="col">Coarse device / build</th>
+                    <th scope="col">
+                      <fbt desc="Column header for Android OS version in the device/build failures table. Keep Android unchanged.">
+                        Android OS
+                      </fbt>
+                    </th>
+                    <th scope="col">
+                      <fbt desc="Column header for coarse device or build fingerprint in the failures table">
+                        Coarse device / build
+                      </fbt>
+                    </th>
                     <th scope="col" className="col-family">
-                      Top reason
+                      <fbt desc="Column header for the most common failure reason on that Android build">
+                        Top reason
+                      </fbt>
                     </th>
                     <th scope="col" className="num">
-                      Failures
+                      <fbt desc="Column header for failure counts in the device/build table">
+                        Failures
+                      </fbt>
                     </th>
                   </tr>
                 </thead>
@@ -205,16 +262,33 @@ export function InstallFailuresCard({
                       <tr key={key}>
                         <td>
                           <span className="ts-stats-os-pill">
-                            Android {row.androidRelease} · API {row.sdkInt}
+                            <fbt desc="Android OS pill showing release name and API level. {androidRelease} is a version such as 14. {apiLevel} is the numeric SDK integer. Keep Android and API unchanged.">
+                              Android{" "}
+                              <fbt:param name="androidRelease">
+                                {row.androidRelease}
+                              </fbt:param>{" "}
+                              · API{" "}
+                              <fbt:param name="apiLevel">
+                                {row.sdkInt}
+                              </fbt:param>
+                            </fbt>
                           </span>
                         </td>
-                        <td>{row.buildInfo || "Unknown build"}</td>
+                        <td>
+                          {row.buildInfo ||
+                            String(
+                              fbs(
+                                "Unknown build",
+                                "Fallback when a failed-install row has no coarse device/build string",
+                              ),
+                            )}
+                        </td>
                         <td className="col-family">
                           <span className="ts-stats-reason-inline">
                             <span
                               className={`ts-stats-dot ts-stats-dot--fail-${family}`}
                             />
-                            {formatFailureReasonLabel(row.topReason)}
+                            {localizedFailureReasonLabel(row.topReason)}
                           </span>
                         </td>
                         <td className="num">
@@ -254,20 +328,44 @@ export function AppFailuresTable({
   return (
     <div className="ts-stats-drawer__failures">
       <p className="ts-stats-drawer__label">
-        Install failures for {appName} (grouped by UTC week, reason, Android OS,
-        and build)
+        <fbt desc="Heading above the per-app install-failures table in an expanded stats row. {appName} is the app display name and should not be translated. Keep Android unchanged. UTC week is Monday-based.">
+          Install failures for <fbt:param name="appName">{appName}</fbt:param>{" "}
+          (grouped by UTC week, reason, Android OS, and build)
+        </fbt>
       </p>
       <div className="ts-stats-drawer__table-wrap">
         <table className="ts-stats-subtable">
           <thead>
             <tr>
-              <th scope="col">Week</th>
-              <th scope="col">Version</th>
-              <th scope="col">Intent</th>
-              <th scope="col">Reason</th>
-              <th scope="col">Android / build</th>
+              <th scope="col">
+                <fbt desc="Column header for UTC week in the per-app failures table">
+                  Week
+                </fbt>
+              </th>
+              <th scope="col">
+                <fbt desc="Column header for app version in the per-app failures table">
+                  Version
+                </fbt>
+              </th>
+              <th scope="col">
+                <fbt desc="Column header for download intent (install/update/unknown) in the per-app failures table. Intent is a technical field name and may stay English if that is clearer.">
+                  Intent
+                </fbt>
+              </th>
+              <th scope="col">
+                <fbt desc="Column header for failure reason in the per-app failures table">
+                  Reason
+                </fbt>
+              </th>
+              <th scope="col">
+                <fbt desc="Column header for Android OS version and build in the per-app failures table. Keep Android unchanged.">
+                  Android / build
+                </fbt>
+              </th>
               <th scope="col" className="num">
-                Count
+                <fbt desc="Column header for how many times this failure bucket occurred">
+                  Count
+                </fbt>
               </th>
             </tr>
           </thead>
@@ -295,12 +393,19 @@ export function AppFailuresTable({
                       <span
                         className={`ts-stats-dot ts-stats-dot--fail-${family}`}
                       />
-                      {formatFailureReasonLabel(row.reason)}
+                      {localizedFailureReasonLabel(row.reason)}
                     </span>
                   </td>
                   <td>
                     <span className="ts-stats-os-pill">
-                      Android {row.androidRelease} · API {row.sdkInt}
+                      <fbt desc="Android OS pill showing release name and API level. {androidRelease} is a version such as 14. {apiLevel} is the numeric SDK integer. Keep Android and API unchanged.">
+                        Android{" "}
+                        <fbt:param name="androidRelease">
+                          {row.androidRelease}
+                        </fbt:param>{" "}
+                        · API{" "}
+                        <fbt:param name="apiLevel">{row.sdkInt}</fbt:param>
+                      </fbt>
                     </span>{" "}
                     <span className="muted">{row.buildInfo}</span>
                   </td>
@@ -313,23 +418,4 @@ export function AppFailuresTable({
       </div>
     </div>
   );
-}
-
-function formatFamilyLabel(family: FailureReasonFamily): string {
-  switch (family) {
-    case "source":
-      return "Source / conflict";
-    case "user":
-      return "User / permission";
-    case "compat":
-      return "Compat / storage";
-    case "installer":
-      return "Installer / network";
-    default:
-      return assertNever(family);
-  }
-}
-
-function assertNever(value: never): never {
-  throw new Error(`Unexpected family: ${String(value)}`);
 }

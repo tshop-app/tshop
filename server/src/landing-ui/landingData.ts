@@ -26,10 +26,16 @@ const NON_SAFARI_ENGINE_PATTERN =
 export const SMALL_SCREEN_MEDIA_QUERY =
   "(max-width: 768px), (max-height: 500px)";
 
+export type ShowcaseCategory =
+  | "Emulators"
+  | "PC Gaming"
+  | "Cloud Gaming"
+  | "Recomps";
+
 export interface ShowcaseTile {
   id: string;
   name: string;
-  category: string;
+  category: ShowcaseCategory;
   backdrop: string;
   scale: number;
   icon: string;

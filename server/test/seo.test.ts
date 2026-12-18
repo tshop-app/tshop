@@ -8,7 +8,7 @@ import {
   CANONICAL_ORIGIN,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
-  PUBLIC_PAGES,
+  getPublicPages,
   resolveOEmbedRequest,
 } from "../src/seo";
 
@@ -131,7 +131,8 @@ describe("SEO head metadata, Open Graph, Twitter Cards, oEmbed, and JSON-LD", ()
     const titles = new Set<string>();
     const descriptions = new Set<string>();
 
-    for (const page of PUBLIC_PAGES) {
+    const pages = getPublicPages();
+    for (const page of pages) {
       const head = buildPageHead(page.path, {
         requestUrl: `${CANONICAL_ORIGIN}${page.path}`,
         tshopEnv: "production",
@@ -164,8 +165,8 @@ describe("SEO head metadata, Open Graph, Twitter Cards, oEmbed, and JSON-LD", ()
       }
     }
 
-    expect(titles.size).toBe(PUBLIC_PAGES.length);
-    expect(descriptions.size).toBe(PUBLIC_PAGES.length);
+    expect(titles.size).toBe(pages.length);
+    expect(descriptions.size).toBe(pages.length);
   });
 });
 
@@ -264,7 +265,7 @@ describe("robots.txt and sitemap.xml generation", () => {
     expect(xml).toContain(
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     );
-    for (const page of PUBLIC_PAGES) {
+    for (const page of getPublicPages()) {
       expect(xml).toContain(
         `<loc>${new URL(page.path, CANONICAL_ORIGIN).toString()}</loc>`,
       );
