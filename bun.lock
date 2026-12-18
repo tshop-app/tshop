@@ -39,6 +39,7 @@
       "dependencies": {
         "@tshop/shared": "workspace:*",
         "@void/react": "^1.12.2",
+        "fbtee": "^6.0.2",
         "flare-redact": "^1.15.1",
         "marked": "^18.4.1",
         "react": "^19.3.1",
@@ -48,6 +49,8 @@
       "devDependencies": {
         "@cloudflare/oxlint-config": "^0.2.0",
         "@cloudflare/workers-types": "^5.20261127.1",
+        "@nkzw/fbtee-compiler": "^6.0.2",
+        "@nkzw/vite-plugin-fbtee": "^6.0.2",
         "@types/bun": "^1.4.5",
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
@@ -304,7 +307,27 @@
 
     "@nkzw/eslint-plugin": ["@nkzw/eslint-plugin@3.0.0", "", { "peerDependencies": { "eslint": ">= 9" }, "optionalPeers": ["eslint"] }, "sha512-J6Ms/OzUxx7BNBggCKOqFWbESgAJYjvXvekCjjpxVJA2fBv5xOsC5P+2WDYqQUMCvDOU3GxBgG/jrmbqf+/wQA=="],
 
+    "@nkzw/fbtee-compiler": ["@nkzw/fbtee-compiler@6.0.2", "", { "optionalDependencies": { "@nkzw/oxc-transform-fbtee-binding-darwin-arm64": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-darwin-x64": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-linux-arm64-gnu": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-linux-arm64-musl": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-linux-x64-gnu": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-linux-x64-musl": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-win32-arm64-msvc": "6.0.2", "@nkzw/oxc-transform-fbtee-binding-win32-x64-msvc": "6.0.2" }, "bin": { "fbtee": "bin.mjs" } }, "sha512-prbqwFb6e7mvuuXSvCqjEzzeUhVaUIHTLfz+OSbCotmL05ZWB816F3qH+OHB4GRItor5UcCTbnaM+NUGqzgthQ=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-darwin-arm64": ["@nkzw/oxc-transform-fbtee-binding-darwin-arm64@6.0.2", "", { "os": "darwin", "cpu": "arm64", "bin": { "fbtee-native": "fbtee" } }, "sha512-ZOl+Dbm1dhOyAhIjgev8ojmkGQAoLUXIl0BG6T7Wm3O9yzyPItbvjU1U8UrN8M2YvB+c5Qt4BA7gVrcBxVjp4Q=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-darwin-x64": ["@nkzw/oxc-transform-fbtee-binding-darwin-x64@6.0.2", "", { "os": "darwin", "cpu": "x64", "bin": { "fbtee-native": "fbtee" } }, "sha512-IDRAloQOpkD5+A94TyHUEkNQsApWSyKoCGzcse7PY8QGI7+NENebFORfjpnsgizidxYJUGEEtSuvHq6cGEpUTw=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-linux-arm64-gnu": ["@nkzw/oxc-transform-fbtee-binding-linux-arm64-gnu@6.0.2", "", { "os": "linux", "cpu": "arm64", "libc": "glibc", "bin": { "fbtee-native": "fbtee" } }, "sha512-NMJdbbaBydw01ODCEjjnKNqofRpOl9AAgYcb1O5N5HfLoNjI2uFvoiHrl0qbDzDiWx8XHHjjUF5FriYs8LiEDA=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-linux-arm64-musl": ["@nkzw/oxc-transform-fbtee-binding-linux-arm64-musl@6.0.2", "", { "os": "linux", "cpu": "arm64", "libc": "musl", "bin": { "fbtee-native": "fbtee" } }, "sha512-9a7W4iKptWmNuP/Ixjf8tfLGW3TbxVoJEijuTItzTFSWSss+pP0nUtSpx8uvwab6LnLFd+3u+T5+OBfXL8SZeQ=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-linux-x64-gnu": ["@nkzw/oxc-transform-fbtee-binding-linux-x64-gnu@6.0.2", "", { "os": "linux", "cpu": "x64", "libc": "glibc", "bin": { "fbtee-native": "fbtee" } }, "sha512-Pcux9K2iiLV9BThMndoNS0X5+v6FxwjbdotgcZbCs7t25V5nP5m36rWvN9OPIuE589HFhSoQZfWT0FGzzfVQZg=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-linux-x64-musl": ["@nkzw/oxc-transform-fbtee-binding-linux-x64-musl@6.0.2", "", { "os": "linux", "cpu": "x64", "libc": "musl", "bin": { "fbtee-native": "fbtee" } }, "sha512-zIFeOUJdnXMvfNAeNlEsHulyBHyPr8F2P7GrJJ2dzl2JpzfHBlix1+JwGdoqoR0Q2IWce92U96L2ROEe9thwMA=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-win32-arm64-msvc": ["@nkzw/oxc-transform-fbtee-binding-win32-arm64-msvc@6.0.2", "", { "os": "win32", "cpu": "arm64", "bin": { "fbtee-native": "fbtee.exe" } }, "sha512-dP309H/o+K7bwYR+FC1p7YpXRykrqT3KIabjDq8rFKNGFulMIU9xYWwO88Arcjgl4lQ5A/daC8NinOkU1BiYGg=="],
+
+    "@nkzw/oxc-transform-fbtee-binding-win32-x64-msvc": ["@nkzw/oxc-transform-fbtee-binding-win32-x64-msvc@6.0.2", "", { "os": "win32", "cpu": "x64", "bin": { "fbtee-native": "fbtee.exe" } }, "sha512-dMAkWlbvok+LGXIDWWDIzf7Q3BnXRuBMJIEAB4fiX18ujrghRqUXTnesJAfvsbM9vvEuzT5q76C9vtv7LOoW2Q=="],
+
     "@nkzw/oxlint-config": ["@nkzw/oxlint-config@4.1.0", "", { "dependencies": { "@nkzw/eslint-plugin": "^3.0.0", "eslint-plugin-no-only-tests": "^3.4.0" }, "peerDependencies": { "eslint-plugin-perfectionist": "^5.14.0", "oxlint": ">=1.94.0", "tsrs": ">=0.25.0-ts7.1.0-beta || ^7.1.0-beta.tsrs2", "vite-plus": ">=1.7.0" }, "optionalPeers": ["eslint-plugin-perfectionist", "oxlint", "tsrs", "vite-plus"] }, "sha512-uFJxSqD8LPGe+uYVh+EC9BwndUGr3h7+aHQhKcdUANNSV4c1vvRoOqqHUTlML5RnHtvABtapW1ZyY4gkz6sKOA=="],
+
+    "@nkzw/vite-plugin-fbtee": ["@nkzw/vite-plugin-fbtee@6.0.2", "", { "dependencies": { "@nkzw/fbtee-compiler": "6.0.2" }, "peerDependencies": { "vite": ">=6.3.0" } }, "sha512-phIzNDAY1IgWdH+vXZbQVXvd5YwBs8JMXiWv/8mA2ZeUFMwVV2M2LXyMV6ateJKPE9ujjBo3LoA5MP9D93kSLg=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.4.0", "", {}, "sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw=="],
 
@@ -706,6 +729,8 @@
 
     "extend-shallow": ["extend-shallow@2.0.1", "", { "dependencies": { "is-extendable": "^0.1.0" } }, "sha512-zCnTtlxNoAiDc3gqY2aYAWFx7XWWiasuF2K8Me5WbN8otHKTUKBwjPtNpRs/rbUZm7KxWAaNj7P1a/p52GbVug=="],
 
+    "fbtee": ["fbtee@6.0.2", "", { "dependencies": { "invariant": "^2.2.4" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-rROtaEexjof0LuIW16qI7jz1gFP+JWv59FzPGMXszwfV2z3vFKXU/4Irs24m+IAI+FhkJ3JXpMWk1gsy/Y0nIw=="],
+
     "fdir": ["fdir@6.5.0", "", { "peerDependencies": { "picomatch": "^3 || ^4" }, "optionalPeers": ["picomatch"] }, "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg=="],
 
     "fflate": ["fflate@0.8.3", "", {}, "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="],
@@ -757,6 +782,8 @@
     "iconv-lite": ["iconv-lite@0.7.3", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3.0.0" } }, "sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ=="],
 
     "ignore": ["ignore@7.0.17", "", {}, "sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q=="],
+
+    "invariant": ["invariant@2.2.4", "", { "dependencies": { "loose-envify": "^1.0.0" } }, "sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA=="],
 
     "is-extendable": ["is-extendable@0.1.1", "", {}, "sha512-5BMULNob1vgFX6EjQw5izWDxrecWK9AM72rugNr0TFldMOi0fj6Jk+zeKIt0xGj4cEfQIJth4w3OKWOJ4f+AFw=="],
 

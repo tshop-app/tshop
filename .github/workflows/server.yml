@@ -25,6 +25,9 @@ jobs:
       - name: Generate OSS licenses
         run: bun run --cwd server generate:licenses
 
+      - name: Compile translations
+        run: bun run --cwd server i18n:compile
+
       - name: Format, lint, and check
         run: bun run check
 
