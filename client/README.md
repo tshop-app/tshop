@@ -12,6 +12,7 @@ From `client/`, use the FVM wrappers (pin is `.fvmrc`, currently 3.50.3):
 ./flutterw run -d chrome   # web demo
 ./flutterw run -d linux    # Linux desktop demo (dev convenience)
 ./flutterw run             # Android
+./dartw run slang          # regenerate i18n strings from lib/src/i18n/*.i18n.json
 ./tool/verify              # format, analyze, test, build web
 ```
 

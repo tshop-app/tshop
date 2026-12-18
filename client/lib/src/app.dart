@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/crash/crash_report_dialog.dart';
 import 'package:tshop/src/crash/crash_reporter.dart';
+import 'package:tshop/src/i18n/strings.g.dart';
 import 'package:tshop/src/input/controller_required_gate.dart';
 import 'package:tshop/src/input/input_providers.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
@@ -86,27 +87,34 @@ class TshopApp extends HookConsumerWidget {
       };
     }, <Object?>[refreshInterval]);
 
-    return PadLayoutScope(
-      layout: padLayout,
-      child: MaterialApp.router(
-        title: 'tShop',
-        theme: buildTshopTheme(Brightness.light),
-        darkTheme: buildTshopTheme(Brightness.dark),
-        routerConfig: router,
-        builder: (context, child) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final overlayStyle = (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-            statusBarColor: Colors.transparent,
-          );
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: overlayStyle,
-            child: CrashReportOverlay(
-              child: ControllerRequiredGate(
-                child: child ?? const SizedBox.shrink(),
-              ),
-            ),
-          );
-        },
+    return TranslationProvider(
+      child: Builder(
+        builder: (context) => PadLayoutScope(
+          layout: padLayout,
+          child: MaterialApp.router(
+            title: 'tShop',
+            locale: TranslationProvider.of(context).flutterLocale,
+            supportedLocales: AppLocaleUtils.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: buildTshopTheme(Brightness.light),
+            darkTheme: buildTshopTheme(Brightness.dark),
+            routerConfig: router,
+            builder: (context, child) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final overlayStyle = (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+                statusBarColor: Colors.transparent,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlayStyle,
+                child: CrashReportOverlay(
+                  child: ControllerRequiredGate(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

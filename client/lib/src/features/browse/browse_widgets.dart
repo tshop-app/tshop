@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tshop/src/i18n/strings.g.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_button.dart';
@@ -572,7 +573,7 @@ class _InteractiveSearchPill extends StatelessWidget {
                     ]
                   : <Widget>[
                       const PadGlyph(PadButton.y),
-                      Text('Search', style: style),
+                      Text(context.t.browse.search, style: style),
                     ],
             ),
           ),

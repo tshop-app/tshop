@@ -21,6 +21,8 @@ dependencies:
   hooks_riverpod: ^3.4.2
   material_ui: ^1.11.1
   path_provider: ^2.1.5
+  slang: ^4.19.4
+  slang_flutter: ^4.19.0
   talker: ^5.1.20
   talker_dio_logger: ^5.1.20
   talker_flutter: ^5.1.20

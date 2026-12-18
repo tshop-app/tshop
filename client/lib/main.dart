@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tshop/src/app.dart';
 import 'package:tshop/src/crash/crash_report.dart';
 import 'package:tshop/src/crash/crash_reporter.dart';
+import 'package:tshop/src/i18n/strings.g.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/routing/app_routes.dart';
@@ -13,6 +14,7 @@ import 'package:tshop/src/settings/settings_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocaleSettings.useDeviceLocale();
   final standaloneWeb = configureWebRouting();
   final talker = createAppTalker();
   final appServices = bindAppServices(talker: talker);

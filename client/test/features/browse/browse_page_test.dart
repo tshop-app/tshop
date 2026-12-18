@@ -12,6 +12,7 @@ import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/browse/browse_catalog_helpers.dart';
 import 'package:tshop/src/features/browse/browse_page.dart';
 import 'package:tshop/src/features/browse/browse_widgets.dart';
+import 'package:tshop/src/i18n/strings.g.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
@@ -1514,9 +1515,11 @@ Future<GoRouter> _pumpBrowseApp(
           ),
         ),
       ],
-      child: MaterialApp.router(
-        theme: buildTshopTheme(Brightness.light),
-        routerConfig: router,
+      child: TranslationProvider(
+        child: MaterialApp.router(
+          theme: buildTshopTheme(Brightness.light),
+          routerConfig: router,
+        ),
       ),
     ),
   );
