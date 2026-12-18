@@ -30,16 +30,17 @@ export type SiteNavId =
   | "privacy"
   | "impressum";
 
+export type SiteNavBarId = Exclude<SiteNavId, "home" | "privacy" | "impressum">;
+
 export interface SiteNavItem {
-  id: Exclude<SiteNavId, "home">;
-  label: string;
+  id: SiteNavBarId;
   href: string;
 }
 
 export const SITE_NAV_ITEMS: ReadonlyArray<SiteNavItem> = [
-  { id: "faq", label: "FAQ", href: SITE_LINKS.faq },
-  { id: "security-faq", label: "Security FAQ", href: SITE_LINKS.securityFaq },
-  { id: "suggest", label: "Suggest an app", href: SITE_LINKS.suggest },
-  { id: "stats", label: "Stats", href: SITE_LINKS.stats },
-  { id: "licenses", label: "Licenses", href: SITE_LINKS.licenses },
+  { id: "faq", href: SITE_LINKS.faq },
+  { id: "security-faq", href: SITE_LINKS.securityFaq },
+  { id: "suggest", href: SITE_LINKS.suggest },
+  { id: "stats", href: SITE_LINKS.stats },
+  { id: "licenses", href: SITE_LINKS.licenses },
 ];

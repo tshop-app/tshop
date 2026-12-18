@@ -151,6 +151,4378 @@
         }
       ],
       "types": []
+    },
+    "raEwR/4la7l1/+80Ng5AmQ==": {
+      "description": "Open Graph and Twitter image alt text for public tShop pages. Keep 'tShop' unchanged. Describes the orange storefront screenshot of emulator and companion app tiles.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop storefront showing curated Android handheld emulators, launchers, and homebrew games",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MpOXUPWcwrw4FrIqDZd5wA==": {
+      "description": "Document title and Open Graph title for the landing page. Keep 'tShop' unchanged. Android handhelds are gaming devices that run Android.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop - The app store for Android handhelds",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2Ra0EcrpQ+x1lmcVOZiDJQ==": {
+      "description": "Meta description for the landing page. '3DS-inspired' refers to the Nintendo 3DS eShop visual language. Keep tShop product categories recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "A 3DS-inspired storefront for Android handhelds. Emulators, launchers, homebrew games, and console utilities - verified releases, proper artwork, and controller-first browsing.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pNOyz1wqIzXs1zTXf5bEZQ==": {
+      "description": "Document title for the general FAQ page. Keep 'tShop' unchanged. FAQ may stay abbreviated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop FAQ - Android handheld app store",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FeVxpTz5zqKgNX2GJE+VOA==": {
+      "description": "Meta description for the FAQ page. AYN Odin, Retroid Pocket, and Anbernic are device brand names and must not be translated. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Frequently asked questions about tShop, the curated open-source app store for Android gaming handhelds like AYN Odin, Retroid Pocket, and Anbernic.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "eW96PnYIkAIfbdFrFfozoA==": {
+      "description": "Document title for the Security FAQ page. Keep 'tShop' and APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop Security FAQ - APK verification and privacy",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2F0h0go58bqI+07GqnVRNQ==": {
+      "description": "Meta description for the Security FAQ. Privacy Mode is an in-app setting name. Keep 'tShop' and APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "How tShop verifies upstream APK signatures, tracks releases, signs its catalog, and protects your privacy with zero accounts and Privacy Mode.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "s9IU7RyzCB42egyO0MAV1w==": {
+      "description": "Document title for the public Suggest an app page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest an app - tShop",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Yf7GVWKBBFWvfJZsN/hQTQ==": {
+      "description": "Meta description for the Suggest an app page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest a free and open-source Android emulator, launcher, homebrew game, or handheld utility for the tShop catalog.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "unxDWqmDIroktkYouzgfyw==": {
+      "description": "Document title for the public stats dashboard. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop public stats - Download totals and install telemetry",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2tLN1nGul4Mxod9wAzWaXg==": {
+      "description": "Meta description for the stats dashboard. Keep 'tShop' and APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Public, anonymized APK download totals and install failure telemetry across every published app in the tShop catalog.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3rEFFXQeJs56ixUDj/qAnw==": {
+      "description": "Document title for the open-source licenses page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop open-source licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OTi8mMTmmNeZBnH7aa2Umw==": {
+      "description": "Meta description for the licenses page. AGPL-3.0 is the SPDX license identifier. Cloudflare Worker is a product name. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "AGPL-3.0 and third-party open-source licenses for the tShop client and Cloudflare Worker server.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "g+3JESPWsr5umJzI0F+hgQ==": {
+      "description": "Document title for the privacy policy. Cloudflare Observability is a product name. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop Privacy Policy - Data collection and Cloudflare Observability",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "48YPOtqqwa9o6Cd5gkx+oA==": {
+      "description": "Meta description for the privacy policy. Cloudflare Workers Observability is a product name. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "How tShop handles anonymized download and install-failure telemetry, opt-in crash reports, app suggestions, and sampled Cloudflare Workers Observability logs.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bn8TQGsliUXsjbncoqrX3A==": {
+      "description": "Document title for the German legal notice page. Keep 'Impressum' untranslated and 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop Impressum - Legal notice",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "jO+8dKRiKf5QoEvqdcNBrQ==": {
+      "description": "Meta description for the Impressum page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Legal notice identifying the operator of tShop, the curated open-source app store for Android gaming handhelds.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zV3XPjtOgAY6asYurNKdSw==": {
+      "description": "Title of the first eligibility rule on the Suggest an app page. LICENSE is the conventional filename for open-source license text.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Must have an open LICENSE file",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FubSowp6jE5AcgcpuhTLiQ==": {
+      "description": "Explanation of the LICENSE-file eligibility rule. 'All Rights Reserved' is a legal phrase. GitHub is a brand. Landing-page listing means a catalog entry that links out instead of rehosting the APK.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The repository needs a LICENSE file (or similar terms) allowing binaries to be redistributed. A GitHub repo without a license is legally \"All Rights Reserved\" - though if an author asks us not to rehost binaries, we can still create a landing-page listing that links to their site.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "47kf0zfqk0sc23V8SPHn+w==": {
+      "description": "Title of the eligibility rule forbidding patched commercial software",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No patched commercial software",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "DyXJNXOMFYfiPnljKSFKbg==": {
+      "description": "Explanation that modified commercial apps cannot be listed. GameHub Lite is an example product name and should stay recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Modified or patched versions of commercial software (like GameHub Lite) don't have a redistributable license, so we can't include them.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qOF/GPC3s6ADUEUmODY5LA==": {
+      "description": "Title of the eligibility rule forbidding commercial intellectual-property names as the app title",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No commercial IP as the app name",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "x0sXU8xuopAxqKvnjd2ICQ==": {
+      "description": "Explanation that an app cannot be named after a commercial IP. 'Zelda Minish Cap Recomp' is an example of a disallowed name. 'for <NAME>' is a permitted naming pattern such as 'Emulator for Zelda'.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The app name can't match a popular commercial IP (\"Zelda Minish Cap Recomp\" for example) Apps that have \"for <NAME>\" are allowed.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "5DUgEVwYk1WfgVnaFQMwLg==": {
+      "description": "Error shown on the Suggest an app form when the network request to submit the suggestion fails",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Couldn't reach the server. Please check your connection and try again.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "aXOS70ITqzmD3Mt0HzH4YQ==": {
+      "description": "Hero title of the public Suggest an app page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest a new app",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "oAJmG7rz7UMAU3RWGcTmHg==": {
+      "description": "Hero subtitle of the Suggest an app page inviting visitors to recommend emulators, launchers, homebrew games, or handheld utilities",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Know an awesome emulator, launcher, homebrew game, or Android handheld utility? Tell us about it.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "DPThyXR8mutE/bXto0jt1w==": {
+      "description": "Hero action link on the Suggest an app page pointing to the FAQ. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read the FAQ →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Nvrv6kgiE1M+WSMs84j00g==": {
+      "description": "Accessibility label for the public form used to suggest a new app for the tShop catalog",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App suggestion form",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ixfQldbbX+LZ0X2uA+r6QQ==": {
+      "description": "Kicker above the Suggest an app form heading",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App submission",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "A2NiHWeKuG4Tm2s+nfV6XQ==": {
+      "description": "Intro copy under the Suggest an app form heading. Keep 'tShop' unchanged. Emphasizes that catalog additions are reviewed by hand, not automated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Drop the basics below and we'll take a look. Every app in tShop is reviewed and added by hand.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tnEe8MDlUYMcNcvc9tz2Jw==": {
+      "description": "Label for the required app name field on the Suggest an app form. The asterisk is a required-field marker.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App name {=*}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3sz/IPpcNi2qzED5Zc7nbg==": {
+      "description": "In the phrase: \"App name {=*}\"",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "*",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "IAMEsQU33gqgn8Qj+71zNg==": {
+      "description": "Placeholder examples for the app name field. Dusklight, Winlator, and Ship of Harkinian are proper app names and must not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "e.g. Dusklight, Winlator, Ship of Harkinian",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LpTuzHoPH4yiRSHB+uWJvg==": {
+      "description": "Label for the required homepage or repository URL field on the Suggest an app form. The asterisk is a required-field marker.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Homepage or repository URL {=*}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZS+v/MrrkbelTujDzvcyFQ==": {
+      "description": "In the phrase: \"Homepage or repository URL {=*}\"",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "*",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Zc8kfKBRSFDTx72MGiQXXg==": {
+      "description": "Placeholder example URL for the homepage field. Keep this as a realistic GitHub URL example; do not localize the host or path.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "https://github.com/owner/project",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/UghUGj0hvhhBBz9N1ZZxw==": {
+      "description": "Hint under the homepage URL field. GitHub, GitLab, and Codeberg are brand names and should not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Link to the GitHub, GitLab, Codeberg, or official project page.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "W3dSNK/BhC5pwMdLsIhbcg==": {
+      "description": "Label for the required free-text field describing why the suggested app is interesting. The asterisk is a required-field marker.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What's cool about this app? {=*}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6K26MGRgwKJnWiB0i1TWvA==": {
+      "description": "In the phrase: \"What's cool about this app? {=*}\"",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "*",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZjjhkKzSz0S7SmU86E0DGQ==": {
+      "description": "Live character counter for the 'what's cool' description field. {usedCount} is characters typed so far; {maxCount} is the maximum allowed.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{usedCount} / {maxCount}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LWxmNlHyzNAOzSXN5+NDhA==": {
+      "description": "Placeholder prompting the visitor to describe the suggested app's appeal on an Android gaming handheld",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What does it do, and why is it great on an Android handheld? Controller support, standout features, or anything else we should know.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "g2nSihS5uUogF+ciI9OkAw==": {
+      "description": "Label for the optional reply-email field. The '(optional)' marker must remain clearly optional.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reply email {=(optional)}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pQr/U/igmccMLVmLmxglTg==": {
+      "description": "In the phrase: \"Reply email {=(optional)}\"",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "(optional)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Dx0PQwzbLkt288T8hsRkXw==": {
+      "description": "Placeholder example email address for the optional reply-email field. Keep as a generic example address.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "you@example.com",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8h2mmvEUseBlJg422QAxoQ==": {
+      "description": "Hint under the optional reply-email field explaining that tShop will only email if there is an update on the suggestion",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Leave an address if you'd like to hear back about your suggestion.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "A1ktKrjPZbRttNzN22ap4g==": {
+      "description": "Hidden honeypot field label on the Suggest an app form. Not shown to legitimate users; keep short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Website",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ROwqithpF4I59Ch34bpKkw==": {
+      "description": "Submit button label on the Suggest an app form while the request is in flight. Keep the ellipsis as an in-progress indicator.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sending suggestion…",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "DYX4/6Rq1A19m9fX9D3ggw==": {
+      "description": "Submit button label on the Suggest an app form in the idle state",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest this app",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qiTghAqqZ6jLCUmeKzICPA==": {
+      "description": "Footnote under the Suggest an app submit button emphasizing that visitors do not need an account",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No account required.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PmMnnP4kAnkVrLn4AWwKAQ==": {
+      "description": "Kicker above the eligibility checklist on the Suggest an app page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Before you suggest",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "biCEZnyvu9lnkC/S+wNZNg==": {
+      "description": "Heading of the eligibility checklist on the Suggest an app page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Eligibility requirements",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "HicMIMmbMo44UNKmd4CF4w==": {
+      "description": "Intro to the eligibility checklist. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "There aren't many requirements to be included in tShop, but a few are important for legal and compatibility reasons:",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uMVs2VHCe9GUWePDQ6wsgg==": {
+      "description": "Link from the eligibility checklist to the matching FAQ section. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Read the full criteria in the FAQ →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VlwgFv0bZpgxUSbm8FN/VQ==": {
+      "description": "Note for app authors on the Suggest an app page. {supportEmail} is the support@tshop.dev mailto link and must remain the actual address.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Are you an app author with questions or a takedown request? Email {supportEmail} .",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JbrguXpVg/gNbWDk/jgJ7A==": {
+      "description": "Success heading after an app suggestion is submitted",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Thanks for the suggestion!",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "B8Iax8IrZUx6wia0p6n6Gw==": {
+      "description": "Success body after submitting an app suggestion. {appName} is the submitted app name (do not translate). {homepageUrl} is the homepage or repository URL the user provided (do not translate). Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "We've received your suggestion for {appName} . We'll check out {homepageUrl} and review it against the tShop eligibility criteria.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+U1p78CmVfOj4a2EzSwc3A==": {
+      "description": "Extra success sentence when the visitor left a reply email. {replyEmail} is the address they typed and must not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "We'll reply to {replyEmail} if we have an update.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "xJNNa5MM+pDyrWwFzNUShQ==": {
+      "description": "Generic success body after submitting an app suggestion when the submitted summary is unavailable. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "We've received your suggestion and will review it against the tShop eligibility criteria.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1+kwBhpPYTV5CJvOHSfo8w==": {
+      "description": "Button on the success state that resets the Suggest an app form so the visitor can submit another app",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest another app",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9DHbupuJlcg5YKKGfgYWtw==": {
+      "description": "Secondary link on the suggestion success state returning to the FAQ",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Back to FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7s3GBmPXyrnajXwy2j0Chg==": {
+      "description": "Validation error on the Suggest an app form when the app name field is empty",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Please enter the app's name.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CVpT20ymYlUwNq+DspGqhQ==": {
+      "description": "Validation error when the suggested app name exceeds the maximum length. {maxChars} is the numeric character limit.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App name must be {maxChars} characters or fewer.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "IaoYofzOWWkf/SmrEuA8Kw==": {
+      "description": "Validation error on the Suggest an app form when the homepage URL field is empty",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Please enter the app's homepage or repository URL.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "to7QQmhGXOOVT4Zq1zKtGw==": {
+      "description": "Validation error when the homepage URL exceeds the maximum length. {maxChars} is the numeric character limit.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Homepage URL must be {maxChars} characters or fewer.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GSmAI4lD3NsPf0BRDNoYxw==": {
+      "description": "Validation error when the homepage URL is not an http or https URL. Keep the protocol names http:// and https:// recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Homepage URL must be a valid http:// or https:// link.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "nbrCtLFxl/I67XbXFI36gQ==": {
+      "description": "Validation error when the 'what's cool' description field is empty",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Please tell us what's cool about this app.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JAhNEa1/QyHmmCBEbWLs6A==": {
+      "description": "Validation error when the 'what's cool' description exceeds the maximum length. {maxChars} is the numeric character limit.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Description must be {maxChars} characters or fewer.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tPqgi+OI4gzKus147rBqZQ==": {
+      "description": "Validation error when the optional reply email exceeds the maximum length. {maxChars} is the numeric character limit.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reply email must be {maxChars} characters or fewer.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "YkWmNkYIl8Olj1ZaVxranA==": {
+      "description": "Validation error when the optional reply email is present but not a valid email address",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Please enter a valid reply email address.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "DcMLaW8CRyMM+yWNjwNgSw==": {
+      "description": "Generic error shown on the Suggest an app form when the API returns an unexpected failure",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Something went wrong while sending your suggestion. Please try again.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "znxD4Wu6sQMDEEQnMVn1Tg==": {
+      "description": "Truncation comment appended to the stats.json preview. Keep /stats/stats.json as the URL path. {hiddenLineCount} is how many lines were omitted.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "// … {hiddenLineCount} more lines in /stats/stats.json",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "V6Er0Pm+MI0Obn9zEoIyDg==": {
+      "description": "Accessibility label for the raw weekly dataset explorer card on the stats dashboard. JSON is the file format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Raw weekly dataset and JSON",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Fcw2RlHnXudgzKqfJIfmnw==": {
+      "description": "Heading of the raw weekly dataset explorer. Keep stats.json as the filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Raw weekly dataset & stats.json",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "h5KZKM1pjH8RjMWWL14l1Q==": {
+      "description": "Subtitle of the raw dataset explorer. The code token is the public JSON URL and must not be translated. JSON is the file format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The same machine-readable JSON published at {jsonPath} (refreshed every 6 hours).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "S+RNouxLFrt2bVbYTzsJaQ==": {
+      "description": "Accessibility label for Completions / Failed installs / stats.json tabs in the raw dataset explorer",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dataset view",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OQnXeaBZlwJA23houNFFaA==": {
+      "description": "Tab showing weekly download-completion buckets. {rowCount} is how many weekly rows exist.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Completions ( {rowCount} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LbX/EUndGvji/MmfZ0K2DQ==": {
+      "description": "Tab showing weekly install-failure buckets. {rowCount} is how many weekly failure rows exist.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed installs ( {rowCount} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "erpRT4HhxxFYCh1nXANnvw==": {
+      "description": "Tab that previews the raw stats.json document. Keep stats.json as the filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "stats.json",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "kK8amMg5kRQe4WFUVX2CCQ==": {
+      "description": "Button that downloads the full stats.json file. Keep JSON as the format name. The down arrow indicates download.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Download JSON ↓",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "j11er0nOaZJZaKlBYN3Edg==": {
+      "description": "Empty state when the completions tab has no weekly download buckets yet",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No weekly completion buckets recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LtaCr4FF8u2UhgzZ91ZZeA==": {
+      "description": "Column header for the UTC Monday that starts the weekly bucket",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week (UTC Mon)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6qZW8KQn9tCXdXNDoCYSrA==": {
+      "description": "Column header for the app name in the raw completions table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WRarn5lrg/w0HK3wKRjPlg==": {
+      "description": "Column header for the app version in the raw completions table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Version",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8QRfS7crk+rJIYoycJ7akg==": {
+      "description": "Column header for the APK SHA-256 checksum. Keep APK and SHA-256 unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "APK SHA-256",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "XkjvKvt4d9SGPjaTw5d6xA==": {
+      "description": "Column header for first-time install counts in the raw completions table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Install",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "aeGXu/SGCJB6EhCFnbhA8A==": {
+      "description": "Column header for update counts in the raw completions table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Update",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "EGmlTxlWp9p8B1CB1GbOkw==": {
+      "description": "Column header for downloads whose intent was not classified as install or update",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unknown",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pSCjZYTMg5DOEP0p5ClVPQ==": {
+      "description": "Footer under the completions preview table. {shownCount} is how many rows are visible; {totalCount} is the full series length. Keep stats.json as the filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Showing newest {shownCount} of {totalCount} weekly buckets. Download {jsonFile} for the complete series.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "iGMDQH0vgSfMHBLfLBdmaA==": {
+      "description": "Empty state when the failed-installs tab has no weekly failure buckets yet",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No install-failure buckets recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "EZKzZq8F2cUTH58rp8Pyqw==": {
+      "description": "Column header for the UTC Monday that starts the weekly failure bucket",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week (UTC Mon)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RmEtIHBK7LOkOq57CRKO+Q==": {
+      "description": "Column header for the app name in the raw failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "omhZAyKkFYrU+IiMKgzJUA==": {
+      "description": "Column header for the failure reason in the raw failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reason",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "xzxh3jfGrWhKB2JK3ogwCw==": {
+      "description": "Column header for download intent in the raw failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Intent",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "F6E7eTUGa+//2+d41xGSLA==": {
+      "description": "Column header for Android OS version and build in the raw failures table. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Android / build",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vyvU2A+Fgn3lxgC+unGC8Q==": {
+      "description": "Column header for how many times this failure bucket occurred",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Count",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ExgvCUXzvsre78gIHH80Ow==": {
+      "description": "Android OS pill showing release name and API level. {androidRelease} is a version such as 14. {apiLevel} is the numeric SDK integer. Keep Android and API unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Android {androidRelease} · API {apiLevel}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "83ZVzVkKTtHOOTxWsA7+oQ==": {
+      "description": "Footer under the failures preview table. {shownCount} is how many rows are visible; {totalCount} is the full series length. Keep stats.json as the filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Showing newest {shownCount} of {totalCount} failure buckets. Download {jsonFile} for the complete series.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "YO8yoOPny2b3xvyIGQJAPQ==": {
+      "description": "Copy-button confirmation after stats.json has been copied to the clipboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Copied!",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "YCr+wm5D4oXBmjUXOPMVHA==": {
+      "description": "Button that copies the full stats.json document to the clipboard. Keep JSON as the format name.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Copy JSON",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "thf1AUDKwoqVEtgIDlbhjw==": {
+      "description": "Accessibility label for the weekly downloads stacked bar chart on the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly completed downloads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "116wyvvjqafHwUf0zE5EXA==": {
+      "description": "Accessibility label for the weekly failed-installs stacked bar chart on the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly failed installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VL3/aUZBqsh/g9lyQipwXw==": {
+      "description": "Heading of the weekly downloads chart. UTC weeks are Monday-based.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly downloads (last 12 UTC weeks)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gXhAfpAL5mC2BYXGQj1vzA==": {
+      "description": "Heading of the weekly failed-installs chart. UTC weeks are Monday-based.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly failed installs (last 12 UTC weeks)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OQgobOtZYnMsl6FZmC1lZg==": {
+      "description": "Subtitle of the weekly downloads chart. Download intent is install vs update vs unknown/direct.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Stacked by download intent across published releases.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0gKetz+MRKqMJmu7CFEm2Q==": {
+      "description": "Subtitle of the weekly failed-installs chart. Failure reason family is source/user/compat/installer.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Stacked by failure reason family from anonymized install-failure pings.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vWeO/wfGtfz9HUgoPvgb+g==": {
+      "description": "Accessibility label for the Downloads vs Failed installs tabs on the weekly activity chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Chart metric",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+a/EP3q3O+ZWwIiMHRMM1w==": {
+      "description": "Tab that shows the weekly completed-downloads stacked bar chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Downloads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "n1LJALq4VtyI7XZ+3Fz8ww==": {
+      "description": "Tab that shows the weekly failed-installs stacked bar chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RiNJ1lrkTHhqIH7fEcIAvg==": {
+      "description": "Accessibility label for the category filter pills on the weekly activity chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter chart by category",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "5ZzcAxtRizmms41wob7LoQ==": {
+      "description": "Category filter pill on the weekly activity chart that includes every catalog category",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Q09MtcIgcPen1Coe9LTs0w==": {
+      "description": "Title of the 12-week downloads sparkline in an expanded stats app row",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "12-week trend",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "a2W9iNtE9FJplqOV5mq0Hg==": {
+      "description": "Empty state of the 12-week sparkline when the app has no weekly downloads yet",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No weekly downloads recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3UhLwmI76UlAPEo9a0bmlQ==": {
+      "description": "Hover readout on the 12-week sparkline. {weekLabel} is a short week such as Jan 6. {installCount} is first-time installs; {updateCount} is updates. Keep ins and upd as compact abbreviations if the locale has no shorter equivalent.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{weekLabel} : {installCount} ins · {updateCount} upd",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "r/wjJMGJc4ZWt34I9L/W/w==": {
+      "description": "Default sparkline readout showing the peak weekly total. {peakCount} is the highest weekly download count. /wk means per week.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Peak {peakCount} /wk",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6I+9yRPPvHw6xenKWMemog==": {
+      "description": "Accessibility label for the 12-week downloads sparkline. {appName} is the app display name and should not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly downloads for {appName}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Mm7lEWvGAKtHiY2EFEX9dA==": {
+      "description": "Install count under the last-7-days intent split bar. {installCount} is the number of first-time installs.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{installCount} installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+I8kyAMwUUbRGynPRMH8oA==": {
+      "description": "Update count under the last-7-days intent split bar. {updateCount} is the number of updates.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{updateCount} updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3PM2kMILLBw2+75+WnevBQ==": {
+      "description": "Accessibility label for the Installs / Updates / Direct legend on the weekly downloads chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Legend",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CMz4jlBnRpdguDcFmZkjlA==": {
+      "description": "Legend item for first-time installs on the weekly downloads chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "BU2CLf4eka3vXZzND0rliQ==": {
+      "description": "Legend item for updates on the weekly downloads chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ouEPCGQwDf8tN5lltptusQ==": {
+      "description": "Legend item for downloads whose intent was not classified as install or update (direct/unknown)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Direct / unknown",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "w0TS5+7mswQEUeUjqsHM4w==": {
+      "description": "Active-week readout prefix on the weekly downloads chart. {weekLabel} is a short week such as Jan 6.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week of {weekLabel}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "xXMd6BoTyJyD/6IxzEYXYw==": {
+      "description": "Active-week install count on the weekly downloads chart. {installCount} is first-time installs that week.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{installCount} installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "N00QSTwwAIKS2KJLUgOftg==": {
+      "description": "Active-week update count on the weekly downloads chart. {updateCount} is updates that week.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{updateCount} updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PsWToYqx7q095WI6NKVUrw==": {
+      "description": "Active-week direct/unknown download count on the weekly downloads chart. {directCount} is unclassified downloads that week.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{directCount} direct",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "P5pzXHzUe8VCSecujjoZnw==": {
+      "description": "Empty state of the weekly downloads chart when no completed downloads have been recorded",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No completed downloads recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6JzzYYMdQmTUTMjXDfTbVA==": {
+      "description": "Accessibility label for the SVG weekly downloads stacked bar chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly downloads stacked bar chart",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ocWGkh7UlUAE2giT84JLtA==": {
+      "description": "Accessibility label for one stacked bar in the weekly downloads chart. {weekStart} is an ISO date. {installCount}, {updateCount}, and {directCount} are integers.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week of {weekStart}: {installCount} installs, {updateCount} updates, {directCount} direct",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2gNFyUwNRp1IwRApUdDujg==": {
+      "description": "Accessibility label for the failure-family legend on the weekly failed-installs chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failure reason families",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FzrD+sLJeQLa38dYw7A2wQ==": {
+      "description": "Active-week readout prefix on the weekly failed-installs chart. {weekLabel} is a short week such as Jan 6.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week of {weekLabel}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "xuPjxnk1H7K1fXGCCfQjqQ==": {
+      "description": "Active-week total failures on the weekly failed-installs chart. {failureCount} is the number of failures that week.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{failureCount} failures",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "dMTupOfTpPYWsL7MAKJiQQ==": {
+      "description": "Active-week source/conflict failure count. {count} is the number in that family.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} source",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OBsIGIqQRYRqn7LW1JQxbA==": {
+      "description": "Active-week user/permission failure count. {count} is the number in that family.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} user",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KDcNtw1aQaWxxnc37aBgKQ==": {
+      "description": "Active-week compatibility/storage failure count. {count} is the number in that family. Compat is short for compatibility.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} compat",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KktRzPIe6QrFjzmiGgDnrw==": {
+      "description": "Active-week installer/network failure count. {count} is the number in that family.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} installer",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "G/HWBKe7Ya8ezUfFRBirJw==": {
+      "description": "Empty state of the weekly failed-installs chart when no failures have been recorded",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No install failures recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9iIDnvaMUGbvCqBIqniv6Q==": {
+      "description": "Accessibility label for the SVG weekly failed-installs stacked bar chart",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Weekly failed installs stacked bar chart",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8HiOUlOT+YBD4Kti7XgsMA==": {
+      "description": "Accessibility label for one stacked bar in the weekly failed-installs chart. {weekStart} is an ISO date. {failureCount} is an integer.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week of {weekStart}: {failureCount} install failures",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zjy9o/RG8fGwW4I3ofgX+A==": {
+      "description": "Hero title of the public stats dashboard. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop public stats",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cDzK1stWvO1aMB56Digp/g==": {
+      "description": "Hero subtitle of the public stats dashboard. APK is the Android package format. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Completed APK downloads and anonymized install failures across published tShop apps.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LJkHpgyljvvb5iEpPJg5fg==": {
+      "description": "Accessibility label for the four headline statistic cards at the top of the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Headline totals",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vNbjTWZtZj+yWNaAMdhgxQ==": {
+      "description": "Headline card title for completed downloads in the last 7 days",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Last 7 days",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "o5wIY9f6wZPOguQ20LUKRQ==": {
+      "description": "Headline card title for completed downloads since tShop started counting",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All time",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "81WZzMkAmLf8zLq79wb/QA==": {
+      "description": "Note under the all-time downloads total explaining that it sums completed downloads of every published release",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sum of completed downloads across all published releases.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "G5eQX4pY4+IyBKX8JMvAyw==": {
+      "description": "Headline card title for failed installs in the last 7 days. The middle dot separates the metric from the 7d time window. 7d means seven days.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed installs · 7d",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mHZF8FEsl39IVitiktq1QQ==": {
+      "description": "Note on the failed-installs headline card. {allTimeCount} is the all-time failure total. The down arrow indicates the card jumps to the breakdown further down the page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{allTimeCount} all time · jump to breakdown ↓",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JAu3VgBLAvjL84Ozy3aJIA==": {
+      "description": "Headline card title for how many catalog apps are included in download totals",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Counted apps",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "EjkmqRs/DybjAju1ySDANA==": {
+      "description": "Note under Counted apps when some catalog entries are external landing pages without hosted APKs and are excluded from totals",
+      "status": "new",
+      "tokens": [
+        "excludedAppCount"
+      ],
+      "translations": [
+        {
+          "translation": "{excludedAppCount} external landing apps excluded.",
+          "variations": {}
+        }
+      ],
+      "types": [
+        28
+      ]
+    },
+    "VXe/YXvs3ZDoNG72TLi/Wg==": {
+      "description": "Note under Counted apps when some catalog entries are external landing pages without hosted APKs and are excluded from totals",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "1 external landing app excluded.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "66hdeqIGzhqtX9K/Ob2Bmw==": {
+      "description": "Note under Counted apps when every listed app is a rehosted APK. Keep APK as the Android package format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Rehosted apps with published APKs.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WJKEcGhhIMRudQXdFZjlJA==": {
+      "description": "Accessibility label for the sortable table of apps by popularity on the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App popularity and downloads",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C+AHInOenW8dwok4GObEyw==": {
+      "description": "Heading of the sortable apps-by-popularity table on the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Apps by popularity",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "SQ7g5Ir7ZI7Gn/2Y7Naueg==": {
+      "description": "Subtitle under Apps by popularity. APK variants are ABI/architecture builds of the same app. 12-week trend is the sparkline shown when a row is expanded.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Click any app row to inspect its 12-week trend, APK variants, and install-failure breakdown.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qDWYphbiW1qPTlE9kzUTxA==": {
+      "description": "Screen-reader label for the stats table search field",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter apps",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "f/0klbGS+8HXrCe7iLoyhA==": {
+      "description": "Search placeholder for filtering the stats table by app name or Android package ID. Ellipsis indicates incremental filtering.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter apps or package IDs…",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WPYgr0ETnUbN4EY0sC1Ykg==": {
+      "description": "Accessibility label for the category filter pills above the stats popularity table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter table by category",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vKqqNHDZrsNBUruGTlOyYw==": {
+      "description": "Category filter pill that shows every app in the stats table. {appCount} is the number of apps.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All ( {appCount})",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "S0l/dKqksQA2vqAaGDgrxQ==": {
+      "description": "Column header for popularity rank in the stats table. Keep as a compact rank symbol.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "#",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bGXsGdJMHdqF6jqW5js2jg==": {
+      "description": "Column header for the app name in the stats popularity table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "XmsM55eI/I95GXx75Xvybw==": {
+      "description": "Column header for catalog category in the stats popularity table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Category",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OzmcZMxnf3Xz+FKOFm75uA==": {
+      "description": "Column header for completed first-time installs in the last 7 days. 7d means seven days.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "7d installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "dzaO4wSIu+ZYNM+GbWqWMQ==": {
+      "description": "Column header for completed updates in the last 7 days. 7d means seven days.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "7d updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "oxnIePZOWuuFvIfkAfmbmA==": {
+      "description": "Column header for failed installs in the last 7 days. The middle dot separates Failed from the 7d window.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed · 7d",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "nZtRX4ZJaD5JL68Y3NBCiw==": {
+      "description": "Column header for all-time completed downloads in the stats popularity table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All time",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FA/Hr4ICrk9oNLDB/eq3Lg==": {
+      "description": "Screen-reader heading for the expand/collapse column in the stats popularity table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Details",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZSNHk3fNTiT1EUay+ybfUw==": {
+      "description": "Empty state in the stats popularity table when search or category filters match no apps",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No matching apps found.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "iYViaIP9dSS4pcmgRnpZrw==": {
+      "description": "Badge on a stats table row for a newly seeded app that does not yet have a warm ranking (under 14 days or 25 installs)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "New",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "c8VV75q5wtTmocdZmAEfGw==": {
+      "description": "Accessibility label to collapse an expanded stats app row. {appName} is the app display name and should not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Collapse {appName}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wz/6lVTfJ9Kk8bEVraYdhg==": {
+      "description": "Accessibility label to expand a stats app row. {appName} is the app display name and should not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Expand {appName}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cXcdx/p402/dEsVvCmLBpw==": {
+      "description": "Label for the Android package name in an expanded stats app row",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Package ID",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WNmoBgFryZvPtmSo6Symew==": {
+      "description": "Label for whether the app is in the warm ranking set or still seeded as new",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Ranking state",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "e4X61kmOstA9YoniuiUQzg==": {
+      "description": "Warm ranking state in an expanded stats app row. {rank} is the global popularity rank number. Warm means the app has enough history to rank normally.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Warm · global # {rank}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GqqSe7hvi5+nWV13V63hgQ==": {
+      "description": "Seeded ranking state for a new app. <14d means fewer than 14 days. <25 installs is the warmth threshold. Keep the inequalities as numeric thresholds.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Seeded · new app (<14d or <25 installs)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "F+1P4t3PVOENfK2ympJq6w==": {
+      "description": "Label for 7-day weighted demand in an expanded stats app row. 7d means seven days. Weighted demand counts installs plus a fraction of updates.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "7d weighted demand",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Mj+UwCLea5wRnCpyvQAHTA==": {
+      "description": "Weighted demand value. {demand} is the numeric score. 'ins + 0.25×upd' is the formula (installs plus 0.25 times updates) and should stay recognizable to technical readers.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{demand} (ins + 0.25×upd)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MlS4chH5R1krljulTaiTFA==": {
+      "description": "Label for failed installs in the last 7 days versus all time in an expanded stats app row",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed installs · 7d / all",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "kbOLaBFC0NW32wYiy7zijA==": {
+      "description": "Heading above the per-variant downloads table in an expanded stats app row. APK is the Android package format. UTC weeks are Monday-based. completions.sha256 is a database column name and must not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Versions & APK variants (last 12 UTC weeks · joined from {joinColumn} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "dTk7f/TNgO4ysnS3bZx++g==": {
+      "description": "Empty state when an expanded stats app row has no published APK variants. Keep APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No published APK variants.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "lnVRJh3F6YbrYjn/yCQc2g==": {
+      "description": "Column header for app version name in the variant downloads table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Version",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZRU5vBwhJ60gpNe6xzbtTQ==": {
+      "description": "Column header for APK variant label and CPU ABI (e.g. arm64-v8a). Keep ABI as the Android ABI abbreviation.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Variant / ABI",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "HIk2qiOJ+OZxrBoMvgJ/pA==": {
+      "description": "Column header for first-time install counts in the variant downloads table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9RViIldT0r+aiRAzQAixAg==": {
+      "description": "Column header for update counts in the variant downloads table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CSLqzENwP0exGp5rTyNZXw==": {
+      "description": "Column header for downloads with unknown/direct intent (not classified as install or update)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Direct",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "kHhFGNyvbx49WJQbDSKvig==": {
+      "description": "Column header for total downloads across all intents in the variant table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Total",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "BikFQEHuHqbhFAOMOXnDbg==": {
+      "description": "Badge on the APK variant that is currently published",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Current",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FmMvMf1w2m3GZMt2TXDr0w==": {
+      "description": "Badge on an older APK variant that has been replaced by a newer published build",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Superseded",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "BB1l2CcVyyaIzVa5leM/uQ==": {
+      "description": "ABI label when an APK is not limited to a specific CPU architecture",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "universal",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "F5AT4AVbu8MTQDZqP1mrmA==": {
+      "description": "Accessibility label for the failed-installs card on the public stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Install failures",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "TcbrGIaMwVMiyiTh39RnNw==": {
+      "description": "Heading of the failed-installs card on the stats dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failed installs",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Tw9ImNxIvN7/CPDsVq24zw==": {
+      "description": "Subtitle of the failed-installs card. The code token is the analytics API path and must not be translated. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Anonymized install-failure pings from {endpoint} , grouped by failure reason, Android OS version, and coarse build info.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NG8HrNMQ2YyZdDBlVCaPRg==": {
+      "description": "Accessibility label for the By reason / By Android & build tabs on the failed-installs card",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failure breakdown",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rqCsDbx7J0tStloB4i1iTg==": {
+      "description": "Tab that groups failed installs by failure reason. {reasonCount} is how many distinct reasons are listed.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "By reason ( {reasonCount})",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "w8Yhe1Lse2Kc4w2yXNEsXA==": {
+      "description": "Tab that groups failed installs by Android OS version and coarse device build. Keep Android unchanged. {buildCount} is how many rows are listed.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "By Android & build ( {buildCount})",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "LtkTQlrxjSU1UHxtg5YFqg==": {
+      "description": "Empty state on the failed-installs card when no install-failure pings have been recorded",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No failed installs have been recorded yet.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RoyUNjbVoCkf9bpQK1a+FQ==": {
+      "description": "Chip showing failed installs in the last 7 days. {count} is the number. 7d means seven days.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} · 7d",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "t+c5hWUu7kw8T2twM5Cynw==": {
+      "description": "Chip showing failed installs across all time. {count} is the number.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{count} · all time",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6mxUIm36xAbPGULw24d+cQ==": {
+      "description": "Column header for the human-readable install-failure reason",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failure reason",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "W8kE/UU6CuqGHDSRezFoew==": {
+      "description": "Column header for the failure-reason family (source/user/compat/installer)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Category",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GSmmwsvlBaYlskY1GW9naw==": {
+      "description": "Column header for counts in the last 7 days. 7d means seven days.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "7d",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GgEAXCzzU1vucDvBVVBD2w==": {
+      "description": "Column header for all-time failure counts",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All time",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0qGVOjYQ1/rehCDVmrTVMg==": {
+      "description": "Column header for Android OS version in the device/build failures table. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Android OS",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KLTJpqQl7D4KeVMRffU3Jg==": {
+      "description": "Column header for coarse device or build fingerprint in the failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Coarse device / build",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "kzU0yenyPZeX+Cc7BybGew==": {
+      "description": "Column header for the most common failure reason on that Android build",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Top reason",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+38UZzHt+2OjVYoMwt17SA==": {
+      "description": "Column header for failure counts in the device/build table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Failures",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "yCaNhzxDvUhOBrt8UK072A==": {
+      "description": "Fallback when a failed-install row has no coarse device/build string",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unknown build",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "baPAe4iMFTA+OltfiHKHQQ==": {
+      "description": "Heading above the per-app install-failures table in an expanded stats row. {appName} is the app display name and should not be translated. Keep Android unchanged. UTC week is Monday-based.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Install failures for {appName} (grouped by UTC week, reason, Android OS, and build)",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "t9T/yTVI8WUkQsH5bMfJeA==": {
+      "description": "Column header for UTC week in the per-app failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Week",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zmnXfedqzW91GnIZQx3A2w==": {
+      "description": "Column header for app version in the per-app failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Version",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "j+ByRS88vDZqAszOGVej0g==": {
+      "description": "Column header for download intent (install/update/unknown) in the per-app failures table. Intent is a technical field name and may stay English if that is clearer.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Intent",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0ONKS/fs/VyFEmkhLRLRZg==": {
+      "description": "Column header for failure reason in the per-app failures table",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Reason",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "XvDQ3BhsnYoLbFzRehdYNw==": {
+      "description": "Column header for Android OS version and build in the per-app failures table. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Android / build",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MgpOkMaaWYmA6AtfNoh29g==": {
+      "description": "Stats failure-reason label when the existing app was installed from Play Store, Obtainium, or a sideload rather than tShop",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installed from another source",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2IyzeJ1LmklsGYryBF6EWw==": {
+      "description": "Stats failure-reason label when Android reports a package or permission conflict with another app",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "App conflict",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "sGpRKl7eUzljzltQQSUdsg==": {
+      "description": "Stats failure-reason label when the device already has a higher version code than the APK tShop tried to install",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Newer version installed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "zcXv7CyFtfGllKs5ZOcFvg==": {
+      "description": "Stats failure-reason label when the user dismissed Android's install confirmation prompt",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cancelled by user",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Ep5AdVDcrTJy2sjsw1OoFA==": {
+      "description": "Stats failure-reason label when tShop does not have permission to install unknown apps",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Install permission needed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gA3A7k7kWVGCLOpsIRu9VA==": {
+      "description": "Stats failure-reason label when the APK ABI or minSdk does not match the device. OS means the Android operating system.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Incompatible device/OS",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "E9NsjNTwGHgY/MNrLFfLNg==": {
+      "description": "Stats failure-reason label when the device does not have enough free storage to install the APK",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Insufficient storage",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "f8y1sRL0MaYIHCmjoJcYxA==": {
+      "description": "Stats failure-reason label when Android PackageInstaller rejects the APK as malformed. Keep APK as the Android package format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Invalid APK",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ebEL+R0GzJMJhRlwCkzWCw==": {
+      "description": "Stats failure-reason label when Play Protect or device policy blocked the install. Keep Android as the platform name.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Blocked by Android",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "su3dysmAJNJTqqQPAW+Kvw==": {
+      "description": "Stats failure-reason label when the Android PackageInstaller session did not respond in time",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installer timed out",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gyAJp6M28hDJgQ2qv17+vQ==": {
+      "description": "Stats failure-reason label when the downloaded APK SHA-256 did not match the signed tShop catalog. Keep APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "APK verification failed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "S0haGv2O7eKiSJWMaTlUag==": {
+      "description": "Stats failure-reason label when the HTTP APK download did not complete",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Download failed",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "x42PpC3zoMZcRtgU6PkRxw==": {
+      "description": "Stats failure-reason label for a generic Android PackageInstaller error",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installer error",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "dg0gDpYniO9H5HSvAcqL8Q==": {
+      "description": "Stats failure-reason label for an unclassified install failure",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unknown",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "j0vz9/fgndrKHFguVyc2hQ==": {
+      "description": "Stats failure-reason description. Play Store and Obtainium are product names. Sideloaded means installed from a file rather than a store.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Existing copy was signed with a different key (Play Store, Obtainium, or sideloaded).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "a4OXweOVKvuYPnEmkv+NiQ==": {
+      "description": "Stats failure-reason description for an Android package/permission conflict",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Package or permission conflict with another app on the device.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Hb6rENFnrjrnGW44zrSZeg==": {
+      "description": "Stats failure-reason description. 'Version code' is the Android integer versionCode.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "A newer version code is already installed.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/LLcP0ULdKI/ka/4gqmBOQ==": {
+      "description": "Stats failure-reason description. Keep Android as the platform name.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "User dismissed the Android install confirmation prompt.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "36rlToqKbrXMI6H77yCM1A==": {
+      "description": "Stats failure-reason description. 'Install unknown apps' is the Android permission name. Keep tShop unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Install unknown apps permission was not granted for tShop.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+WHV4Bf/M2XJM5L3vP7Png==": {
+      "description": "Stats failure-reason description. ABI is the CPU architecture. minSdk is Android minSdkVersion. Keep APK and Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "APK ABI or minSdk does not match the device or Android build.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mouDGxp14+dlKeXqYPC3Kw==": {
+      "description": "Stats failure-reason description. Keep APK as the Android package format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Not enough free storage space to unpack and install the APK.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mzYRonSOjmqD0OLB2JJfpg==": {
+      "description": "Stats failure-reason description. PackageInstaller is the Android system installer. Keep APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Android PackageInstaller rejected the APK archive as malformed.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VGRMDyaqdDojuim8U7AfwQ==": {
+      "description": "Stats failure-reason description. Play Protect is Google's malware scanner. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Blocked by Android policy, Play Protect, or device restrictions.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "A+fOAd2QEoGyY5C1zBTRDA==": {
+      "description": "Stats failure-reason description. PackageInstaller is the Android system installer.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "PackageInstaller session did not respond in time.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "gE6fDwpuF0QIx0/s3Rf0Ww==": {
+      "description": "Stats failure-reason description. SHA-256 is the checksum algorithm. Keep APK unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Downloaded APK SHA-256 did not match the signed catalog.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ROQTfot3io6OgXQrTlHVqA==": {
+      "description": "Stats failure-reason description. Keep HTTP as the protocol name.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "HTTP download did not complete before install could begin.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bwItJdTjC1D8D2Yc2ctCNQ==": {
+      "description": "Stats failure-reason description. PackageInstaller is the Android system installer. Keep Android unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Generic PackageInstaller error reported by Android.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "X7XYWUCFo+Ipz8SISGxPrQ==": {
+      "description": "Stats failure-reason description for an unknown/unclassified failure",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Unclassified install failure.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "5J/sRavghf8C1fKGsxFCyg==": {
+      "description": "Failure-reason family covering installs that conflict with another source or package",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Source / conflict",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Fjgkr/qT7JzgEPpZ19gMxA==": {
+      "description": "Failure-reason family covering user cancellation and missing install permission",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "User / permission",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "v9W0kQllhVHHEbxZpqbJzg==": {
+      "description": "Failure-reason family covering device incompatibility and insufficient storage. Compat is short for compatibility.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Compat / storage",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Fd+1/fgrVav21AYtrJ6b6w==": {
+      "description": "Failure-reason family covering PackageInstaller errors, timeouts, verification, and download failures",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Installer / network",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "JbWyaGo+++H/dZeqzSue1w==": {
+      "description": "Short week label on stats charts and tables, e.g. 'Jan 6'. {month} is an already-translated month abbreviation. {day} is the day of month.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{month} {day}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "232Gbn7bWBpm2ar44GbWfw==": {
+      "description": "Abbreviated January on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Jan",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GYf3kaDBsZa0LMui9pLNBA==": {
+      "description": "Abbreviated February on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Feb",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PQcEC3Y3HtNA+hw4eQ9/zQ==": {
+      "description": "Abbreviated March on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Mar",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "EhIJyZfy6JX8wSllsYfWpg==": {
+      "description": "Abbreviated April on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Apr",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "uIW6kmbixXflSyu1xK+Ocw==": {
+      "description": "Abbreviated May on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "May",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "N+VRoh+a1tDlYm7bn57PWQ==": {
+      "description": "Abbreviated June on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Jun",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "SOjKs8Mrck/xdsfeIjGEOA==": {
+      "description": "Abbreviated July on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Jul",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "litzOuMKMp9a1K6PE4pOBQ==": {
+      "description": "Abbreviated August on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Aug",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mrode/zjqwzTjPksfyL78Q==": {
+      "description": "Abbreviated September on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Sep",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "NQrvlceOLbPvaWFuwPxl8Q==": {
+      "description": "Abbreviated October on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Oct",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9k7TXbYe6q005bFfNnGn2Q==": {
+      "description": "Abbreviated November on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Nov",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "CTP1HR17WzgyZBoJFNFWSg==": {
+      "description": "Abbreviated December on stats week labels. Keep it short.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dec",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mPeYUw8DLF9anloCGwBAGA==": {
+      "description": "File size in bytes on an APK variant row. Keep B as the SI byte unit abbreviation. {size} is the integer byte count.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{size} B",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2I8nE6Z1ChIvzJHbaeIQ1Q==": {
+      "description": "File size in kilobytes on an APK variant row. Keep KB as the unit abbreviation. {size} is a one-decimal number.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{size} KB",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "J6Kp4rbmrssKAA4/o/wCrA==": {
+      "description": "File size in megabytes on an APK variant row. Keep MB as the unit abbreviation. {size} is a one-decimal number.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{size} MB",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qmdkTCgomX7uJnfaK7vyXQ==": {
+      "description": "Accessibility label for the site-wide top navigation bar listing FAQ, Security FAQ, Suggest an app, Stats, and Licenses",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Primary navigation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wYEP7g1DqevLAKcTpebI5w==": {
+      "description": "Compact download button in the site header. Downloads the tShop Android APK. Shorter than the landing-page 'Download the App' CTA because it sits in a narrow nav pill.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Download",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "OJsAKxpl8r9aqLDjJsoO2Q==": {
+      "description": "Accessibility label for the site footer link row (FAQ, Security FAQ, Licenses, Privacy Policy, Impressum, GitHub)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Footer navigation",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Q3+jM/jhf5vhQvi/RMpBQA==": {
+      "description": "Footer link to the general frequently asked questions page. FAQ may stay abbreviated if that is conventional in the locale.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mGaNMR8ioo+ZEga+cdgC9Q==": {
+      "description": "Footer link to the Security FAQ page about APK verification and privacy",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Security FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "K6XLXUYofbUZ6PRhNqO1lw==": {
+      "description": "Footer link to the open-source licenses attribution page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ElhN5xIoBA7C4yuZ/z5d9A==": {
+      "description": "Footer link to the German legal notice (Impressum) page. Keep 'Impressum' untranslated; it is the legally recognized name of this page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Impressum",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "hfaX6m+lzbeR576U/3fFQw==": {
+      "description": "Footer link to the public tShop GitHub repository. Keep 'GitHub' as the brand name. The ↗ indicates the link opens in a new tab.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "GitHub ↗",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9g2WlOh/hE7l/uXUEq/W2A==": {
+      "description": "Alt text for the official tShop orange squircle app icon. Keep 'tShop' unchanged as the product name.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop app icon",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WFWgA1HuKo6xctKZ2CK7pg==": {
+      "description": "Primary navigation link to the frequently asked questions page. FAQ may stay abbreviated if that is conventional in the locale.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ir8uyieFG9s0mCj8UTITMA==": {
+      "description": "Primary navigation link to the Security FAQ page covering APK verification, updates, and privacy",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Security FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "e8PnnDaWu6o5Ip83bVsZzA==": {
+      "description": "Primary navigation link to the public form where visitors can suggest a new app for the tShop catalog",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Suggest an app",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "yg3v5j53lKcdYMWQzKwBuA==": {
+      "description": "Primary navigation link to the public download and install-failure statistics dashboard",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Stats",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1LxojLc3A07L0LW4BmROdw==": {
+      "description": "Primary navigation link to the open-source licenses attribution page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "jR2KJVPprSf9wZiRhqo5tw==": {
+      "description": "Hero title of the open-source licenses attribution page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop open-source licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mcEOLoGIhsHiVAJMXjjMVQ==": {
+      "description": "Hero subtitle of the licenses page. SDKs are software development kits. Keep 'tShop' unchanged. Lockfiles are package-manager lock files (pubspec.lock, bun.lock).",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Third-party software, SDKs, and fonts bundled in the tShop client and server, generated statically from project lockfiles.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "wH1JyRcWBnvuwB7nDCK15w==": {
+      "description": "Hero action link on the licenses page to the public source repository. The ↗ indicates the link opens in a new tab.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Source code ↗",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bIDP2lHA2n9WyMTqEmMH3g==": {
+      "description": "Accessibility label for the licenses page filter toolbar (scope, dependency depth, search, SPDX pills)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter open-source packages",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0PdbFsLzGWFQ1ZdRPzl03g==": {
+      "description": "Accessibility label for the All/Client/Server filter pills on the licenses page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Component scope",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pf+e5tnsGHLYzbvQ4fm6fw==": {
+      "description": "Licenses scope filter showing every package in both the Flutter client and the server. {packageCount} is the total package count.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All ( {packageCount} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "fjyBGN5tSfKzED4gBh8V8w==": {
+      "description": "Licenses scope filter limited to Flutter client packages. {packageCount} is the client package count.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Client ( {packageCount} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "tKXz2yns+LbG8yK/V39z5A==": {
+      "description": "Licenses scope filter limited to server packages. {packageCount} is the server package count.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Server ( {packageCount} )",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZM3q1KldqsVKOCR1QYp+NQ==": {
+      "description": "Accessibility label for the All deps vs Direct & bundled filter pills on the licenses page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Dependency depth",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "XhbMTVcqtGNHl5uHBkQYbg==": {
+      "description": "Licenses dependency-depth filter that includes direct, bundled, SDK, and transitive packages",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All deps",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9WUyr66BXSVuwOoWx1ynIw==": {
+      "description": "Licenses dependency-depth filter that hides transitive packages and keeps direct dependencies plus bundled SDK/font assets",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Direct & bundled",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bVg7nw4/qE9QIfqN0WazVg==": {
+      "description": "Screen-reader label for the licenses page search field",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter packages",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "M3oRBxeMhdB5phiVz1oz2Q==": {
+      "description": "Search field placeholder on the licenses page. Ellipsis indicates incremental filtering.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter packages, licenses, or descriptions…",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "J63JCtBOReZeWvbPA00zyQ==": {
+      "description": "Accessibility label for the SPDX license identifier filter pills on the licenses page. SPDX is the Software Package Data Exchange license identifier standard.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Filter by SPDX license",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Ae7CxH7d7wzn6tP+xk5iSA==": {
+      "description": "SPDX license filter pill that clears the license filter and shows every license",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "All licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WyV1ieILAqCg4ZXwwMc8gA==": {
+      "description": "Section heading for Flutter client packages on the licenses page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Client",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "i87JMz0+59L+8poUvP6pUA==": {
+      "description": "Subtitle under the Client licenses section. Flutter, pub.dev, Flutter SDK, and M PLUS Rounded 1c are proper names and should stay recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Flutter Android and web demo app dependencies (pub.dev packages, Flutter SDK, and bundled M PLUS Rounded 1c font).",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "QNlF6MIE5DbyijpMQWeG6g==": {
+      "description": "Section heading for server packages on the licenses page",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Server",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "YvNexiRk+ogw38lwGHWUhg==": {
+      "description": "Subtitle under the Server licenses section. Cloudflare Worker is a product name. Keep server/package.json as a repository path.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cloudflare Worker backend and web storefront runtime dependencies from server/package.json.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "kbfqGHvnqMp0a3EMyPI/TA==": {
+      "description": "Message in an expanded license row when the upstream package only declares an SPDX identifier. {licenseId} is the SPDX license identifier (do not translate). LICENSE is the conventional filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Upstream package declares {licenseId} in its manifest without bundling a standalone LICENSE file.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "E3GcwfZtZXSOh8WBSouw2g==": {
+      "description": "Accessibility label for the section that shows tShop's own AGPL-3.0 license. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop project license",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7DVfkUrUNMXkBtAt7LqfUQ==": {
+      "description": "Heading introducing tShop's own license section. {projectName} is always the product name 'tShop' and must not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "About {projectName}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FyvciDpYnWqNuf//i3smuA==": {
+      "description": "Body of tShop's own license section. {projectName} and {version} must not be translated. {licenseId} is the SPDX identifier (usually AGPL-3.0). Keep 'GNU Affero General Public License v3.0' recognizable as the official license name. {repositoryUrl} is the GitHub URL and must not be translated.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{projectName} v {version} is free software licensed under {licenseId} (GNU Affero General Public License v3.0). Source code is available at {repositoryUrl} .",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ActZW3bolh0UR7m6uACLnw==": {
+      "description": "Disclosure summary that expands tShop's full COPYING license text. {projectName} is 'tShop' and must not be translated. COPYING is the conventional AGPL license filename.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "View full {projectName} COPYING license text",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/CYMdq45SIldib/VnAxMkQ==": {
+      "description": "Badge on a licenses row for a direct (first-party declared) dependency",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Direct",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "r8OoiwKindYbbOutX/VNGQ==": {
+      "description": "Badge on a licenses row for a language/framework SDK package such as the Flutter SDK. Keep SDK as a recognizable abbreviation if that is conventional.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "SDK",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rwYF3xKwl+XEzPFEJnAN3w==": {
+      "description": "Badge on a licenses row for a bundled font asset such as M PLUS Rounded 1c",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Font",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cwZ/8whypoUJLBjmmOYEiw==": {
+      "description": "Accessibility label for the Flutter client licenses section",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Client open-source licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "sMIYVs+7W/moSxhbpxg2dA==": {
+      "description": "Accessibility label for the server licenses section",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Server open-source licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ocs1kfy3G1QROr2zCDFBaw==": {
+      "description": "Fallback accessibility label for a licenses section",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Open-source licenses",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "sVf5Rpx/n3f6dsM9aLJkfA==": {
+      "description": "Empty state when no Flutter client packages match the current licenses filters",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No matching packages in the client.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rSZlhCtmLlml0kQ/D5gCMw==": {
+      "description": "Empty state when no server packages match the current licenses filters",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No matching packages in the server.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9bZMTanN+GnfaCzWg52MjA==": {
+      "description": "Empty state when no packages match the current licenses filters",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No matching packages.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rFxJmvsw4QNcd35KZ6dbUw==": {
+      "description": "Play-button label on the landing-page demo player overlay. Invites the visitor to launch the interactive web storefront.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Try it out",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MONsAO9SLf2ZA6fEO10JSg==": {
+      "description": "Hint under 'Try it out' on small screens, where the demo opens as a full-page /app experience rather than an embedded iframe. 'Catalog' is the tShop app listing.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Opens full-screen interactive demo with current catalog",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+vjo5/99ZmwU7w6JwFGCdg==": {
+      "description": "Hint under 'Try it out' on large screens, where the demo loads as an iframe showing the live tShop catalog",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Interactive demo, displays the current catalog",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "guKdVgezQaDSCkdBeOuIWw==": {
+      "description": "iframe title for the embedded interactive tShop web storefront on the landing page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop interactive web demo",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MXRgk/RtIzxSuQpsDNsqaQ==": {
+      "description": "Alt text for the landing-page demo poster image shown before the interactive player launches. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop storefront screenshot showing curated emulator and companion app tiles",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZCIvz4RMU73CggsNtDPrmA==": {
+      "description": "Status text in the demo player bar while the interactive iframe is running. 'Catalog' is the live tShop app listing.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Live interactive web demo - view the current live app catalog.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Hu1iLZTDox5k75Jxps9eSw==": {
+      "description": "Status text in the demo player bar on Safari, where the interactive iframe is omitted. Browse, Library, and Settings are in-app screen names and should stay recognizable. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop on Android handhelds - Browse, Library, and Settings.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+nW+ulVEZl0hARp15xp+fg==": {
+      "description": "Status text in the demo player bar before the visitor launches the interactive demo. 'Catalog' is the live tShop app listing.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Try out a web demo of the actual app, with the current live app catalog.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "1w2XmtRU64wKYHm7LYj7AQ==": {
+      "description": "Link in the demo player bar that opens the interactive /app storefront in a new full-size tab",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Full screen",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "QpDZnAQAHPNb4s5E4oYqgg==": {
+      "description": "Button in the demo player bar that stops the interactive iframe and returns to the poster screenshot",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Close demo",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "K3+MHyoKh2FDakeP5pGeAg==": {
+      "description": "Link in the demo player bar on small screens that opens the /app web storefront. Keep '/app' as the URL path. The trailing arrow indicates navigation.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Launch /app →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "+T7NK3fJHL6GnA0nhyZCRg==": {
+      "description": "Button in the demo player bar on large screens that starts the interactive iframe. Keep '/app' as the URL path. The trailing arrow indicates launching the demo.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Launch /app →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "VHKihafrHm9CVYSL2+uREw==": {
+      "description": "Landing-page hero headline. 'Android handhelds' sits on the second line after a line break. Refers to gaming handhelds that run Android (AYN, Retroid, Anbernic, etc.), not phones in general.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The app store for {=} Android handhelds",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "C3wzP3NMMEmkjfRWddCbfg==": {
+      "description": "Landing-page hero lead paragraph under the headline. '3DS-inspired' refers to the Nintendo 3DS eShop visual language. Keep product categories (emulators, launchers, homebrew) recognizable to handheld gaming users.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "A 3DS-inspired storefront for emulators, launchers, homebrew games, and console utilities. Verified releases, proper artwork, and controller-first browsing - all in one place.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "7NqEGSUKVSHQju3j0dUkQQ==": {
+      "description": "Accessibility label for the landing-page section that embeds or launches the interactive /app web demo. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Interactive tShop demo",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Mor/FMrvZC7FK/UmkFcRag==": {
+      "description": "Accessibility label for the row of Android handheld device names the store is built for",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Supported handhelds",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "PFZIA/uHlTazS7aiTn6l9w==": {
+      "description": "Label preceding a list of handheld device brand names (AYN Thor, Retroid Pocket, etc.) on the landing page. Reads as 'Built for [device], [device], …'.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Built for",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "GxxR1+F34JbuXuDs+hV6sw==": {
+      "description": "Catch-all pill after named handheld brands, indicating tShop also works on other Android handhelds and devices not listed",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "other Android handhelds or devices",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "2cfd27tFxiQ3PclT9/Qo8A==": {
+      "description": "Accessibility label for the landing-page shelf of example catalog app tiles (Dolphin, PPSSPP, etc.)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Curated catalog preview",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MhFc+AkifsTcbVZ2CI+bvA==": {
+      "description": "Heading above the landing-page catalog preview tiles. 'Shelf' is the storefront metaphor for the app grid. Em dashes or hyphens may be localized.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Emulators, PC launchers, native ports, and tools - all in one shelf.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/Lkbg84Abzw5hxrhmdm3dg==": {
+      "description": "Accessibility label for the three landing-page feature cards (curated catalog, updates, privacy)",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Key features",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "4iWZAzjtJy2YlIoUiaKj5A==": {
+      "description": "Inline link on the curated-catalog feature card to the Security FAQ explaining APK verification. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "How we verify every APK →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "EteJGKkcHz1s6dylZC1ltA==": {
+      "description": "Inline link on the privacy feature card to the public stats dashboard. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Inspect the public stats dataset →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "hPgnBjVtS5pXdSkFqV/SmA==": {
+      "description": "Accessibility label for the landing-page closing call-to-action that repeats the APK download. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Download tShop",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "8SauhoRsPg87YywOddO3QQ==": {
+      "description": "Closing-section heading on the landing page inviting the visitor to install tShop on their Android handheld",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Ready to set up your handheld?",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "bgJ6ozbyrda0QkxF17nudw==": {
+      "description": "Closing-section body on the landing page. AGPL-3.0 is the SPDX license identifier and should stay recognizable. APK is the Android package format.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Free Software under AGPL-3.0. Grab the APK directly and start browsing in seconds.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "hb2sxAWWo/TI3pBwusEqaA==": {
+      "description": "Secondary ghost button in the landing-page closing section linking to the FAQ. FAQ may stay abbreviated if that is conventional in the locale.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "U5/eyIlfGggl25UhJgMCkw==": {
+      "description": "Eyebrow kicker above the first landing-page feature card, about the hand-vetted app catalog",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Curated catalog",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "XFOsZEqbXB4HzTyqmwchpQ==": {
+      "description": "Title of the curated-catalog feature card. 'Shelf' is the storefront metaphor. 'Mystery manifests' means untrusted or unexplained Android package manifests.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "One vetted shelf, zero mystery manifests",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZQjGkF7GlPiLOFjeg8OFtg==": {
+      "description": "Body of the curated-catalog feature card explaining that every tShop listing is hand-verified, matched to its real upstream publisher, and shipped with square artwork and screenshots. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Every app in tShop is verified by hand, matched to its real upstream publisher, and shipped with proper square artwork and screenshots.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ZlW59kvYHvBUV9sUbrmeMQ==": {
+      "description": "Eyebrow kicker above the updates feature card. 'Boring' is deliberately complimentary: updates should be uneventful and reliable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Boring updates",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "22lbejLcfcPHwxFpri5FQw==": {
+      "description": "Title of the updates feature card. 'Update All' is the in-app button/queue name in the tShop Library and should stay recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Background checks and one Update All queue",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rYVhq67LPnKfZTMOnEKVzg==": {
+      "description": "Body of the updates feature card. 'Library' is the in-app screen that lists installed apps. APK is the Android package format. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "tShop tracks upstream releases server-side, checks APK signatures before publishing, and stages pending updates cleanly in your Library.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "0shPXiboYIEO0VwBjFwCgg==": {
+      "description": "Eyebrow kicker above the privacy feature card. 'Open numbers' means public, inspectable download statistics.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Open numbers",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "HmYMC0Yne8r7mqlwOb7xHg==": {
+      "description": "Title of the privacy feature card. 'Privacy Mode' is the in-app setting name and should stay recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "No accounts, no ads, and a Privacy Mode toggle",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "RHRpLEIBu0cYHHVMFCF9Mg==": {
+      "description": "Body of the privacy feature card. Privacy Mode makes the client fetch APKs from upstream instead of tShop. Keep 'tShop' and 'Privacy Mode' recognizable.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "The only data tShop collects is the anonymized download totals visible on the public stats page. Flip on Privacy Mode to fetch straight from upstream.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "4wCr0u0ZlkPXoDYqcHn/pw==": {
+      "description": "Native tooltip on a landing-page catalog preview tile. {appName} is the app's proper name (do not translate). {category} is the already-translated category label.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "{appName} - {category}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "qcW8C0sUK7YnTj49DgR7OQ==": {
+      "description": "Landing-page showcase tile category for console/handheld emulator apps",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Emulators",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "rVle0ZU9a9/W2QzlyG/6mQ==": {
+      "description": "Landing-page showcase tile category for PC game launchers and Windows compatibility layers",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "PC Gaming",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "iU+9t4VT8o72QNISmrv2Nw==": {
+      "description": "Landing-page showcase tile category for cloud-streaming game clients",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Cloud Gaming",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "WKRnqwkSf9uKZbIyzOlxMA==": {
+      "description": "Landing-page showcase tile category for static recompilation (recomp) game ports. Keep 'Recomps' recognizable to handheld gaming users if the locale has no established equivalent.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Recomps",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "FEKUfm+mO6OiEHr+L3RN3Q==": {
+      "description": "Accessibility label for the table-of-contents sidebar on FAQ, Security FAQ, Privacy Policy, and Impressum pages",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "On this page",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "ObVeaMw9NhUaQNXtVvLkZg==": {
+      "description": "Heading of the table-of-contents sidebar listing in-page section anchors on documentation pages",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "On this page",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "3LPSNl8Hf/vZ4dGWVfKDFQ==": {
+      "description": "Accessibility label on a heading permalink (#) in a documentation page. {heading} is the heading's visible text.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Link to {heading}",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "mPLf5kuXwbWbGo+PtXGLUw==": {
+      "description": "Hero subtitle of the general FAQ page. Keep 'tShop' unchanged. Android handhelds are gaming devices that run Android.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Common questions about installing, updating, and using tShop on Android handhelds.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "yeUGT/HrQDscudQnx6jzJg==": {
+      "description": "Hero action link on the general FAQ page pointing to the Security FAQ. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Security FAQ →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "BdYSIB0o4oSCKp/q7XpdvQ==": {
+      "description": "Hero title of the German legal notice page. Keep 'Impressum' untranslated; it is the legally recognized name of this page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Impressum",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "9QdhjHnaJCKGKnrc2emgWg==": {
+      "description": "Hero subtitle of the Impressum (legal notice) page. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Legal notice identifying the operator of tShop.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "YVdOGb97IhnZF7NRDLLFHw==": {
+      "description": "Hero action link on the Impressum page pointing to the open-source licenses page. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Licenses →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "Aj6+DLarfOvQXf7lFDdk6A==": {
+      "description": "Hero subtitle of the privacy policy page. 'Cloudflare Observability' is a product name and should stay recognizable. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "What data tShop captures, how Cloudflare Observability is configured, and your privacy rights.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "KKpWSl3MDwKQ6G4Xr/CXsQ==": {
+      "description": "Hero action link on the privacy policy page pointing to the Security FAQ. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Security FAQ →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "pyeUz/cFG520+9OA1htIvg==": {
+      "description": "Hero title of the Security FAQ page about APK verification and privacy",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Security FAQ",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "vklgcO35Tmd3UGatxW/Jtg==": {
+      "description": "Hero subtitle of the Security FAQ page. APK is the Android package format. Keep 'tShop' unchanged.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "How tShop verifies APKs, handles updates, and protects your privacy.",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "MCoQLwBYraJov/MfTiMMJw==": {
+      "description": "Hero action link on the Security FAQ page pointing back to the general FAQ. Keep the trailing arrow as a visual cue that the link goes to another page.",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "General FAQ →",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6Ig0G+RxzD6DX5cyViSAkg==": {
+      "description": "Heading of the Suggest an app form asking the visitor to describe the app they want added to the tShop catalog",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Tell us about the app",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "/feEYHbVofeKpi7X207E/A==": {
+      "description": "Footer link to the tShop privacy policy describing data collection, crash reports, and Cloudflare Observability",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Privacy Policy",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "6KthXZTe3fhPOuxLJ3ozjg==": {
+      "description": "Hero title of the general frequently asked questions page about installing and using tShop",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Frequently Asked Questions",
+          "variations": {}
+        }
+      ],
+      "types": []
+    },
+    "cvVtK62Q6jdBeb8j/MgHcQ==": {
+      "description": "Hero title of the privacy policy page covering telemetry, crash reports, and Cloudflare Observability",
+      "status": "new",
+      "tokens": [],
+      "translations": [
+        {
+          "translation": "Privacy Policy",
+          "variations": {}
+        }
+      ],
+      "types": []
     }
   }
 }

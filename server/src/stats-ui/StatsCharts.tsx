@@ -1,6 +1,8 @@
 import type { StatsDocument } from "@tshop/shared/stats";
 import type { CategoryId } from "@tshop/shared/types";
+import { fbs } from "fbtee";
 import { useState } from "react";
+import { localizedFailureFamilyLabel } from "./failureCopy";
 import {
   aggregateWeeklyFailures,
   aggregateWeeklySeries,
@@ -65,21 +67,40 @@ export function WeeklyActivityChart({
       className="ts-card ts-stats-chart-card"
       aria-label={
         chartMode === "downloads"
-          ? "Weekly completed downloads"
-          : "Weekly failed installs"
+          ? fbs(
+              "Weekly completed downloads",
+              "Accessibility label for the weekly downloads stacked bar chart on the stats dashboard",
+            )
+          : fbs(
+              "Weekly failed installs",
+              "Accessibility label for the weekly failed-installs stacked bar chart on the stats dashboard",
+            )
       }
     >
       <div className="ts-stats-card-head">
         <div>
           <h3>
-            {chartMode === "downloads"
-              ? "Weekly downloads (last 12 UTC weeks)"
-              : "Weekly failed installs (last 12 UTC weeks)"}
+            {chartMode === "downloads" ? (
+              <fbt desc="Heading of the weekly downloads chart. UTC weeks are Monday-based.">
+                Weekly downloads (last 12 UTC weeks)
+              </fbt>
+            ) : (
+              <fbt desc="Heading of the weekly failed-installs chart. UTC weeks are Monday-based.">
+                Weekly failed installs (last 12 UTC weeks)
+              </fbt>
+            )}
           </h3>
           <p className="ts-stats-sub">
-            {chartMode === "downloads"
-              ? "Stacked by download intent across published releases."
-              : "Stacked by failure reason family from anonymized install-failure pings."}
+            {chartMode === "downloads" ? (
+              <fbt desc="Subtitle of the weekly downloads chart. Download intent is install vs update vs unknown/direct.">
+                Stacked by download intent across published releases.
+              </fbt>
+            ) : (
+              <fbt desc="Subtitle of the weekly failed-installs chart. Failure reason family is source/user/compat/installer.">
+                Stacked by failure reason family from anonymized install-failure
+                pings.
+              </fbt>
+            )}
           </p>
         </div>
 
@@ -87,7 +108,10 @@ export function WeeklyActivityChart({
           <div
             className="ts-stats-pills"
             role="tablist"
-            aria-label="Chart metric"
+            aria-label={fbs(
+              "Chart metric",
+              "Accessibility label for the Downloads vs Failed installs tabs on the weekly activity chart",
+            )}
           >
             <button
               type="button"
@@ -99,7 +123,9 @@ export function WeeklyActivityChart({
                 setActiveIndex(null);
               }}
             >
-              Downloads
+              <fbt desc="Tab that shows the weekly completed-downloads stacked bar chart">
+                Downloads
+              </fbt>
             </button>
             <button
               type="button"
@@ -111,7 +137,9 @@ export function WeeklyActivityChart({
                 setActiveIndex(null);
               }}
             >
-              Failed installs
+              <fbt desc="Tab that shows the weekly failed-installs stacked bar chart">
+                Failed installs
+              </fbt>
             </button>
           </div>
 
@@ -119,14 +147,19 @@ export function WeeklyActivityChart({
             <div
               className="ts-stats-pills"
               role="group"
-              aria-label="Filter chart by category"
+              aria-label={fbs(
+                "Filter chart by category",
+                "Accessibility label for the category filter pills on the weekly activity chart",
+              )}
             >
               <button
                 type="button"
                 className={`ts-stats-pill${categoryFilter === "all" ? " is-active" : ""}`}
                 onClick={() => onCategoryFilterChange("all")}
               >
-                All
+                <fbt desc="Category filter pill on the weekly activity chart that includes every catalog category">
+                  All
+                </fbt>
               </button>
               {doc.categories.map((cat) => (
                 <button
@@ -174,10 +207,16 @@ export function AppWeeklySparkChart({
     return (
       <div className="ts-stats-spark">
         <div className="ts-stats-spark__head">
-          <span className="ts-stats-spark__title">12-week trend</span>
+          <span className="ts-stats-spark__title">
+            <fbt desc="Title of the 12-week downloads sparkline in an expanded stats app row">
+              12-week trend
+            </fbt>
+          </span>
         </div>
         <div className="ts-stats-spark__empty">
-          No weekly downloads recorded yet.
+          <fbt desc="Empty state of the 12-week sparkline when the app has no weekly downloads yet">
+            No weekly downloads recorded yet.
+          </fbt>
         </div>
       </div>
     );
@@ -190,16 +229,35 @@ export function AppWeeklySparkChart({
   return (
     <div className="ts-stats-spark">
       <div className="ts-stats-spark__head">
-        <span className="ts-stats-spark__title">12-week trend</span>
+        <span className="ts-stats-spark__title">
+          <fbt desc="Title of the 12-week downloads sparkline in an expanded stats app row">
+            12-week trend
+          </fbt>
+        </span>
         <span className="ts-stats-spark__readout">
           {active ? (
-            <>
-              <b>{formatShortWeek(active.weekStartUtcDay)}</b>:{" "}
-              {active.install.toLocaleString("en-US")} ins ·{" "}
-              {active.update.toLocaleString("en-US")} upd
-            </>
+            <fbt desc="Hover readout on the 12-week sparkline. {weekLabel} is a short week such as Jan 6. {installCount} is first-time installs; {updateCount} is updates. Keep ins and upd as compact abbreviations if the locale has no shorter equivalent.">
+              <fbt:param name="weekLabel">
+                <b>{formatShortWeek(active.weekStartUtcDay)}</b>
+              </fbt:param>
+              :{" "}
+              <fbt:param name="installCount">
+                {active.install.toLocaleString("en-US")}
+              </fbt:param>{" "}
+              ins ·{" "}
+              <fbt:param name="updateCount">
+                {active.update.toLocaleString("en-US")}
+              </fbt:param>{" "}
+              upd
+            </fbt>
           ) : (
-            <>Peak {maxVal.toLocaleString("en-US")}/wk</>
+            <fbt desc="Default sparkline readout showing the peak weekly total. {peakCount} is the highest weekly download count. /wk means per week.">
+              Peak{" "}
+              <fbt:param name="peakCount">
+                {maxVal.toLocaleString("en-US")}
+              </fbt:param>
+              /wk
+            </fbt>
           )}
         </span>
       </div>
@@ -207,7 +265,10 @@ export function AppWeeklySparkChart({
         className="ts-stats-spark__svg"
         viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
         role="img"
-        aria-label={`Weekly downloads for ${appName}`}
+        aria-label={fbs(
+          "Weekly downloads for " + fbs.param("appName", appName),
+          "Accessibility label for the 12-week downloads sparkline. {appName} is the app display name and should not be translated.",
+        )}
       >
         <line
           x1={SPARK_LEFT}
@@ -312,11 +373,21 @@ export function IntentSplitBar({ installs, updates }: IntentSplitBarProps) {
       <div className="ts-stats-split__labels">
         <span>
           <span className="ts-stats-dot ts-stats-dot--install" />
-          {installs.toLocaleString("en-US")} installs
+          <fbt desc="Install count under the last-7-days intent split bar. {installCount} is the number of first-time installs.">
+            <fbt:param name="installCount">
+              {installs.toLocaleString("en-US")}
+            </fbt:param>{" "}
+            installs
+          </fbt>
         </span>
         <span>
           <span className="ts-stats-dot ts-stats-dot--update" />
-          {updates.toLocaleString("en-US")} updates
+          <fbt desc="Update count under the last-7-days intent split bar. {updateCount} is the number of updates.">
+            <fbt:param name="updateCount">
+              {updates.toLocaleString("en-US")}
+            </fbt:param>{" "}
+            updates
+          </fbt>
         </span>
       </div>
     </div>
@@ -341,35 +412,71 @@ function DownloadsBarSvg({
   return (
     <>
       <div className="ts-stats-chart-meta">
-        <div className="ts-stats-legend" aria-label="Legend">
+        <div
+          className="ts-stats-legend"
+          aria-label={fbs(
+            "Legend",
+            "Accessibility label for the Installs / Updates / Direct legend on the weekly downloads chart",
+          )}
+        >
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--install" />
-            Installs
+            <fbt desc="Legend item for first-time installs on the weekly downloads chart">
+              Installs
+            </fbt>
           </span>
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--update" />
-            Updates
+            <fbt desc="Legend item for updates on the weekly downloads chart">
+              Updates
+            </fbt>
           </span>
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--unknown" />
-            Direct / unknown
+            <fbt desc="Legend item for downloads whose intent was not classified as install or update (direct/unknown)">
+              Direct / unknown
+            </fbt>
           </span>
         </div>
 
         {activePoint ? (
           <div className="ts-stats-readout" aria-live="polite">
             <strong>
-              Week of {formatShortWeek(activePoint.weekStartUtcDay)}
+              <fbt desc="Active-week readout prefix on the weekly downloads chart. {weekLabel} is a short week such as Jan 6.">
+                Week of{" "}
+                <fbt:param name="weekLabel">
+                  {formatShortWeek(activePoint.weekStartUtcDay)}
+                </fbt:param>
+              </fbt>
             </strong>
             <span className="ts-stats-readout__sep">·</span>
-            <span>{activePoint.install.toLocaleString("en-US")} installs</span>
+            <span>
+              <fbt desc="Active-week install count on the weekly downloads chart. {installCount} is first-time installs that week.">
+                <fbt:param name="installCount">
+                  {activePoint.install.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                installs
+              </fbt>
+            </span>
             <span className="ts-stats-readout__sep">·</span>
-            <span>{activePoint.update.toLocaleString("en-US")} updates</span>
+            <span>
+              <fbt desc="Active-week update count on the weekly downloads chart. {updateCount} is updates that week.">
+                <fbt:param name="updateCount">
+                  {activePoint.update.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                updates
+              </fbt>
+            </span>
             {activePoint.unknown > 0 ? (
               <>
                 <span className="ts-stats-readout__sep">·</span>
                 <span>
-                  {activePoint.unknown.toLocaleString("en-US")} direct
+                  <fbt desc="Active-week direct/unknown download count on the weekly downloads chart. {directCount} is unclassified downloads that week.">
+                    <fbt:param name="directCount">
+                      {activePoint.unknown.toLocaleString("en-US")}
+                    </fbt:param>{" "}
+                    direct
+                  </fbt>
                 </span>
               </>
             ) : null}
@@ -379,7 +486,9 @@ function DownloadsBarSvg({
 
       {maxTotal === 0 ? (
         <div className="ts-stats-empty-chart">
-          No completed downloads recorded yet.
+          <fbt desc="Empty state of the weekly downloads chart when no completed downloads have been recorded">
+            No completed downloads recorded yet.
+          </fbt>
         </div>
       ) : (
         <div className="ts-stats-svg-wrap">
@@ -387,7 +496,10 @@ function DownloadsBarSvg({
             className="ts-stats-svg"
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
             role="img"
-            aria-label="Weekly downloads stacked bar chart"
+            aria-label={fbs(
+              "Weekly downloads stacked bar chart",
+              "Accessibility label for the SVG weekly downloads stacked bar chart",
+            )}
           >
             {[0, 0.5, 1].map((frac) => {
               const y = PLOT_BOTTOM - frac * PLOT_HEIGHT;
@@ -432,7 +544,18 @@ function DownloadsBarSvg({
                   className={`ts-stats-bar-group${isActive ? " is-active" : ""}`}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Week of ${pt.weekStartUtcDay}: ${pt.install} installs, ${pt.update} updates, ${pt.unknown} direct`}
+                  aria-label={fbs(
+                    "Week of " +
+                      fbs.param("weekStart", pt.weekStartUtcDay) +
+                      ": " +
+                      fbs.param("installCount", pt.install) +
+                      " installs, " +
+                      fbs.param("updateCount", pt.update) +
+                      " updates, " +
+                      fbs.param("directCount", pt.unknown) +
+                      " direct",
+                    "Accessibility label for one stacked bar in the weekly downloads chart. {weekStart} is an ISO date. {installCount}, {updateCount}, and {directCount} are integers.",
+                  )}
                   onMouseEnter={() => onActiveIndexChange(idx)}
                   onFocus={() => onActiveIndexChange(idx)}
                   onMouseLeave={() => onActiveIndexChange(null)}
@@ -511,54 +634,91 @@ function FailuresBarSvg({
   return (
     <>
       <div className="ts-stats-chart-meta">
-        <div className="ts-stats-legend" aria-label="Failure reason families">
+        <div
+          className="ts-stats-legend"
+          aria-label={fbs(
+            "Failure reason families",
+            "Accessibility label for the failure-family legend on the weekly failed-installs chart",
+          )}
+        >
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--fail-source" />
-            Source / conflict
+            {localizedFailureFamilyLabel("source")}
           </span>
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--fail-user" />
-            User / permission
+            {localizedFailureFamilyLabel("user")}
           </span>
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--fail-compat" />
-            Compat / storage
+            {localizedFailureFamilyLabel("compat")}
           </span>
           <span className="ts-stats-legend__item">
             <span className="ts-stats-dot ts-stats-dot--fail-installer" />
-            Installer / network
+            {localizedFailureFamilyLabel("installer")}
           </span>
         </div>
 
         {activePoint ? (
           <div className="ts-stats-readout" aria-live="polite">
             <strong>
-              Week of {formatShortWeek(activePoint.weekStartUtcDay)}
+              <fbt desc="Active-week readout prefix on the weekly failed-installs chart. {weekLabel} is a short week such as Jan 6.">
+                Week of{" "}
+                <fbt:param name="weekLabel">
+                  {formatShortWeek(activePoint.weekStartUtcDay)}
+                </fbt:param>
+              </fbt>
             </strong>
             <span className="ts-stats-readout__sep">·</span>
-            <span>{activePoint.total.toLocaleString("en-US")} failures</span>
+            <span>
+              <fbt desc="Active-week total failures on the weekly failed-installs chart. {failureCount} is the number of failures that week.">
+                <fbt:param name="failureCount">
+                  {activePoint.total.toLocaleString("en-US")}
+                </fbt:param>{" "}
+                failures
+              </fbt>
+            </span>
             {activePoint.source > 0 ? (
               <>
                 <span className="ts-stats-readout__sep">·</span>
-                <span>{activePoint.source} source</span>
+                <span>
+                  <fbt desc="Active-week source/conflict failure count. {count} is the number in that family.">
+                    <fbt:param name="count">{activePoint.source}</fbt:param>{" "}
+                    source
+                  </fbt>
+                </span>
               </>
             ) : null}
             {activePoint.user > 0 ? (
               <>
                 <span className="ts-stats-readout__sep">·</span>
-                <span>{activePoint.user} user</span>
+                <span>
+                  <fbt desc="Active-week user/permission failure count. {count} is the number in that family.">
+                    <fbt:param name="count">{activePoint.user}</fbt:param> user
+                  </fbt>
+                </span>
               </>
             ) : null}
             {activePoint.compat > 0 ? (
               <>
                 <span className="ts-stats-readout__sep">·</span>
-                <span>{activePoint.compat} compat</span>
+                <span>
+                  <fbt desc="Active-week compatibility/storage failure count. {count} is the number in that family. Compat is short for compatibility.">
+                    <fbt:param name="count">{activePoint.compat}</fbt:param>{" "}
+                    compat
+                  </fbt>
+                </span>
               </>
             ) : null}
             {activePoint.installer > 0 ? (
               <>
                 <span className="ts-stats-readout__sep">·</span>
-                <span>{activePoint.installer} installer</span>
+                <span>
+                  <fbt desc="Active-week installer/network failure count. {count} is the number in that family.">
+                    <fbt:param name="count">{activePoint.installer}</fbt:param>{" "}
+                    installer
+                  </fbt>
+                </span>
               </>
             ) : null}
           </div>
@@ -567,7 +727,9 @@ function FailuresBarSvg({
 
       {maxTotal === 0 ? (
         <div className="ts-stats-empty-chart">
-          No install failures recorded yet.
+          <fbt desc="Empty state of the weekly failed-installs chart when no failures have been recorded">
+            No install failures recorded yet.
+          </fbt>
         </div>
       ) : (
         <div className="ts-stats-svg-wrap">
@@ -575,7 +737,10 @@ function FailuresBarSvg({
             className="ts-stats-svg"
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
             role="img"
-            aria-label="Weekly failed installs stacked bar chart"
+            aria-label={fbs(
+              "Weekly failed installs stacked bar chart",
+              "Accessibility label for the SVG weekly failed-installs stacked bar chart",
+            )}
           >
             {[0, 0.5, 1].map((frac) => {
               const y = PLOT_BOTTOM - frac * PLOT_HEIGHT;
@@ -622,7 +787,14 @@ function FailuresBarSvg({
                   className={`ts-stats-bar-group${isActive ? " is-active" : ""}`}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Week of ${pt.weekStartUtcDay}: ${pt.total} install failures`}
+                  aria-label={fbs(
+                    "Week of " +
+                      fbs.param("weekStart", pt.weekStartUtcDay) +
+                      ": " +
+                      fbs.param("failureCount", pt.total) +
+                      " install failures",
+                    "Accessibility label for one stacked bar in the weekly failed-installs chart. {weekStart} is an ISO date. {failureCount} is an integer.",
+                  )}
                   onMouseEnter={() => onActiveIndexChange(idx)}
                   onFocus={() => onActiveIndexChange(idx)}
                   onMouseLeave={() => onActiveIndexChange(null)}

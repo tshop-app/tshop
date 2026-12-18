@@ -1,3 +1,5 @@
+import { fbs } from "fbtee";
+import type { ReactNode } from "react";
 import {
   AppIcon,
   DownloadIcon,
@@ -6,33 +8,18 @@ import {
 } from "../site-ui/SiteChrome";
 import { SITE_LINKS } from "../site-ui/siteConfig";
 import { DemoPlayer } from "./DemoPlayer";
+import type { ShowcaseCategory } from "./landingData";
 import { HANDHELD_DEVICES, SHOWCASE_TILES } from "./landingData";
 
-const FEATURE_CARDS = [
-  {
-    id: "curated",
-    eyebrow: "Curated catalog",
-    title: "One vetted shelf, zero mystery manifests",
-    body: "Every app in tShop is verified by hand, matched to its real upstream publisher, and shipped with proper square artwork and screenshots.",
-    kind: "shield" as const,
-  },
-  {
-    id: "updates",
-    eyebrow: "Boring updates",
-    title: "Background checks and one Update All queue",
-    body: "tShop tracks upstream releases server-side, checks APK signatures before publishing, and stages pending updates cleanly in your Library.",
-    kind: "refresh" as const,
-  },
-  {
-    id: "privacy",
-    eyebrow: "Open numbers",
-    title: "No accounts, no ads, and a Privacy Mode toggle",
-    body: "The only data tShop collects is the anonymized download totals visible on the public stats page. Flip on Privacy Mode to fetch straight from upstream.",
-    kind: "chart" as const,
-  },
-] as const;
+type FeatureIconKind = "shield" | "refresh" | "chart";
 
-type FeatureIconKind = (typeof FEATURE_CARDS)[number]["kind"];
+interface FeatureCard {
+  id: "curated" | "updates" | "privacy";
+  kind: FeatureIconKind;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  body: ReactNode;
+}
 
 /**
  * Main tShop landing page ("eShop Sunburst").
@@ -41,6 +28,8 @@ type FeatureIconKind = (typeof FEATURE_CARDS)[number]["kind"];
  * hero and the pinstriped Day/Night canvas below.
  */
 export function LandingPageView() {
+  const featureCards = getFeatureCards();
+
   return (
     <div className="ts-root ts-landing">
       <div className="ts-hero">
@@ -54,15 +43,19 @@ export function LandingPageView() {
             </div>
 
             <h1 className="ts-sb-title">
-              The app store for
-              <br />
-              Android handhelds
+              <fbt desc="Landing-page hero headline. 'Android handhelds' sits on the second line after a line break. Refers to gaming handhelds that run Android (AYN, Retroid, Anbernic, etc.), not phones in general.">
+                The app store for
+                <br />
+                Android handhelds
+              </fbt>
             </h1>
 
             <p className="ts-sb-lead">
-              A 3DS-inspired storefront for emulators, launchers, homebrew
-              games, and console utilities. Verified releases, proper artwork,
-              and controller-first browsing - all in one place.
+              <fbt desc="Landing-page hero lead paragraph under the headline. '3DS-inspired' refers to the Nintendo 3DS eShop visual language. Keep product categories (emulators, launchers, homebrew) recognizable to handheld gaming users.">
+                A 3DS-inspired storefront for emulators, launchers, homebrew
+                games, and console utilities. Verified releases, proper artwork,
+                and controller-first browsing - all in one place.
+              </fbt>
             </p>
 
             <div className="ts-sb-actions">
@@ -82,13 +75,26 @@ export function LandingPageView() {
       <main className="ts-sb-body">
         <section
           className="ts-sb-demo-wrap"
-          aria-label="Interactive tShop demo"
+          aria-label={fbs(
+            "Interactive tShop demo",
+            "Accessibility label for the landing-page section that embeds or launches the interactive /app web demo. Keep 'tShop' unchanged.",
+          )}
         >
           <DemoPlayer />
         </section>
 
-        <section className="ts-sb-devices" aria-label="Supported handhelds">
-          <span className="ts-sb-devices__label">Built for</span>
+        <section
+          className="ts-sb-devices"
+          aria-label={fbs(
+            "Supported handhelds",
+            "Accessibility label for the row of Android handheld device names the store is built for",
+          )}
+        >
+          <span className="ts-sb-devices__label">
+            <fbt desc="Label preceding a list of handheld device brand names (AYN Thor, Retroid Pocket, etc.) on the landing page. Reads as 'Built for [device], [device], …'.">
+              Built for
+            </fbt>
+          </span>
           <div className="ts-sb-devices__list">
             {HANDHELD_DEVICES.map((device) => (
               <span className="ts-sb-device-pill" key={device}>
@@ -96,19 +102,26 @@ export function LandingPageView() {
               </span>
             ))}
             <span className="ts-sb-device-pill ts-sb-device-pill--muted">
-              other Android handhelds or devices
+              <fbt desc="Catch-all pill after named handheld brands, indicating tShop also works on other Android handhelds and devices not listed">
+                other Android handhelds or devices
+              </fbt>
             </span>
           </div>
         </section>
 
         <section
           className="ts-shelf-card ts-sb-shelf-card"
-          aria-label="Curated catalog preview"
+          aria-label={fbs(
+            "Curated catalog preview",
+            "Accessibility label for the landing-page shelf of example catalog app tiles (Dolphin, PPSSPP, etc.)",
+          )}
         >
           <div className="ts-sb-shelf-card__head">
             <h2>
-              Emulators, PC launchers, native ports, and tools - all in one
-              shelf.
+              <fbt desc="Heading above the landing-page catalog preview tiles. 'Shelf' is the storefront metaphor for the app grid. Em dashes or hyphens may be localized.">
+                Emulators, PC launchers, native ports, and tools - all in one
+                shelf.
+              </fbt>
             </h2>
           </div>
 
@@ -118,7 +131,7 @@ export function LandingPageView() {
                 <span
                   className="ts-lp-tile"
                   style={{ background: entry.backdrop }}
-                  title={`${entry.name} - ${entry.category}`}
+                  title={showcaseTileTitle(entry.name, entry.category)}
                 >
                   <span className="ts-lp-tile__clip">
                     <img
@@ -137,8 +150,14 @@ export function LandingPageView() {
           </div>
         </section>
 
-        <section className="ts-sb-features" aria-label="Key features">
-          {FEATURE_CARDS.map((card) => (
+        <section
+          className="ts-sb-features"
+          aria-label={fbs(
+            "Key features",
+            "Accessibility label for the three landing-page feature cards (curated catalog, updates, privacy)",
+          )}
+        >
+          {featureCards.map((card) => (
             <article className="ts-card ts-sb-feature" key={card.id}>
               <div className="ts-sb-feature__top">
                 <FeatureBadge kind={card.kind} />
@@ -148,36 +167,58 @@ export function LandingPageView() {
               <p>{card.body}</p>
               {card.id === "curated" ? (
                 <a className="ts-inline-link" href={SITE_LINKS.securityFaq}>
-                  How we verify every APK →
+                  <fbt desc="Inline link on the curated-catalog feature card to the Security FAQ explaining APK verification. Keep the trailing arrow as a visual cue that the link goes to another page.">
+                    How we verify every APK →
+                  </fbt>
                 </a>
               ) : null}
               {card.id === "privacy" ? (
                 <a className="ts-inline-link" href={SITE_LINKS.stats}>
-                  Inspect the public stats dataset →
+                  <fbt desc="Inline link on the privacy feature card to the public stats dashboard. Keep the trailing arrow as a visual cue that the link goes to another page.">
+                    Inspect the public stats dataset →
+                  </fbt>
                 </a>
               ) : null}
             </article>
           ))}
         </section>
 
-        <section className="ts-sb-closing" aria-label="Download tShop">
+        <section
+          className="ts-sb-closing"
+          aria-label={fbs(
+            "Download tShop",
+            "Accessibility label for the landing-page closing call-to-action that repeats the APK download. Keep 'tShop' unchanged.",
+          )}
+        >
           <div className="ts-sb-closing__copy">
             <AppIcon size={58} decorative />
             <div>
-              <h2>Ready to set up your handheld?</h2>
+              <h2>
+                <fbt desc="Closing-section heading on the landing page inviting the visitor to install tShop on their Android handheld">
+                  Ready to set up your handheld?
+                </fbt>
+              </h2>
               <p>
-                Free Software under AGPL-3.0. Grab the APK directly and start
-                browsing in seconds.
+                <fbt desc="Closing-section body on the landing page. AGPL-3.0 is the SPDX license identifier and should stay recognizable. APK is the Android package format.">
+                  Free Software under AGPL-3.0. Grab the APK directly and start
+                  browsing in seconds.
+                </fbt>
               </p>
             </div>
           </div>
           <div className="ts-sb-closing__actions">
             <a className="ts-btn ts-btn--primary" href={SITE_LINKS.download}>
               <DownloadIcon />
-              <span>Download the App</span>
+              <span>
+                <fbt desc="Primary download button label in the landing page hero">
+                  Download the App
+                </fbt>
+              </span>
             </a>
             <a className="ts-btn ts-btn--ghost" href={SITE_LINKS.faq}>
-              FAQ
+              <fbt desc="Secondary ghost button in the landing-page closing section linking to the FAQ. FAQ may stay abbreviated if that is conventional in the locale.">
+                FAQ
+              </fbt>
             </a>
           </div>
         </section>
@@ -186,6 +227,121 @@ export function LandingPageView() {
       </main>
     </div>
   );
+}
+
+function getFeatureCards(): ReadonlyArray<FeatureCard> {
+  return [
+    {
+      id: "curated",
+      kind: "shield",
+      eyebrow: (
+        <fbt desc="Eyebrow kicker above the first landing-page feature card, about the hand-vetted app catalog">
+          Curated catalog
+        </fbt>
+      ),
+      title: (
+        <fbt desc="Title of the curated-catalog feature card. 'Shelf' is the storefront metaphor. 'Mystery manifests' means untrusted or unexplained Android package manifests.">
+          One vetted shelf, zero mystery manifests
+        </fbt>
+      ),
+      body: (
+        <fbt desc="Body of the curated-catalog feature card explaining that every tShop listing is hand-verified, matched to its real upstream publisher, and shipped with square artwork and screenshots. Keep 'tShop' unchanged.">
+          Every app in tShop is verified by hand, matched to its real upstream
+          publisher, and shipped with proper square artwork and screenshots.
+        </fbt>
+      ),
+    },
+    {
+      id: "updates",
+      kind: "refresh",
+      eyebrow: (
+        <fbt desc="Eyebrow kicker above the updates feature card. 'Boring' is deliberately complimentary: updates should be uneventful and reliable.">
+          Boring updates
+        </fbt>
+      ),
+      title: (
+        <fbt desc="Title of the updates feature card. 'Update All' is the in-app button/queue name in the tShop Library and should stay recognizable.">
+          Background checks and one Update All queue
+        </fbt>
+      ),
+      body: (
+        <fbt desc="Body of the updates feature card. 'Library' is the in-app screen that lists installed apps. APK is the Android package format. Keep 'tShop' unchanged.">
+          tShop tracks upstream releases server-side, checks APK signatures
+          before publishing, and stages pending updates cleanly in your Library.
+        </fbt>
+      ),
+    },
+    {
+      id: "privacy",
+      kind: "chart",
+      eyebrow: (
+        <fbt desc="Eyebrow kicker above the privacy feature card. 'Open numbers' means public, inspectable download statistics.">
+          Open numbers
+        </fbt>
+      ),
+      title: (
+        <fbt desc="Title of the privacy feature card. 'Privacy Mode' is the in-app setting name and should stay recognizable.">
+          No accounts, no ads, and a Privacy Mode toggle
+        </fbt>
+      ),
+      body: (
+        <fbt desc="Body of the privacy feature card. Privacy Mode makes the client fetch APKs from upstream instead of tShop. Keep 'tShop' and 'Privacy Mode' recognizable.">
+          The only data tShop collects is the anonymized download totals visible
+          on the public stats page. Flip on Privacy Mode to fetch straight from
+          upstream.
+        </fbt>
+      ),
+    },
+  ];
+}
+
+function showcaseTileTitle(
+  appName: string,
+  category: ShowcaseCategory,
+): string {
+  return String(
+    fbs(
+      fbs.param("appName", appName) +
+        " - " +
+        fbs.param("category", showcaseCategoryLabel(category)),
+      "Native tooltip on a landing-page catalog preview tile. {appName} is the app's proper name (do not translate). {category} is the already-translated category label.",
+    ),
+  );
+}
+
+function showcaseCategoryLabel(category: ShowcaseCategory): string {
+  switch (category) {
+    case "Emulators":
+      return String(
+        fbs(
+          "Emulators",
+          "Landing-page showcase tile category for console/handheld emulator apps",
+        ),
+      );
+    case "PC Gaming":
+      return String(
+        fbs(
+          "PC Gaming",
+          "Landing-page showcase tile category for PC game launchers and Windows compatibility layers",
+        ),
+      );
+    case "Cloud Gaming":
+      return String(
+        fbs(
+          "Cloud Gaming",
+          "Landing-page showcase tile category for cloud-streaming game clients",
+        ),
+      );
+    case "Recomps":
+      return String(
+        fbs(
+          "Recomps",
+          "Landing-page showcase tile category for static recompilation (recomp) game ports. Keep 'Recomps' recognizable to handheld gaming users if the locale has no established equivalent.",
+        ),
+      );
+    default:
+      return assertNever(category);
+  }
 }
 
 function FeatureBadge({ kind }: { kind: FeatureIconKind }) {

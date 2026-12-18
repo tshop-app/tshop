@@ -1,3 +1,4 @@
+import { fbs } from "fbtee";
 import { marked } from "marked";
 import type { MarkedToken, Token, Tokens } from "marked";
 import { Fragment, useMemo } from "react";
@@ -9,14 +10,14 @@ const MIN_TOC_HEADINGS = 2;
 const ALLOWED_URL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 export interface MarkdownRelatedLink {
-  label: string;
+  label: ReactNode;
   href: string;
 }
 
 export interface MarkdownPageViewProps {
   activePage: SiteNavId;
-  title: string;
-  subtitle: string;
+  title: ReactNode;
+  subtitle: ReactNode;
   markdown: string;
   relatedLink?: MarkdownRelatedLink;
 }
@@ -110,8 +111,18 @@ export function sanitizeMarkdownHref(rawHref: string): string | null {
 function TableOfContents({ items }: { items: ReadonlyArray<MarkdownTocItem> }) {
   return (
     <aside className="ts-doc__aside">
-      <nav className="ts-card ts-doc__toc" aria-label="On this page">
-        <span className="ts-kicker ts-doc__toc-title">On this page</span>
+      <nav
+        className="ts-card ts-doc__toc"
+        aria-label={fbs(
+          "On this page",
+          "Accessibility label for the table-of-contents sidebar on FAQ, Security FAQ, Privacy Policy, and Impressum pages",
+        )}
+      >
+        <span className="ts-kicker ts-doc__toc-title">
+          <fbt desc="Heading of the table-of-contents sidebar listing in-page section anchors on documentation pages">
+            On this page
+          </fbt>
+        </span>
         <ol className="ts-doc__toc-list">
           {items.map((item) => (
             <li key={item.id}>
@@ -171,7 +182,10 @@ function renderToken(
           <a
             className="ts-md__anchor"
             href={`#${id}`}
-            aria-label={`Link to ${plainText}`}
+            aria-label={fbs(
+              "Link to " + fbs.param("heading", plainText),
+              "Accessibility label on a heading permalink (#) in a documentation page. {heading} is the heading's visible text.",
+            )}
           >
             #
           </a>

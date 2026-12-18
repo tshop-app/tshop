@@ -1,11 +1,12 @@
+import { fbs } from "fbtee";
 import type { ReactNode } from "react";
-import type { SiteNavId } from "./siteConfig";
+import type { SiteNavId, SiteNavItem } from "./siteConfig";
 import { SITE_LINKS, SITE_NAV_ITEMS, TSHOP_ICON_URL } from "./siteConfig";
 
 export interface SitePageShellProps {
   activePage: SiteNavId;
-  title: string;
-  subtitle: string;
+  title: ReactNode;
+  subtitle: ReactNode;
   headerActions?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -71,7 +72,13 @@ export function SiteNav({ activePage }: SiteNavProps) {
         <span>tShop</span>
       </a>
 
-      <nav className="ts-site-nav__links" aria-label="Primary navigation">
+      <nav
+        className="ts-site-nav__links"
+        aria-label={fbs(
+          "Primary navigation",
+          "Accessibility label for the site-wide top navigation bar listing FAQ, Security FAQ, Suggest an app, Stats, and Licenses",
+        )}
+      >
         {SITE_NAV_ITEMS.map((item) => {
           const isActive = item.id === activePage;
           return (
@@ -81,7 +88,7 @@ export function SiteNav({ activePage }: SiteNavProps) {
               className={isActive ? "is-active" : undefined}
               aria-current={isActive ? "page" : undefined}
             >
-              {item.label}
+              {navItemLabel(item.id)}
             </a>
           );
         })}
@@ -89,7 +96,11 @@ export function SiteNav({ activePage }: SiteNavProps) {
 
       <a className="ts-site-nav__dl" href={SITE_LINKS.download}>
         <DownloadIcon />
-        <span>Download</span>
+        <span>
+          <fbt desc="Compact download button in the site header. Downloads the tShop Android APK. Shorter than the landing-page 'Download the App' CTA because it sits in a narrow nav pill.">
+            Download
+          </fbt>
+        </span>
       </a>
     </header>
   );
@@ -103,14 +114,42 @@ export function SiteFooter() {
         <AppIcon size={24} decorative />
         <span>tShop</span>
       </div>
-      <nav className="ts-site-footer__links" aria-label="Footer navigation">
-        <a href={SITE_LINKS.faq}>FAQ</a>
-        <a href={SITE_LINKS.securityFaq}>Security FAQ</a>
-        <a href={SITE_LINKS.licenses}>Licenses</a>
-        <a href={SITE_LINKS.privacy}>Privacy Policy</a>
-        <a href={SITE_LINKS.impressum}>Impressum</a>
+      <nav
+        className="ts-site-footer__links"
+        aria-label={fbs(
+          "Footer navigation",
+          "Accessibility label for the site footer link row (FAQ, Security FAQ, Licenses, Privacy Policy, Impressum, GitHub)",
+        )}
+      >
+        <a href={SITE_LINKS.faq}>
+          <fbt desc="Footer link to the general frequently asked questions page. FAQ may stay abbreviated if that is conventional in the locale.">
+            FAQ
+          </fbt>
+        </a>
+        <a href={SITE_LINKS.securityFaq}>
+          <fbt desc="Footer link to the Security FAQ page about APK verification and privacy">
+            Security FAQ
+          </fbt>
+        </a>
+        <a href={SITE_LINKS.licenses}>
+          <fbt desc="Footer link to the open-source licenses attribution page">
+            Licenses
+          </fbt>
+        </a>
+        <a href={SITE_LINKS.privacy}>
+          <fbt desc="Footer link to the tShop privacy policy describing data collection, crash reports, and Cloudflare Observability">
+            Privacy Policy
+          </fbt>
+        </a>
+        <a href={SITE_LINKS.impressum}>
+          <fbt desc="Footer link to the German legal notice (Impressum) page. Keep 'Impressum' untranslated; it is the legally recognized name of this page.">
+            Impressum
+          </fbt>
+        </a>
         <a href={SITE_LINKS.github} target="_blank" rel="noreferrer">
-          GitHub ↗
+          <fbt desc="Footer link to the public tShop GitHub repository. Keep 'GitHub' as the brand name. The ↗ indicates the link opens in a new tab.">
+            GitHub ↗
+          </fbt>
         </a>
       </nav>
     </footer>
@@ -133,7 +172,17 @@ export function AppIcon({
       }}
       aria-hidden={decorative || undefined}
     >
-      <img src={TSHOP_ICON_URL} alt={decorative ? "" : "tShop app icon"} />
+      <img
+        src={TSHOP_ICON_URL}
+        alt={
+          decorative
+            ? ""
+            : fbs(
+                "tShop app icon",
+                "Alt text for the official tShop orange squircle app icon. Keep 'tShop' unchanged as the product name.",
+              )
+        }
+      />
     </span>
   );
 }
@@ -151,4 +200,45 @@ export function DownloadIcon() {
       />
     </svg>
   );
+}
+
+function navItemLabel(id: SiteNavItem["id"]): ReactNode {
+  switch (id) {
+    case "faq":
+      return (
+        <fbt desc="Primary navigation link to the frequently asked questions page. FAQ may stay abbreviated if that is conventional in the locale.">
+          FAQ
+        </fbt>
+      );
+    case "security-faq":
+      return (
+        <fbt desc="Primary navigation link to the Security FAQ page covering APK verification, updates, and privacy">
+          Security FAQ
+        </fbt>
+      );
+    case "suggest":
+      return (
+        <fbt desc="Primary navigation link to the public form where visitors can suggest a new app for the tShop catalog">
+          Suggest an app
+        </fbt>
+      );
+    case "stats":
+      return (
+        <fbt desc="Primary navigation link to the public download and install-failure statistics dashboard">
+          Stats
+        </fbt>
+      );
+    case "licenses":
+      return (
+        <fbt desc="Primary navigation link to the open-source licenses attribution page">
+          Licenses
+        </fbt>
+      );
+    default:
+      return assertNever(id);
+  }
+}
+
+function assertNever(value: never): never {
+  throw new Error(`Unexpected nav item: ${String(value)}`);
 }
