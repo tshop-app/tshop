@@ -9,12 +9,14 @@ import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/community/community_links.dart';
 import 'package:tshop/src/community/community_widgets.dart';
 import 'package:tshop/src/config/tshop_config.dart';
+import 'package:tshop/src/features/settings/roms_folder_picker_dialog.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/input/input_providers.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/routing/app_routes.dart';
+import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_chip.dart';
@@ -50,6 +52,8 @@ enum _SettingsRowId {
   buttonLabels,
   checkUpdates,
   catalogTimestamp,
+  autoConfigEnabled,
+  romsFolder,
   joinDiscord,
   githubIssues,
   suggestApp,
@@ -89,6 +93,7 @@ class SettingsPage extends HookConsumerWidget {
     final catalogAsync = ref.watch(catalogProvider);
     final libraryCount = ref.watch(libraryBadgeCountProvider);
     final privacyMode = ref.watch(privacyModeProvider);
+    final autoConfig = ref.watch(autoConfigSettingsProvider);
     final controllerLayout = ref.watch(controllerLayoutInfoProvider);
     final glyphOverride = ref.watch(padGlyphOverrideProvider);
     final talker = ref.watch(talkerProvider);
@@ -98,8 +103,24 @@ class SettingsPage extends HookConsumerWidget {
     final isOnline = catalogState != null ? !catalogState.isOffline : !catalogAsync.hasError;
     final isRefreshing = catalogState?.isRefreshing ?? false;
     final statsUri = config.statsUri;
+    final hasRootPowers = deviceInfo?.hasRootPowers ?? false;
 
-    const rowIds = _SettingsRowId.values;
+    final rowIds = <_SettingsRowId>[
+      _SettingsRowId.buttonLabels,
+      _SettingsRowId.checkUpdates,
+      _SettingsRowId.catalogTimestamp,
+      if (hasRootPowers) ...const <_SettingsRowId>[
+        _SettingsRowId.autoConfigEnabled,
+        _SettingsRowId.romsFolder,
+      ],
+      _SettingsRowId.joinDiscord,
+      _SettingsRowId.githubIssues,
+      _SettingsRowId.suggestApp,
+      _SettingsRowId.privacyMode,
+      _SettingsRowId.publicStats,
+      _SettingsRowId.sourceCode,
+      _SettingsRowId.licenses,
+    ];
 
     final focusedRow = useState<_SettingsRowId>(rowIds.first);
     final effectiveFocus = rowIds.contains(focusedRow.value) ? focusedRow.value : rowIds.first;
@@ -188,6 +209,30 @@ class SettingsPage extends HookConsumerWidget {
       setPrivacyMode(!privacyMode);
     }
 
+    void setAutoConfigEnabled(bool enabled) {
+      focusedRow.value = _SettingsRowId.autoConfigEnabled;
+      unawaited(HapticFeedback.lightImpact());
+      unawaited(ref.read(autoConfigSettingsProvider.notifier).setAutoConfigEnabled(enabled));
+    }
+
+    void toggleAutoConfigEnabled() {
+      setAutoConfigEnabled(!autoConfig.autoConfigEnabled);
+    }
+
+    Future<void> pickRomsFolder() async {
+      focusedRow.value = _SettingsRowId.romsFolder;
+      final selected = await showRomsFolderPickerDialog(context, ref);
+      if (selected == null || !context.mounted) {
+        return;
+      }
+      await ref
+          .read(autoConfigSettingsProvider.notifier)
+          .setRomsFolder(
+            rootPath: selected.rootPath,
+            volumeId: selected.volumeId,
+          );
+    }
+
     void cycleButtonLabels() {
       focusedRow.value = _SettingsRowId.buttonLabels;
       unawaited(HapticFeedback.lightImpact());
@@ -230,6 +275,10 @@ class SettingsPage extends HookConsumerWidget {
       switch (rowId) {
         case _SettingsRowId.privacyMode:
           togglePrivacyMode();
+        case _SettingsRowId.autoConfigEnabled:
+          toggleAutoConfigEnabled();
+        case _SettingsRowId.romsFolder:
+          unawaited(pickRomsFolder());
         case _SettingsRowId.buttonLabels:
           cycleButtonLabels();
         case _SettingsRowId.checkUpdates:
@@ -293,7 +342,8 @@ class SettingsPage extends HookConsumerWidget {
     }
 
     final confirmActionLabel = switch (effectiveFocus) {
-      _SettingsRowId.privacyMode => 'Toggle',
+      _SettingsRowId.privacyMode || _SettingsRowId.autoConfigEnabled => 'Toggle',
+      _SettingsRowId.romsFolder => 'Choose',
       _SettingsRowId.buttonLabels => 'Change',
       _SettingsRowId.checkUpdates => 'Check',
       _SettingsRowId.catalogTimestamp => null,
@@ -331,6 +381,29 @@ class SettingsPage extends HookConsumerWidget {
         focused: effectiveFocus == _SettingsRowId.catalogTimestamp,
         onTap: () => focusRow(_SettingsRowId.catalogTimestamp),
         trailing: TshopRowValue(_formatCatalogTimestamp(catalog?.generatedAt)),
+      ),
+    ];
+
+    final autoConfigRows = <TshopSettingsRow>[
+      TshopSettingsRow(
+        key: rowKeys[_SettingsRowId.autoConfigEnabled],
+        title: 'Configure apps after installing',
+        description:
+            'Automatically set up ROM folders, controllers, and BIOS paths for supported emulators '
+            'after a fresh install. Updates never change your settings.',
+        focused: effectiveFocus == _SettingsRowId.autoConfigEnabled,
+        onTap: toggleAutoConfigEnabled,
+        trailing: TshopSwitch(
+          value: autoConfig.autoConfigEnabled,
+          onChanged: setAutoConfigEnabled,
+        ),
+      ),
+      TshopSettingsRow(
+        key: rowKeys[_SettingsRowId.romsFolder],
+        title: 'ROMs folder',
+        focused: effectiveFocus == _SettingsRowId.romsFolder,
+        onTap: () => unawaited(pickRomsFolder()),
+        trailing: TshopRowValue(autoConfig.romsRootPath ?? 'Not set'),
       ),
     ];
 
@@ -414,6 +487,11 @@ class SettingsPage extends HookConsumerWidget {
                     spacing: 12,
                     children: [
                       TshopSettingsPanel(rows: generalRows),
+                      if (hasRootPowers)
+                        _SettingsSectionCard(
+                          heading: 'Auto-configuration',
+                          rows: autoConfigRows,
+                        ),
                       _CommunitySectionCard(
                         discordKey: rowKeys[_SettingsRowId.joinDiscord],
                         githubKey: rowKeys[_SettingsRowId.githubIssues],
@@ -498,12 +576,12 @@ class SettingsPage extends HookConsumerWidget {
 class _SettingsSectionCard extends StatelessWidget {
   const _SettingsSectionCard({
     required this.heading,
-    required this.child,
     required this.rows,
+    this.child,
   });
 
   final String heading;
-  final Widget child;
+  final Widget? child;
   final List<TshopSettingsRow> rows;
 
   @override
@@ -535,7 +613,7 @@ class _SettingsSectionCard extends StatelessWidget {
                     letterSpacing: 0.48,
                   ),
                 ),
-                DefaultTextStyle.merge(style: text.bodyMedium, child: child),
+                if (child != null) DefaultTextStyle.merge(style: text.bodyMedium, child: child!),
               ],
             ),
           ),

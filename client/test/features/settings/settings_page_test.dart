@@ -332,6 +332,79 @@ void main() {
     );
     expect(find.widgetWithText(TshopChip, 'Staging'), findsOneWidget);
   });
+
+  testWidgets('hides auto-configuration rows completely when hasRootPowers is false', (tester) async {
+    await _pumpSettingsPage(
+      tester,
+      store: InMemorySettingsStore(),
+      deviceInfo: const DeviceInfo(
+        supportedAbis: <String>[],
+        sdkInt: 0,
+        hasPServiceBridge: false,
+      ),
+    );
+
+    expect(find.text('AUTO-CONFIGURATION'), findsNothing);
+    expect(find.text('Configure apps after installing'), findsNothing);
+    expect(find.text('ROMs folder'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows auto-configuration rows when hasRootPowers is true, persists toggle, and displays ROMs folder', (tester) async {
+    final store = InMemorySettingsStore();
+    final container = await _pumpSettingsPage(
+      tester,
+      store: store,
+      deviceInfo: const DeviceInfo(
+        supportedAbis: <String>['arm64-v8a'],
+        sdkInt: 33,
+        hasPServiceBridge: true,
+        hasRootPowers: true,
+        rootBackend: 'pservice',
+      ),
+    );
+
+    expect(find.text('AUTO-CONFIGURATION'), findsOneWidget);
+    expect(find.text('Configure apps after installing'), findsOneWidget);
+    expect(
+      find.textContaining('Automatically set up ROM folders, controllers, and BIOS paths'),
+      findsOneWidget,
+    );
+    expect(find.text('ROMs folder'), findsOneWidget);
+    expect(find.text('Not set'), findsOneWidget);
+
+    final autoConfigRow = find.ancestor(
+      of: find.text('Configure apps after installing'),
+      matching: find.byType(TshopSettingsRow),
+    );
+    final autoConfigSwitch = find.descendant(
+      of: autoConfigRow,
+      matching: find.byType(TshopSwitch),
+    );
+    expect(tester.widget<TshopSwitch>(autoConfigSwitch).value, isTrue);
+
+    await tester.ensureVisible(autoConfigSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(autoConfigSwitch);
+    await tester.pumpAndSettle();
+    await container.read(autoConfigSettingsProvider.notifier).flushPersistence();
+
+    expect(container.read(autoConfigSettingsProvider).autoConfigEnabled, isFalse);
+    expect(tester.widget<TshopSwitch>(autoConfigSwitch).value, isFalse);
+    expect((await store.read()).autoConfigEnabled, isFalse);
+
+    await container
+        .read(autoConfigSettingsProvider.notifier)
+        .setRomsFolder(
+          rootPath: '/storage/6664-3431/ROMs',
+          volumeId: '6664-3431',
+        );
+    await tester.pumpAndSettle();
+
+    expect(find.text('/storage/6664-3431/ROMs'), findsOneWidget);
+    expect(find.text('Not set'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<ProviderContainer> _pumpSettingsPage(
@@ -339,6 +412,14 @@ Future<ProviderContainer> _pumpSettingsPage(
   required InMemorySettingsStore store,
   UserSettings initialSettings = const UserSettings(),
   TshopChannel channel = TshopChannel.dev,
+  DeviceInfo deviceInfo = const DeviceInfo(
+    supportedAbis: <String>['arm64-v8a'],
+    sdkInt: 34,
+    hasPServiceBridge: false,
+    appPackageName: 'dev.tshop.app',
+    appVersionName: '1.2.0',
+    appVersionCode: 12,
+  ),
   _RecordingCatalogNotifier? catalogNotifier,
   SettingsUrlLauncher? urlLauncher,
   ValueChanged<TshopDestination>? onDestination,
@@ -361,16 +442,7 @@ Future<ProviderContainer> _pumpSettingsPage(
         initialUserSettingsProvider.overrideWithValue(initialSettings),
         catalogProvider.overrideWith(() => notifier),
         installedPackagesProvider.overrideWith(_FixedInstalledPackagesNotifier.new),
-        deviceInfoProvider.overrideWith(
-          (ref) async => const DeviceInfo(
-            supportedAbis: <String>['arm64-v8a'],
-            sdkInt: 34,
-            hasPServiceBridge: false,
-            appPackageName: 'dev.tshop.app',
-            appVersionName: '1.2.0',
-            appVersionCode: 12,
-          ),
-        ),
+        deviceInfoProvider.overrideWith((ref) async => deviceInfo),
       ],
       child: MaterialApp(
         theme: buildTshopTheme(Brightness.light),

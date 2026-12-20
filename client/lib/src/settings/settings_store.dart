@@ -10,6 +10,9 @@ class UserSettings {
   const UserSettings({
     this.privacyMode = false,
     this.seenStartupDialogs = const <String>{},
+    this.autoConfigEnabled = true,
+    this.romsRootPath,
+    this.romsVolumeId,
   });
 
   /// Parses [UserSettings] from decoded JSON, falling back to safe defaults for
@@ -22,9 +25,17 @@ class UserSettings {
         for (final item in rawSeenDialogs)
           if (item is String && item.trim().isNotEmpty) item.trim(),
     };
+    final rawAutoConfig = json['autoConfigEnabled'];
+    final rawRomsRootPath = json['romsRootPath'];
+    final rawRomsVolumeId = json['romsVolumeId'];
+    final romsRootPath = rawRomsRootPath is String && rawRomsRootPath.trim().isNotEmpty ? rawRomsRootPath.trim() : null;
+    final romsVolumeId = rawRomsVolumeId is String && rawRomsVolumeId.trim().isNotEmpty ? rawRomsVolumeId.trim() : null;
     return UserSettings(
       privacyMode: rawPrivacy is bool && rawPrivacy,
       seenStartupDialogs: Set<String>.unmodifiable(seenStartupDialogs),
+      autoConfigEnabled: rawAutoConfig is! bool || rawAutoConfig,
+      romsRootPath: romsRootPath,
+      romsVolumeId: romsVolumeId,
     );
   }
 
@@ -39,14 +50,35 @@ class UserSettings {
   /// dismissed so they are not displayed again.
   final Set<String> seenStartupDialogs;
 
+  /// Whether post-install emulator auto-configuration is enabled (`true` by
+  /// default on rooted devices).
+  final bool autoConfigEnabled;
+
+  /// POSIX path of the user-selected ROMs root folder, or `null` if unset.
+  final String? romsRootPath;
+
+  /// SAF storage volume identifier (`primary` or microSD UUID) matching
+  /// [romsRootPath], or `null` if unset.
+  final String? romsVolumeId;
+
   /// Returns a copy with updated fields.
+  ///
+  /// Pass [clearRomsFolder] as `true` to reset [romsRootPath] and
+  /// [romsVolumeId] to `null`.
   UserSettings copyWith({
     bool? privacyMode,
     Set<String>? seenStartupDialogs,
+    bool? autoConfigEnabled,
+    String? romsRootPath,
+    String? romsVolumeId,
+    bool clearRomsFolder = false,
   }) {
     return UserSettings(
       privacyMode: privacyMode ?? this.privacyMode,
       seenStartupDialogs: seenStartupDialogs == null ? this.seenStartupDialogs : Set<String>.unmodifiable(seenStartupDialogs),
+      autoConfigEnabled: autoConfigEnabled ?? this.autoConfigEnabled,
+      romsRootPath: clearRomsFolder ? null : (romsRootPath ?? this.romsRootPath),
+      romsVolumeId: clearRomsFolder ? null : (romsVolumeId ?? this.romsVolumeId),
     );
   }
 
@@ -56,23 +88,36 @@ class UserSettings {
     return <String, Object>{
       'privacyMode': privacyMode,
       if (sortedSeenDialogs.isNotEmpty) 'seenStartupDialogs': sortedSeenDialogs,
+      'autoConfigEnabled': autoConfigEnabled,
+      'romsRootPath': ?romsRootPath,
+      'romsVolumeId': ?romsVolumeId,
     };
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
-        (other is UserSettings && other.privacyMode == privacyMode && setEquals(other.seenStartupDialogs, seenStartupDialogs));
+        (other is UserSettings &&
+            other.privacyMode == privacyMode &&
+            setEquals(other.seenStartupDialogs, seenStartupDialogs) &&
+            other.autoConfigEnabled == autoConfigEnabled &&
+            other.romsRootPath == romsRootPath &&
+            other.romsVolumeId == romsVolumeId);
   }
 
   @override
   int get hashCode => Object.hash(
     privacyMode,
     Object.hashAllUnordered(seenStartupDialogs),
+    autoConfigEnabled,
+    romsRootPath,
+    romsVolumeId,
   );
 
   @override
-  String toString() => 'UserSettings(privacyMode: $privacyMode, seenStartupDialogs: $seenStartupDialogs)';
+  String toString() =>
+      'UserSettings(privacyMode: $privacyMode, seenStartupDialogs: $seenStartupDialogs, '
+      'autoConfigEnabled: $autoConfigEnabled, romsRootPath: $romsRootPath, romsVolumeId: $romsVolumeId)';
 }
 
 /// Persistence abstraction for [UserSettings].

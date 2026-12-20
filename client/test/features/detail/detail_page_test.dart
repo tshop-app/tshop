@@ -8,9 +8,11 @@ import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/features/detail/detail_page.dart';
 import 'package:tshop/src/features/detail/screenshot_viewer_page.dart';
 import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
+import 'package:tshop/src/features/settings/first_use_roms_prompt_dialog.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/settings/settings_store.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_button.dart';
@@ -1633,6 +1635,172 @@ void main() {
         );
         final landingRect = tester.getRect(find.byType(TshopButton));
         expect(openRect.top, closeTo(landingRect.top, 2));
+      },
+    );
+
+    testWidgets(
+      'shows FirstUseRomsPromptDialog on fresh install for auto-configurable app when ROMs folder is unset, '
+      'and Skip for now proceeds with enqueueInstall',
+      (tester) async {
+        final downloadCompleter = Completer<String>();
+        final downloader = FakeApkDownloader(
+          onDownload: (request) => downloadCompleter.future,
+        );
+        final entry = buildWayfinderEntry(
+          packageName: 'org.azahar_emu.azahar',
+          name: 'Azahar',
+        );
+        final services = FakeAppServices(
+          device: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a'],
+            sdkInt: 33,
+            hasPServiceBridge: true,
+            hasRootPowers: true,
+            rootBackend: 'pservice',
+          ),
+          autoConfigurablePackages: const <String>{'org.azahar_emu.azahar'},
+        );
+
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: services,
+          downloader: downloader,
+        );
+
+        await tester.tap(find.text('Install'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FirstUseRomsPromptDialog), findsOneWidget);
+        expect(
+          find.text('Pick your ROMs folder so tShop can auto-configure Azahar after installing.'),
+          findsOneWidget,
+        );
+        expect(downloader.requests, isEmpty);
+
+        await tester.tap(find.text('Skip for now'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(downloader.requests, hasLength(1));
+
+        downloadCompleter.complete('/tmp/azahar.apk');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'skips FirstUseRomsPromptDialog when romsRootPath is set, autoConfigEnabled is false, '
+      'canAutoConfigure is false, or app is being updated',
+      (tester) async {
+        const rootedDevice = DeviceInfo(
+          supportedAbis: <String>['arm64-v8a'],
+          sdkInt: 33,
+          hasPServiceBridge: true,
+          hasRootPowers: true,
+          rootBackend: 'pservice',
+        );
+        final entry = buildWayfinderEntry(
+          packageName: 'org.azahar_emu.azahar',
+          name: 'Azahar',
+        );
+
+        // Case 1: romsRootPath is already set.
+        final d1 = Completer<String>();
+        final dl1 = FakeApkDownloader(onDownload: (_) => d1.future);
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            device: rootedDevice,
+            autoConfigurablePackages: const <String>{'org.azahar_emu.azahar'},
+          ),
+          downloader: dl1,
+          initialSettings: const UserSettings(
+            romsRootPath: '/storage/6664-3431/ROMs',
+            romsVolumeId: '6664-3431',
+          ),
+        );
+        await tester.tap(find.text('Install'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(dl1.requests, hasLength(1));
+        d1.complete('/tmp/1.apk');
+        await tester.pump();
+
+        // Case 2: canAutoConfigure is false.
+        final d2 = Completer<String>();
+        final dl2 = FakeApkDownloader(onDownload: (_) => d2.future);
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(device: rootedDevice),
+          downloader: dl2,
+        );
+        await tester.tap(find.text('Install'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(dl2.requests, hasLength(1));
+        d2.complete('/tmp/2.apk');
+        await tester.pump();
+
+        // Case 3: autoConfigEnabled is false.
+        final d3 = Completer<String>();
+        final dl3 = FakeApkDownloader(onDownload: (_) => d3.future);
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            device: rootedDevice,
+            autoConfigurablePackages: const <String>{'org.azahar_emu.azahar'},
+          ),
+          downloader: dl3,
+          initialSettings: const UserSettings(autoConfigEnabled: false),
+        );
+        await tester.tap(find.text('Install'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(dl3.requests, hasLength(1));
+        d3.complete('/tmp/3.apk');
+        await tester.pump();
+
+        // Case 4: Updating an already-installed app never shows the prompt.
+        final d4 = Completer<String>();
+        final dl4 = FakeApkDownloader(onDownload: (_) => d4.future);
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            device: rootedDevice,
+            autoConfigurablePackages: const <String>{'org.azahar_emu.azahar'},
+            installedPackages: const <InstalledPackage>[
+              InstalledPackage(
+                packageName: 'org.azahar_emu.azahar',
+                versionCode: 310,
+                signingSha256: 'aabbccdd',
+              ),
+            ],
+          ),
+          downloader: dl4,
+        );
+        await tester.tap(find.text('Update'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(dl4.requests, hasLength(1));
+        d4.complete('/tmp/4.apk');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
       },
     );
   });

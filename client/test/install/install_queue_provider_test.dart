@@ -2099,12 +2099,175 @@ void main() {
       expect(downloader.deletedSha256s, contains('d' * 64));
     });
   });
+
+  group('Auto-configuration install handoff', () {
+    test('fresh install passes autoConfig with isFreshInstall: true, enabled: true, and ROMs folder', () async {
+      final fakeServices = _FakeAppServices(
+        device: const DeviceInfo(
+          supportedAbis: <String>['arm64-v8a'],
+          sdkInt: 33,
+          hasPServiceBridge: true,
+          hasRootPowers: true,
+          rootBackend: 'pservice',
+        ),
+      );
+      final fakeDownloader = _FakeApkDownloader(
+        onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+      );
+      final entry = _makeEntry(
+        packageName: 'org.azahar_emu.azahar',
+        name: 'Azahar',
+        versionCode: 2127,
+        sha256: 'a' * 64,
+      );
+
+      final container = _createTestContainer(
+        services: fakeServices,
+        downloader: fakeDownloader,
+        entries: <CatalogEntry>[entry],
+        initialSettings: const UserSettings(
+          romsRootPath: '/storage/6664-3431/ROMs',
+          romsVolumeId: '6664-3431',
+        ),
+      );
+      addTearDown(() async {
+        container.dispose();
+        await fakeServices.close();
+      });
+
+      await container.read(catalogProvider.future);
+      await container.read(installedPackagesProvider.future);
+      await container.read(deviceInfoProvider.future);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      expect(fakeServices.installedFileCalls, hasLength(1));
+      expect(
+        fakeServices.installedFileCalls.single.autoConfig,
+        const AutoConfigRequest(
+          enabled: true,
+          isFreshInstall: true,
+          romsRootPath: '/storage/6664-3431/ROMs',
+          romsVolumeId: '6664-3431',
+        ),
+      );
+    });
+
+    test('updating an already-installed package passes isFreshInstall: false', () async {
+      final fakeServices = _FakeAppServices(
+        device: const DeviceInfo(
+          supportedAbis: <String>['arm64-v8a'],
+          sdkInt: 33,
+          hasPServiceBridge: true,
+          hasRootPowers: true,
+          rootBackend: 'pservice',
+        ),
+        installedPackages: const <InstalledPackage>[
+          InstalledPackage(
+            packageName: 'org.azahar_emu.azahar',
+            versionCode: 2100,
+            signingSha256: 'aabbccdd',
+          ),
+        ],
+      );
+      final fakeDownloader = _FakeApkDownloader(
+        onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+      );
+      final entry = _makeEntry(
+        packageName: 'org.azahar_emu.azahar',
+        name: 'Azahar',
+        versionCode: 2127,
+        sha256: 'b' * 64,
+      );
+
+      final container = _createTestContainer(
+        services: fakeServices,
+        downloader: fakeDownloader,
+        entries: <CatalogEntry>[entry],
+        initialSettings: const UserSettings(
+          romsRootPath: '/storage/6664-3431/ROMs',
+          romsVolumeId: '6664-3431',
+        ),
+      );
+      addTearDown(() async {
+        container.dispose();
+        await fakeServices.close();
+      });
+
+      await container.read(catalogProvider.future);
+      await container.read(installedPackagesProvider.future);
+      await container.read(deviceInfoProvider.future);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      expect(fakeServices.installedFileCalls, hasLength(1));
+      expect(
+        fakeServices.installedFileCalls.single.autoConfig,
+        const AutoConfigRequest(
+          enabled: true,
+          isFreshInstall: false,
+          romsRootPath: '/storage/6664-3431/ROMs',
+          romsVolumeId: '6664-3431',
+        ),
+      );
+    });
+
+    test('hasRootPowers with su backend bypasses unknown-apps permission check', () async {
+      final fakeServices = _FakeAppServices(
+        device: const DeviceInfo(
+          supportedAbis: <String>['arm64-v8a'],
+          sdkInt: 34,
+          hasPServiceBridge: false,
+          hasRootPowers: true,
+          rootBackend: 'su',
+        ),
+        canRequestInstalls: false,
+      );
+      final fakeDownloader = _FakeApkDownloader(
+        onDownload: (request) async => '/tmp/${request.expectedSha256}.apk',
+      );
+      final entry = _makeEntry(
+        packageName: 'org.azahar_emu.azahar',
+        name: 'Azahar',
+        versionCode: 2127,
+        sha256: 'c' * 64,
+      );
+
+      final container = _createTestContainer(
+        services: fakeServices,
+        downloader: fakeDownloader,
+        entries: <CatalogEntry>[entry],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await fakeServices.close();
+      });
+
+      await container.read(catalogProvider.future);
+      await container.read(installedPackagesProvider.future);
+      await container.read(deviceInfoProvider.future);
+
+      await container.read(installQueueProvider.notifier).enqueueInstall(entry);
+      await _pumpMicrotasks();
+
+      expect(
+        container.read(installQueueProvider).taskFor(entry.packageName)?.stage,
+        InstallTaskStage.installing,
+      );
+      expect(fakeServices.installedFileCalls, hasLength(1));
+      expect(fakeServices.installedFileCalls.single.autoConfig?.enabled, isTrue);
+      expect(fakeServices.installedFileCalls.single.autoConfig?.isFreshInstall, isTrue);
+    });
+  });
 }
 
 ProviderContainer _createTestContainer({
   required _FakeAppServices services,
   required _FakeApkDownloader downloader,
   required List<CatalogEntry> entries,
+  UserSettings initialSettings = const UserSettings(),
 }) {
   final doc = CatalogDocument(
     schemaVersion: 1,
@@ -2143,7 +2306,8 @@ ProviderContainer _createTestContainer({
   return ProviderContainer(
     overrides: [
       talkerProvider.overrideWithValue(Talker()),
-      settingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+      settingsStoreProvider.overrideWithValue(InMemorySettingsStore(initial: initialSettings)),
+      initialUserSettingsProvider.overrideWithValue(initialSettings),
       tshopConfigProvider.overrideWithValue(
         TshopConfig(catalogBaseUrl: Uri.parse('http://127.0.0.1:8787')),
       ),
@@ -2227,10 +2391,12 @@ final class _InstallFileCall {
   const _InstallFileCall({
     required this.packageName,
     required this.filePath,
+    this.autoConfig,
   });
 
   final String packageName;
   final String filePath;
+  final AutoConfigRequest? autoConfig;
 }
 
 final class _FakeAppServices implements AppServices {
@@ -2296,7 +2462,11 @@ final class _FakeAppServices implements AppServices {
     AutoConfigRequest? autoConfig,
   }) async {
     installedFileCalls.add(
-      _InstallFileCall(packageName: packageName, filePath: filePath),
+      _InstallFileCall(
+        packageName: packageName,
+        filePath: filePath,
+        autoConfig: autoConfig,
+      ),
     );
   }
 
