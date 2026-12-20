@@ -233,6 +233,17 @@ describe("worker routing and /health", () => {
     );
   });
 
+  it("redirects /discord to the community Discord invite", async () => {
+    const { env, ctx } = createTestHarness();
+    const res = await worker.fetch(
+      new Request(`${BASE_URL}/discord`),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("https://discord.gg/5zk4xuMVkw");
+  });
+
   it("rewrites /app/<slug> and /app/app/<packageName> head metadata for link unfurls", async () => {
     const appIndexHtml = readFileSync(
       new URL("../../client/web/index.html", import.meta.url),
