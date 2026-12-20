@@ -12,6 +12,7 @@ import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
 import android.util.Log
+import dev.anais.tshop.autoconfig.RootBackend
 import java.security.MessageDigest
 
 private const val TAG = "PackageScanner"
@@ -43,8 +44,17 @@ object PackageScanner {
         }
     }
 
-    /** Reports device ABIs, Android SDK level, `PServiceBridge` availability, and running app identity. */
-    fun deviceInfo(context: Context, hasPService: Boolean): Map<String, Any> {
+    /** Reports device ABIs, Android SDK level, root backend availability, and running app identity. */
+    fun deviceInfo(
+        context: Context,
+        hasPService: Boolean,
+        hasRootPowers: Boolean = hasPService,
+        rootBackend: String = if (hasPService) {
+            RootBackend.PSERVICE.wireName
+        } else {
+            RootBackend.NONE.wireName
+        },
+    ): Map<String, Any> {
         val packageName = context.packageName
         val selfInfo = runCatching {
             val pm = context.packageManager
@@ -68,6 +78,8 @@ object PackageScanner {
                 buildId = Build.ID,
             ),
             "hasPServiceBridge" to hasPService,
+            "hasRootPowers" to hasRootPowers,
+            "rootBackend" to rootBackend,
             "appPackageName" to packageName,
             "appVersionCode" to appVersionCode,
             "appVersionName" to appVersionName,

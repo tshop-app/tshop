@@ -8,6 +8,8 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import dev.anais.tshop.autoconfig.RootBackend
+import dev.anais.tshop.autoconfig.RootBridge
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -273,8 +275,15 @@ class MainActivity : FlutterActivity() {
     private fun handleDeviceInfo(result: MethodChannel.Result) {
         ioExecutor.execute {
             try {
-                val hasPService = PServiceBridge.isAvailable()
-                val info = PackageScanner.deviceInfo(applicationContext, hasPService)
+                val rootBackend = RootBridge.default.detectBackend()
+                val hasPService = rootBackend == RootBackend.PSERVICE || RootBridge.default.isPServiceAvailable()
+                val hasRootPowers = rootBackend != RootBackend.NONE
+                val info = PackageScanner.deviceInfo(
+                    context = applicationContext,
+                    hasPService = hasPService,
+                    hasRootPowers = hasRootPowers,
+                    rootBackend = rootBackend.wireName,
+                )
                 postSuccess(result, info)
             } catch (t: Throwable) {
                 postError(result, "DEVICE_INFO_FAILED", t.message ?: "Failed to read device info")
@@ -385,11 +394,12 @@ class MainActivity : FlutterActivity() {
                 return@execute
             }
 
-            if (PServiceBridge.isAvailable() &&
+            val rootBackend = RootBridge.default.detectBackend()
+            if (rootBackend != RootBackend.NONE &&
                 tryRootInstall(
-                    bridgeName = "PServiceBridge",
+                    bridgeName = "RootBridge (${rootBackend.wireName})",
                     packageName = packageName,
-                    installResult = PServiceBridge.installApk(applicationContext, apkFile),
+                    installResult = RootBridge.default.installApk(applicationContext, apkFile),
                     result = result,
                 )
             ) {
