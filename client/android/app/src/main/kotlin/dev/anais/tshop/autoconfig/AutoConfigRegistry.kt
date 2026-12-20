@@ -1,6 +1,11 @@
 package dev.anais.tshop.autoconfig
 
 import android.util.Log
+import dev.anais.tshop.autoconfig.emulators.AzaharConfigurator
+import dev.anais.tshop.autoconfig.emulators.CemuConfigurator
+import dev.anais.tshop.autoconfig.emulators.DolphinConfigurator
+import dev.anais.tshop.autoconfig.emulators.EdenConfigurator
+import dev.anais.tshop.autoconfig.emulators.MelonDsConfigurator
 import java.io.File
 
 private const val TAG = "AutoConfigRegistry"
@@ -87,7 +92,16 @@ class AutoConfigRegistry(
     }
 
     companion object {
-        val default: AutoConfigRegistry = AutoConfigRegistry(emptyList())
+        val default: AutoConfigRegistry =
+            AutoConfigRegistry(
+                listOf(
+                    AzaharConfigurator(),
+                    DolphinConfigurator(),
+                    MelonDsConfigurator(),
+                    EdenConfigurator(),
+                    CemuConfigurator(),
+                ),
+            )
     }
 }
 

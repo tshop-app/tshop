@@ -96,26 +96,41 @@ class AutoConfigRegistryTest {
 
     @Test
     fun defaultRegistryHasDisjointPackageClaims() {
-        val samplePackages = listOf(
-            "org.azahar_emu.azahar",
-            "io.github.rfandango.azahar",
+        val expectedNintendoClaims = mapOf(
+            "org.azahar_emu.azahar" to "azahar",
+            "io.github.rfandango.azahar" to "azahar",
+            "org.dolphinemu.dolphinemu" to "dolphin",
+            "me.magnum.melonds" to "melonds",
+            "me.magnum.melondualds" to "melonds",
+            "dev.eden.eden_emulator" to "eden",
+            "dev.igawa6.edenduo" to "eden",
+            "dev.eden.eden_emulator.dualscreen.debug" to "eden",
+            "info.cemu.cemu" to "cemu",
+            "info.cemu.cemuplus" to "cemu",
+        )
+        val otherWave1Packages = listOf(
             "com.retroarch.aarch64",
-            "org.dolphinemu.dolphinemu",
-            "io.github.maddex712.wiids",
             "org.ppsspp.ppsspp",
             "org.ppsspp.ppssppduo",
-            "me.magnum.melonds",
-            "me.magnum.melondualds",
             "com.armsx2",
-            "dev.eden.eden_emulator",
-            "dev.igawa6.edenduo",
-            "dev.eden.eden_emulator.dualscreen.debug",
-            "info.cemu.cemu",
-            "info.cemu.cemuplus",
             "com.flycast.emulator.dualscreen",
         )
         val cache = tempFolder.newFolder("default_registry_cache")
-        for (pkg in samplePackages) {
+        for ((pkg, expectedId) in expectedNintendoClaims) {
+            val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
+            assertEquals(
+                "Exactly one configurator must claim $pkg (found ${matches.map { it.id }})",
+                listOf(expectedId),
+                matches.map { it.id },
+            )
+        }
+        val wiidsMatches =
+            AutoConfigRegistry.default.findMatchingConfigurators(sampleContext("io.github.maddex712.wiids", cache))
+        assertTrue(
+            "WiiDS (io.github.maddex712.wiids) must not be claimed by Dolphin (found ${wiidsMatches.map { it.id }})",
+            wiidsMatches.isEmpty(),
+        )
+        for (pkg in otherWave1Packages) {
             val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
             assertTrue(
                 "At most one configurator may claim $pkg (found ${matches.map { it.id }})",
