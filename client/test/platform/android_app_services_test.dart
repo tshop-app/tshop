@@ -584,6 +584,160 @@ void main() {
       'userAgent': 'tShop/1.0.0 (Android)',
     });
   });
+
+  test('installApkFile forwards optional autoConfig payload', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
+      call,
+    ) async {
+      recordedCalls.add(call);
+      return null;
+    });
+
+    const request = AutoConfigRequest(
+      enabled: true,
+      isFreshInstall: true,
+      romsRootPath: '/storage/6664-3431/ROMs',
+      romsVolumeId: '6664-3431',
+    );
+    await services.installApkFile(
+      packageName: 'org.azahar_emu.azahar',
+      filePath: '/data/user/0/dev.anais.tshop/cache/azahar.apk',
+      autoConfig: request,
+    );
+
+    expect(recordedCalls.single.method, 'installApkFile');
+    expect(recordedCalls.single.arguments, {
+      'packageName': 'org.azahar_emu.azahar',
+      'filePath': '/data/user/0/dev.anais.tshop/cache/azahar.apk',
+      'autoConfig': {
+        'enabled': true,
+        'isFreshInstall': true,
+        'romsRootPath': '/storage/6664-3431/ROMs',
+        'romsVolumeId': '6664-3431',
+      },
+    });
+    expect(AutoConfigRequest.fromMap(request.toChannelMap()), request);
+  });
+
+  test('autoConfig and storage channel methods parse volumes, directories, create, and scaffold', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
+      call,
+    ) async {
+      recordedCalls.add(call);
+      switch (call.method) {
+        case 'canAutoConfigure':
+          return true;
+        case 'detectStorageVolumes':
+          return <Object?>[
+            <String, Object?>{
+              'volumeId': 'primary',
+              'label': 'Internal storage',
+              'rootPath': '/storage/emulated/0',
+              'isRemovable': false,
+              'suggestedRomPaths': <String>['/storage/emulated/0/ROMs'],
+            },
+            <String, Object?>{
+              'volumeId': '6664-3431',
+              'label': 'SD card',
+              'rootPath': '/storage/6664-3431',
+              'isRemovable': true,
+              'suggestedRomPaths': <String>['/storage/6664-3431/ROMs'],
+            },
+            'malformed',
+          ];
+        case 'listDirectory':
+          return <Object?>[
+            <String, Object?>{
+              'name': 'ROMs',
+              'path': '/storage/6664-3431/ROMs',
+              'hasRecognizedRomSubfolders': true,
+            },
+            <String, Object?>{'name': '', 'path': '/bad'},
+          ];
+        case 'createDirectory':
+          return '/storage/6664-3431/NewROMs';
+        case 'scaffoldRomsFolder':
+          return 38;
+        default:
+          return null;
+      }
+    });
+
+    expect(
+      await services.canAutoConfigure(packageName: 'org.azahar_emu.azahar'),
+      isTrue,
+    );
+    final volumes = await services.detectStorageVolumes();
+    expect(volumes, const <StorageVolumeInfo>[
+      StorageVolumeInfo(
+        volumeId: 'primary',
+        label: 'Internal storage',
+        rootPath: '/storage/emulated/0',
+        isRemovable: false,
+        suggestedRomPaths: <String>['/storage/emulated/0/ROMs'],
+      ),
+      StorageVolumeInfo(
+        volumeId: '6664-3431',
+        label: 'SD card',
+        rootPath: '/storage/6664-3431',
+        isRemovable: true,
+        suggestedRomPaths: <String>['/storage/6664-3431/ROMs'],
+      ),
+    ]);
+    expect(StorageVolumeInfo.fromMap(volumes.first.toChannelMap()), volumes.first);
+
+    final entries = await services.listDirectory(path: '/storage/6664-3431');
+    expect(entries, const <DirectoryEntry>[
+      DirectoryEntry(
+        name: 'ROMs',
+        path: '/storage/6664-3431/ROMs',
+        hasRecognizedRomSubfolders: true,
+      ),
+    ]);
+    expect(DirectoryEntry.fromMap(entries.first.toChannelMap()), entries.first);
+
+    expect(
+      await services.createDirectory(
+        parentPath: '/storage/6664-3431',
+        name: 'NewROMs',
+      ),
+      '/storage/6664-3431/NewROMs',
+    );
+    expect(
+      await services.scaffoldRomsFolder(romsRootPath: '/storage/6664-3431/NewROMs'),
+      38,
+    );
+
+    expect(recordedCalls.map((c) => c.method), [
+      'canAutoConfigure',
+      'detectStorageVolumes',
+      'listDirectory',
+      'createDirectory',
+      'scaffoldRomsFolder',
+    ]);
+    expect(recordedCalls[0].arguments, {'packageName': 'org.azahar_emu.azahar'});
+    expect(recordedCalls[2].arguments, {'path': '/storage/6664-3431'});
+    expect(recordedCalls[3].arguments, {
+      'parentPath': '/storage/6664-3431',
+      'name': 'NewROMs',
+    });
+    expect(recordedCalls[4].arguments, {
+      'romsRootPath': '/storage/6664-3431/NewROMs',
+    });
+  });
+
+  test('canAutoConfigure falls back to false on PlatformException', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
+      call,
+    ) async {
+      throw PlatformException(code: 'ERR', message: 'boom');
+    });
+
+    expect(
+      await services.canAutoConfigure(packageName: 'org.azahar_emu.azahar'),
+      isFalse,
+    );
+  });
 }
 
 void _registerPassthroughEventChannel(MethodChannel channel) {
