@@ -137,6 +137,17 @@ class AutoConfigRegistryTest {
                 matches.size <= 1,
             )
         }
+
+        val expectedSonySega = mapOf(
+            "org.ppsspp.ppsspp" to "ppsspp",
+            "org.ppsspp.ppssppduo" to "ppsspp",
+            "com.armsx2" to "armsx2",
+            "com.flycast.emulator.dualscreen" to "flycast",
+        )
+        for ((pkg, expectedId) in expectedSonySega) {
+            val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
+            assertEquals("Expected exactly one configurator for $pkg", listOf(expectedId), matches.map { it.id })
+        }
     }
 }
 
