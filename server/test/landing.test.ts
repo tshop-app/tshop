@@ -44,6 +44,8 @@ describe("landing page SSR and Safari detection", () => {
     expect(html).toContain('href="/impressum"');
     expect(html).toContain('href="/suggest"');
     expect(html).toContain("Try it out");
+    expect(html).toContain("Launch demo");
+    expect(html).not.toContain("Launch /app");
     expect(html).toContain("other Android handhelds or devices");
     expect(html).toContain("GameNative");
     expect(html).toContain("DuckStation");

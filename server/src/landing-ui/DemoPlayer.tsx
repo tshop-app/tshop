@@ -130,7 +130,7 @@ export function DemoPlayer({
               </>
             ) : isSmallScreen ? (
               <a className="ts-lp-player__bar-link" href={demoSrc}>
-                Launch /app →
+                Launch demo →
               </a>
             ) : (
               <button
@@ -138,7 +138,7 @@ export function DemoPlayer({
                 className="ts-lp-player__bar-link"
                 onClick={() => setIsPlaying(true)}
               >
-                Launch /app →
+                Launch demo →
               </button>
             )}
           </div>

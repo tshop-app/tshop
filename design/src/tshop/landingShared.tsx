@@ -122,7 +122,7 @@ export function DemoPlayer({
                   className="ts-lp-player__bar-link"
                   onClick={() => setIsPlaying(true)}
                 >
-                  Launch /app →
+                  Launch demo →
                 </button>
               )}
             </div>
