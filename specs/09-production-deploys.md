@@ -119,8 +119,10 @@ flowchart TB
 ### Workflow: `.github/workflows/deploy-production.yml`
 
 Publishing a stable GitHub Release deploys the release SHA with migrations enabled.
-If that SHA has not passed staging, the deploy fails rather than substituting a
-newer commit. Re-run after staging passes. Manual deployments remain available via
+If `CI` (`deploy-staging`) for that SHA is still queued or running when the release
+is published, the workflow waits for it to finish and pass staging before deploying;
+if `CI`/staging fails or never runs for that SHA, the deploy fails rather than
+substituting a newer commit. Manual deployments remain available via
 `workflow_dispatch` (`gh workflow run deploy-production.yml`).
 
 #### Inputs
@@ -152,11 +154,13 @@ newer commit. Re-run after staging passes. Manual deployments remain available v
      find the most recent deployment whose latest status is `success` and whose
      `sha` is an ancestor of `origin/main`, and select that exact `sha`. Fail
      loudly if no green staging deployment is found.
-   - If `inputs.ref` is provided: resolve it to a full 40-char SHA (`git rev-parse`).
-     Unless `inputs.skip_staging_check == true`, verify that this SHA has a
-     `success` deployment status in the `staging` environment (or fail with a
-     clear message instructing either to let staging finish or pass
-     `skip_staging_check=true`).
+   - If `inputs.ref` is provided (or triggered by a `release` event): resolve it
+     to a full 40-char SHA (`git rev-parse`). Unless `inputs.skip_staging_check == true`,
+     verify that this SHA has a `success` deployment status in the `staging`
+     environment; if a `main` `CI` run or `staging` deployment for that SHA is
+     currently queued/in-progress (and `dry_run != true`), poll until it finishes
+     (with a 60s grace period on `release` events for `CI` to appear), failing
+     loudly if `CI`/staging fails or times out.
 3. **Render deploy plan in `$GITHUB_STEP_SUMMARY`:**
    - Target SHA + commit subject, live prod SHA, staging verification status
      (or explicit warning banner if `skip_staging_check=true`).

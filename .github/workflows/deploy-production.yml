@@ -105,8 +105,8 @@ jobs:
   plan:
     name: Resolve target SHA & deploy plan
     if: ${{ !inputs.rollback && !github.event.release.prerelease }}
-    runs-on: boat
-    timeout-minutes: 10
+    runs-on: boat-small
+    timeout-minutes: 35
     outputs:
       target_sha: ${{ steps.resolve.outputs.target_sha }}
       live_prod_sha: ${{ steps.resolve.outputs.live_prod_sha }}
@@ -122,31 +122,14 @@ jobs:
         id: resolve
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
           INPUT_REF: ${{ github.event_name == 'release' && github.sha || inputs.ref }}
           SKIP_STAGING_CHECK: ${{ inputs.skip_staging_check }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
 
-          # 1. Query live production state (tolerating bootstrap or older workers).
-          live_prod_sha="$(bun -e '
-            try {
-              const res = await fetch("https://tshop.dev/health", {
-                headers: { Accept: "application/json" },
-                signal: AbortSignal.timeout(10000),
-              });
-              if (res.ok) {
-                const body = await res.json();
-                if (typeof body?.commit === "string" && /^[0-9a-f]{40}$/i.test(body.commit)) {
-                  process.stdout.write(body.commit.toLowerCase());
-                }
-              }
-            } catch {
-              // Initial bootstrap or unreachable prod; treat live_prod_sha as unknown.
-            }
-          ')"
-
-          # 2. Resolve target SHA + enforce staging verification gate.
+          # 1. Resolve target SHA + enforce staging verification gate (waiting for in-flight CI/staging).
           target_sha=""
           staging_verified="false"
 
@@ -197,35 +180,191 @@ jobs:
             if [[ "$SKIP_STAGING_CHECK" == "true" ]]; then
               staging_verified="false"
             else
-              verified="$(TARGET_SHA="$target_sha" bun -e '
+              allow_wait="false"
+              wait_for_ci_appear_ms="0"
+              if [[ "$DRY_RUN" != "true" ]]; then
+                allow_wait="true"
+                if [[ "$EVENT_NAME" == "release" ]]; then
+                  wait_for_ci_appear_ms="60000"
+                fi
+              fi
+              verified="$(TARGET_SHA="$target_sha" ALLOW_WAIT="$allow_wait" WAIT_FOR_CI_APPEAR_MS="$wait_for_ci_appear_ms" bun -e '
                 const repo = process.env.GITHUB_REPOSITORY;
                 const sha = process.env.TARGET_SHA;
+                const allowWait = process.env.ALLOW_WAIT === "true";
+                const appearGraceMs = Number(process.env.WAIT_FOR_CI_APPEAR_MS || "0");
+                const POLL_INTERVAL_MS = 15_000;
+                const SHORT_POLL_MS = 5_000;
+                const MAX_WAIT_MS = 25 * 60 * 1000;
+                const SETTLE_WAIT_MS = 15_000;
+                const RECENT_SUCCESS_MS = 60_000;
+                const MAX_API_ERRORS = 5;
+                const ACTIVE_RUN_STATUSES = new Set([
+                  "queued",
+                  "in_progress",
+                  "requested",
+                  "waiting",
+                  "pending",
+                ]);
+                const ACTIVE_DEPLOYMENT_STATES = new Set([
+                  "queued",
+                  "in_progress",
+                  "pending",
+                ]);
                 const headers = {
                   Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
                   Accept: "application/vnd.github+json",
                 };
-                const listRes = await fetch(
-                  `https://api.github.com/repos/${repo}/deployments?environment=staging&sha=${sha}&per_page=20`,
-                  { headers },
-                );
-                if (!listRes.ok) {
-                  console.error(`Failed to query staging deployments for ${sha}: HTTP ${listRes.status}`);
-                  process.exit(1);
+
+                async function fetchJson(url: string) {
+                  const res = await fetch(url, {
+                    headers,
+                    signal: AbortSignal.timeout(15_000),
+                  });
+                  if (res.status >= 500 || res.status === 429) {
+                    throw new Error(`Transient HTTP ${res.status} for ${url}`);
+                  }
+                  if (!res.ok) {
+                    console.error(`GitHub API request failed (HTTP ${res.status}): ${url}`);
+                    process.exit(1);
+                  }
+                  return res.json();
                 }
-                const deployments = await listRes.json();
-                for (const dep of deployments) {
-                  const statusRes = await fetch(
-                    `https://api.github.com/repos/${repo}/deployments/${dep.id}/statuses?per_page=10`,
-                    { headers },
+
+                async function checkStagingDeployment() {
+                  const deployments = await fetchJson(
+                    `https://api.github.com/repos/${repo}/deployments?environment=staging&sha=${sha}&per_page=20`,
                   );
-                  if (!statusRes.ok) continue;
-                  const statuses = await statusRes.json();
-                  if (statuses[0]?.state === "success") {
-                    process.stdout.write("true");
+                  let hasActive = false;
+                  for (const dep of deployments) {
+                    if (!dep?.id) continue;
+                    const statuses = await fetchJson(
+                      `https://api.github.com/repos/${repo}/deployments/${dep.id}/statuses?per_page=10`,
+                    );
+                    const state = statuses[0]?.state;
+                    if (state === "success") {
+                      return { status: "success", deploymentId: dep.id };
+                    }
+                    if (ACTIVE_DEPLOYMENT_STATES.has(state)) {
+                      hasActive = true;
+                    }
+                  }
+                  return { status: hasActive ? "pending" : "none", deploymentId: null };
+                }
+
+                async function checkMainCiRuns() {
+                  const data = await fetchJson(
+                    `https://api.github.com/repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&branch=main&per_page=20`,
+                  );
+                  const runs = (data.workflow_runs ?? []).filter(
+                    (r: { event?: string }) =>
+                      r.event === "push" || r.event === "workflow_dispatch",
+                  );
+                  const active = runs.find((r: { status?: string }) =>
+                    ACTIVE_RUN_STATUSES.has(r.status ?? ""),
+                  );
+                  return { runs, active, latest: runs[0] ?? null };
+                }
+
+                const startedAt = Date.now();
+                let sawActive = false;
+                let settleDeadline = 0;
+                let consecutiveErrors = 0;
+
+                while (true) {
+                  try {
+                    const dep = await checkStagingDeployment();
+                    if (dep.status === "success") {
+                      console.error(`Staging deployment ${dep.deploymentId} passed for ${sha}.`);
+                      process.stdout.write("true");
+                      process.exit(0);
+                    }
+
+                    if (!allowWait) {
+                      process.stdout.write("false");
+                      process.exit(0);
+                    }
+
+                    const elapsed = Date.now() - startedAt;
+                    if (elapsed >= MAX_WAIT_MS) {
+                      console.error(
+                        `Timed out after ${Math.round(elapsed / 60_000)}m waiting for staging deployment of ${sha}.`,
+                      );
+                      process.stdout.write("false");
+                      process.exit(0);
+                    }
+
+                    if (dep.status === "pending") {
+                      sawActive = true;
+                      consecutiveErrors = 0;
+                      console.error(
+                        `Staging deployment for ${sha?.slice(0, 7)} is still in progress (${Math.round(elapsed / 1000)}s elapsed); polling again in ${POLL_INTERVAL_MS / 1000}s...`,
+                      );
+                      await Bun.sleep(POLL_INTERVAL_MS);
+                      continue;
+                    }
+
+                    const ci = await checkMainCiRuns();
+                    consecutiveErrors = 0;
+
+                    if (ci.active) {
+                      sawActive = true;
+                      console.error(
+                        `Waiting for CI run #${ci.active.id} (${ci.active.status}) to complete staging deployment for ${sha?.slice(0, 7)} (${Math.round(elapsed / 1000)}s elapsed): ${ci.active.html_url}`,
+                      );
+                      await Bun.sleep(POLL_INTERVAL_MS);
+                      continue;
+                    }
+
+                    const latestUpdatedAt = ci.latest?.updated_at
+                      ? Date.parse(ci.latest.updated_at)
+                      : 0;
+                    const recentlySucceeded =
+                      ci.latest?.conclusion === "success" &&
+                      (sawActive || Date.now() - latestUpdatedAt < RECENT_SUCCESS_MS);
+                    if (recentlySucceeded) {
+                      if (settleDeadline === 0) {
+                        settleDeadline = Date.now() + SETTLE_WAIT_MS;
+                      }
+                      if (Date.now() < settleDeadline) {
+                        console.error(
+                          `CI run #${ci.latest.id} succeeded; waiting briefly for staging deployment status to settle...`,
+                        );
+                        await Bun.sleep(SHORT_POLL_MS);
+                        continue;
+                      }
+                    }
+
+                    if (ci.runs.length === 0 && elapsed < appearGraceMs) {
+                      console.error(
+                        `No CI run on main found yet for ${sha?.slice(0, 7)} (${Math.round(elapsed / 1000)}s elapsed); waiting up to ${appearGraceMs / 1000}s for CI to start...`,
+                      );
+                      await Bun.sleep(SHORT_POLL_MS);
+                      continue;
+                    }
+
+                    if (ci.latest) {
+                      console.error(
+                        `CI run #${ci.latest.id} for ${sha?.slice(0, 7)} completed with conclusion=${ci.latest.conclusion ?? "unknown"} without a passing staging deployment: ${ci.latest.html_url}`,
+                      );
+                    } else {
+                      console.error(
+                        `No active CI run on main or passing staging deployment found for ${sha?.slice(0, 7)}.`,
+                      );
+                    }
+                    process.stdout.write("false");
                     process.exit(0);
+                  } catch (err) {
+                    consecutiveErrors += 1;
+                    console.error(
+                      `Transient error checking staging status (${consecutiveErrors}/${MAX_API_ERRORS}): ${err instanceof Error ? err.message : String(err)}`,
+                    );
+                    if (consecutiveErrors >= MAX_API_ERRORS) {
+                      process.exit(1);
+                    }
+                    await Bun.sleep(POLL_INTERVAL_MS);
                   }
                 }
-                process.stdout.write("false");
               ')"
               if [[ "$verified" != "true" ]]; then
                 echo "::error::Commit ${target_sha} does not have a passing staging deployment. Wait for deploy-staging to pass or re-run with skip_staging_check=true."
@@ -234,6 +373,24 @@ jobs:
               staging_verified="true"
             fi
           fi
+
+          # 2. Query live production state (tolerating bootstrap or older workers).
+          live_prod_sha="$(bun -e '
+            try {
+              const res = await fetch("https://tshop.dev/health", {
+                headers: { Accept: "application/json" },
+                signal: AbortSignal.timeout(10000),
+              });
+              if (res.ok) {
+                const body = await res.json();
+                if (typeof body?.commit === "string" && /^[0-9a-f]{40}$/i.test(body.commit)) {
+                  process.stdout.write(body.commit.toLowerCase());
+                }
+              }
+            } catch {
+              // Initial bootstrap or unreachable prod; treat live_prod_sha as unknown.
+            }
+          ')"
 
           target_subject="$(git log -1 --format='%s' "$target_sha")"
 
