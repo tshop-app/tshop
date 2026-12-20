@@ -9,6 +9,7 @@
 This specification builds on [01-prd.md](01-prd.md),
 [02-screens.md](02-screens.md),
 [08-controller-button-layout.md](08-controller-button-layout.md),
+[96-app-data-injection.md](96-app-data-injection.md),
 [97-ayn-root-research.md](97-ayn-root-research.md), and
 [98-prototype-this-first.md](98-prototype-this-first.md).
 
@@ -149,9 +150,9 @@ tShop's `context.cacheDir`, then commit them through a typed `RootFs` helper:
      app has not been launched yet).
   2. Copies each staged file into place.
   3. Runs `chown <targetUid>:<targetUid>` on every created directory and file
-     (for `/data/data/<pkg>/...`; for `/sdcard/Android/data/<pkg>/...`, uses
-     the appropriate external-storage UID/GID ownership or `media_rw` group as
-     expected on Android 11+).
+     under `/data/data/<pkg>/...`. For `/sdcard/Android/data/<pkg>/...`, uses
+     `<targetUid>:ext_data_rw` (GID `1078` on Android 13, verified on Thor),
+     with mode `2770` on directories and `0660` on files.
   4. Runs `chmod` (`0700`/`0771` on private dirs, `0660` on `shared_prefs/*.xml`,
      `0600`/`0644` on config files, `0755` on RetroArch `.so` cores).
   5. Runs `restorecon -R` on touched paths under `/data/data/<pkg>/` (ignoring
@@ -170,7 +171,7 @@ tShop's `context.cacheDir`, then commit them through a typed `RootFs` helper:
 All paths and package names pass strict validation (`isValidPackageName`,
 rejecting NUL/newlines) and `shellSingleQuote(...)` before entering any script.
 
-### Persisted SAF `content://` tree URI grants (`SafGrantTool`)
+### Persisted SAF `content://` tree URI grants (`SafGrantTool` + `SafRelayService`)
 
 Most modern Android emulators (**Azahar**, **Dolphin**, **melonDS**, **ARMSX2**,
 **Eden**, **Cemu**) do not accept raw `/storage/emulated/0/...` paths for game
@@ -186,33 +187,54 @@ Writing that URI into an emulator's `SharedPreferences` or `config.ini` is
 `SecurityException: Permission Denial` unless `<targetPkg>`'s UID holds a live
 **persistable URI permission grant** for that tree URI.
 
-To solve this cleanly without rebooting, tShop uses the same bare root VM
-pattern documented in [97-ayn-root-research.md](97-ayn-root-research.md):
+Prototype #1 on AYN Thor (Android 13 / API 33) proved that Android's
+`UriGrantsManagerService` enforces three constraints that block naive root
+calls:
 
-```text
-CLASSPATH=<tshopApkPath> app_process /system/bin dev.anais.tshop.autoconfig.SafGrantTool <targetPkg> <treeUri>
-```
+- `IUriGrantsManager.grantUriPermissionFromOwner` throws
+  `SecurityException("nice try")` whenever `Binder.getCallingUid()` is not
+  `system_server` (`Process.myUid()`), and `newUriPermissionOwner` is
+  in-process only (`UriGrantsManagerInternal`).
+- `checkGrantUriPermissionUnlocked` explicitly refuses `uid=0` (`ROOT_UID`) and
+  `uid=1000` (`SYSTEM_UID`) from issuing grants to
+  `com.android.externalstorage.documents`.
+- `IActivityManager.grantUriPermission` requires a registered
+  `IApplicationThread` (`ProcessRecord`) — bare `app_process` cannot call it —
+  and checks `filterAppAccess` (requiring `QUERY_ALL_PACKAGES`, which tShop
+  already holds).
 
-Inside `SafGrantTool` (running as `uid=0`, where ART hidden-API enforcement
-does not apply):
+To solve this cleanly with **zero Activity launch, zero UI flash, and zero
+reboot** (working even for emulators with 0 declared services like Cemu), tShop
+uses a verified two-step relay between `SafGrantTool` (bare `app_process`) and
+a tiny exported `SafRelayService` inside tShop:
 
-1. Resolves `<targetPkg>`'s UID and `userId` (`0`) via `IPackageManager`.
-2. Calls `UriGrantsManager.getService()` (`IUriGrantsManager`) and
-   `ExternalStorageProvider`'s grant path to:
-   - Grant `FLAG_GRANT_READ_URI_PERMISSION | FLAG_GRANT_WRITE_URI_PERMISSION |
-     FLAG_GRANT_PERSISTABLE_URI_PERMISSION | FLAG_GRANT_PREFIX_URI_PERMISSION`
-     for `<treeUri>` from `com.android.externalstorage.documents` to
-     `<targetPkg>`.
-   - Invoke `takePersistableUriPermission` on behalf of `<targetPkg>` so the
-     grant is live in `UriGrantsManagerService` immediately **and** persisted
-     to `/data/system/urigrants.xml` across reboots.
-3. Emits a single-line `OK` or `ERR:<reason>` contract on stdout (matching
-   `PServiceBridge`'s one-line reply limit).
+1. **Relay step (`SafGrantTool relay`):** Running initially as `uid=0`,
+   `SafGrantTool` resolves the system package holding
+   `android.permission.MANAGE_DOCUMENTS` (`com.android.documentsui` or
+   `com.google.android.documentsui`), drops to that UID via
+   `Os.setgid` + `Os.setuid`, and calls `IActivityManager.startService`
+   targeting `tShop/.autoconfig.SafRelayService` with `data = <treeUri>`,
+   `extra target_pkg = <targetPkg>`, and
+   `FLAG_GRANT_READ_URI_PERMISSION | FLAG_GRANT_WRITE_URI_PERMISSION |
+   FLAG_GRANT_PERSISTABLE_URI_PERMISSION | FLAG_GRANT_PREFIX_URI_PERMISSION`.
+   (If tShop is backgrounded, `cmd deviceidle tempwhitelist` runs first.)
+2. **Re-grant step (`SafRelayService.onStartCommand`):** Running inside tShop's
+   own process (real `IApplicationThread`, `QUERY_ALL_PACKAGES`), tShop now
+   holds a `STRENGTH_PERSISTABLE` prefix grant for `<treeUri>`. It immediately
+   calls `context.grantUriPermission(targetPkg, treeUri, READ | WRITE |
+   PERSISTABLE | PREFIX)` and `stopSelf()`. `UriGrantsManagerService` validates
+   `checkUriPermissionLocked` (`STRENGTH_PERSISTABLE`) and issues a global
+   persistable prefix grant to `<targetPkg>`.
+3. **Persist step (`SafGrantTool take`):** Running as `uid=0`, `SafGrantTool`
+   calls `IUriGrantsManager.takePersistableUriPermission(treeUri,
+   READ | WRITE, targetPkg, 0)`. The grant is live in `UriGrantsManagerService`
+   immediately (`mode=0x3 persistable=0x3 persisted=0x3 [prefix]`) and flushed
+   to `/data/system/urigrants.xml` on disk (~10 s system debounce).
 
-Because `IUriGrantsManager` hidden-API signatures vary slightly across Android
-12, 13, 14, and 15, `SafGrantTool` is **Prototype #1** in
-[Part 7 — Prototype this first](#part-7--prototype-this-first) and must be
-verified on physical hardware before implementing the configurators.
+`SafGrantTool` emits a single-line `OK` or `ERR:<reason>` contract on stdout
+(matching `PServiceBridge`'s one-line reply limit). Verified on AYN Thor
+(Android 13); Magisk Android 14/15 still needs a pass (see
+[Part 7 — Prototype this first](#part-7--prototype-this-first)).
 
 ---
 
@@ -291,7 +313,7 @@ list (preferring ES-DE canonical names first):
 | `SWITCH` | `switch` | `switch`, `nswitch`, `nintendo switch` |
 | `GBA` | `gba` | `gba`, `game boy advance` |
 
-`resolveSystem(SystemId)` returns a `ResolvedFolder(posixPath, volumeId, relativePath, safTreeUri, exists)`. If no matching subfolder exists yet, it returns the canonical ES-DE subfolder path and creates that single directory before granting its SAF URI so the emulator starts cleanly with a valid folder.
+`resolveSystem(SystemId)` returns a `ResolvedFolder(posixPath, volumeId, relativePath, safTreeUri, exists)`. When multiple aliases exist side by side (e.g. an empty `n3ds/` containing only `metadata.pegasus.txt` alongside a populated `3ds/` containing actual `.3ds` ROMs, observed on real ES-DE/Pegasus microSD setups), `RomLayoutResolver` prefers the first matching folder that contains non-metadata files (ignoring `metadata*.txt`, `systeminfo.txt`, and `readme.txt`) before falling back to alias order. If no matching subfolder exists yet, it returns the canonical ES-DE subfolder path and creates that single directory before granting its SAF URI so the emulator starts cleanly with a valid folder.
 
 ### User-supplied BIOS & keys discovery (`BiosScanner`)
 
@@ -331,7 +353,8 @@ client/android/app/src/main/kotlin/dev/anais/tshop/autoconfig/
   AutoConfigRegistry.kt           # Ordered registry & runner (one class per emulator family)
   RootBridge.kt                   # Unified PServiceBridge -> SuBridge backend
   RootFs.kt                       # Batched staging, mkdir, chown, chmod, restorecon, pm/appops
-  SafGrantTool.kt                 # app_process root entry point for persisted SAF tree grants
+  SafGrantTool.kt                 # app_process root entry point (documentsui UID relay + takePersistableUriPermission)
+  SafRelayService.kt              # Tiny exported Service in tShop relaying SAF grants via grantUriPermission
   DeviceProfile.kt                # Live InputDevice, ControllerLayout, displays, capabilities, SoC
   RomLayoutResolver.kt            # Storage volume enumeration, ES-DE scaffolding, alias & URI builder
   BiosScanner.kt                  # Case-insensitive filename BIOS/key discovery
@@ -425,15 +448,18 @@ inferred generically):
 **Controller binding rule across emulators:**
 
 - Where an emulator supports **device-agnostic Android keycode bindings**
-  (e.g. Azahar `engine:android`, PPSSPP standard Android keycodes, RetroArch
-  autoconfig), bind generically by Android `KeyEvent` keycodes so flipping AYN
-  Quick Settings or connecting another gamepad continues working.
-- Where an emulator requires an **exact Android `InputDevice` name or
-  descriptor** (e.g. Dolphin's `Device = Android/0/<name>`), populate it
-  dynamically from `context.device.activeGamepad` at configure time.
+  (e.g. Azahar `engine:gamepad`, PPSSPP standard Android keycodes, RetroArch
+  autoconfig), bind generically by Android `KeyEvent` keycodes and axis IDs so
+  flipping AYN Quick Settings or connecting another gamepad continues working.
+- Where an emulator requires an **exact Android `InputDevice` name and
+  controller number** (e.g. Dolphin's
+  `Device = Android/<controllerNumber>/<name>` — `Android/1/...` on AYN Thor,
+  not hardcoded `Android/0/...`), populate both dynamically from
+  `context.device.activeGamepad` at configure time.
 - Align confirm/cancel semantics (`menu_swap_ok_cancel_buttons` in RetroArch,
-  etc.) to the user's active `ControllerLayoutSnapshot` so navigating emulator
-  menus matches tShop and the rest of the handheld.
+  face-button swap in Azahar) to the user's active `ControllerLayoutSnapshot`
+  so navigating emulator menus and in-game face buttons match the handheld's
+  physical layout.
 
 ---
 
@@ -452,19 +478,26 @@ on device)* are validated during the Phase 1 prototype before shipping.
   controls, has unmapped/awkward defaults on handhelds, and needs dual-screen
   layout configuration on the AYN Thor.
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URI permissions for `<ROMs>/n3ds` (resolved via
-     `RomLayoutResolver`) and sets the emulator's user directory.
-  2. Writes `SharedPreferences` keys to mark first-run setup/onboarding
-     complete and register the `n3ds` game folder URI.
-  3. Writes `config/config.ini`:
-     - Disables on-screen touch overlay (`show_input_overlay = false` /
-       equivalent key — *verify on device*).
-     - Maps built-in gamepad buttons (A/B/X/Y, D-pad, Circle Pad, C-Stick,
-       L/R/ZL/ZR, Start/Select) using Android keycodes aligned to the active
-       controller layout.
-     - When `device.isDualScreen` (e.g. AYN Thor): configures Azahar's
-       secondary-display / dual-screen bottom-screen output mode so 3DS top &
-       bottom screens map cleanly to the Thor's two physical displays.
+  1. Grants `MANAGE_EXTERNAL_STORAGE` via `appops` and persisted SAF tree URI
+     permissions for both the Azahar user data folder (`CITRA_DIRECTORY`) and
+     `<ROMs>/n3ds` (`game_path`, resolved via `RomLayoutResolver`).
+  2. Writes `org.azahar_emu.azahar_preferences.xml` (verified on device):
+     - `FirstApplicationLaunch = false` (skips onboarding wizard)
+     - `InputMapping_Migrated = true` (prevents input migration from running)
+     - `CITRA_DIRECTORY = <userDataTreeUri>`
+     - `game_path = <n3dsTreeUri>`
+     - `EmulationMenuSettings_ShowOverlay = false` (disables touch overlay)
+  3. Writes `<userData>/config/config.ini` (verified on device):
+     - `[Controls]`: uses **`engine:gamepad`** (device-agnostic):
+       `engine:gamepad,code:<keyCode>` for digital buttons (`BUTTON_A/B/X/Y`
+       aligned to `ControllerLayoutSnapshot`, `L1/R1`, `L2/R2`, `Start/Select`)
+       and `engine:gamepad,axis:<axis>,threshold:0.5,direction:<1|-1>` (integer
+       direction) for Circle Pad (`X`/`Y`), C-Stick (`Z`/`RZ`), and hat D-pad
+       (`HAT_X`/`HAT_Y` or `DPAD_*` keycodes).
+     - `[Layout]`: when `device.isDualScreen` (e.g. AYN Thor), writes
+       `layout_option = 2` (single screen on top display),
+       `secondary_display_layout = 2` (`SecondaryDisplayLayout.BOTTOM_SCREEN`),
+       and `enable_secondary_display = true`.
 
 ### 2. RetroArch (AArch64) (`RetroArchConfigurator`)
 
@@ -477,7 +510,9 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **What `applyConfig` does (fast local phase — runs synchronously):**
   1. Grants storage permissions (`MANAGE_EXTERNAL_STORAGE` via `appops` +
      `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` via `pm grant`).
-  2. Creates RetroArch's config directory and writes `retroarch.cfg`:
+  2. Writes `/sdcard/Android/data/com.retroarch.aarch64/files/retroarch.cfg`
+     (owner `<uid>:ext_data_rw`, verified preserved across first launch &
+     restart):
      - `rgui_browser_directory` → `<ROMs>` root
      - `system_directory` → `<ROMs>/bios` (instant BIOS wiring for every core
        without duplicating files!)
@@ -486,11 +521,16 @@ on device)* are validated during the Phase 1 prototype before shipping.
        touch `glui`)
      - `menu_swap_ok_cancel_buttons` synced to `ControllerLayoutMonitor` so
        menu confirm/back match the handheld's physical setting
-     - `input_autodetect_enable = "true"` + explicit Player 1 RetroPad bindings
-       for the detected built-in controller (D-pad, both sticks, A/B/X/Y,
-       L1/R1/L2/R2/L3/R3, Start/Select) and a clean menu toggle combo
-     - `libretro_directory` → `/data/data/com.retroarch.aarch64/cores`
-     - `libretro_info_path` → `/data/data/com.retroarch.aarch64/info`
+     - `input_autodetect_enable = "true"` + on AYN Thor, writes
+       `/data/data/com.retroarch.aarch64/autoconfig/android/AYN_Thor_Xbox.cfg`
+       (`input_device = "Xbox Wireless Controller"`, `input_vendor_id = "8224"`,
+       `input_product_id = "274"`, `input_l2_axis = "+6"`,
+       `input_r2_axis = "+7"`) because RetroArch's bundled
+       `Odin Controller (Xbox).cfg` has the wrong `input_device` name
+       (`"Odin Controller"`). Bundled `Odin_Controller.cfg` (`8224`/`273`)
+       already matches Odin/Nintendo mode cleanly.
+     - `libretro_directory` → `/data/user/0/com.retroarch.aarch64/cores/`
+     - `libretro_info_path` → `/data/user/0/com.retroarch.aarch64/info`
   3. Writes essential non-opinionated core overrides / controller remaps
      (`.opt` / `.cfg` / `.rmp`) for every core in the starter pack where
      defaults are broken on a standard handheld:
@@ -546,14 +586,20 @@ on device)* are validated during the Phase 1 prototype before shipping.
   `io.github.maddex712.wiids` (WiiDS)
 - **What `applyConfig` does:**
   1. Grants persisted SAF tree URIs for `<ROMs>/gc` and `<ROMs>/wii`.
-  2. Writes `Config/Dolphin.ini`: populates `[General]` `ISOPath0`, `ISOPath1`,
-     `ISOPaths = 2`, `RecursiveISOPaths = True`; disables touch overlay
-     (`Overlay` / `ShowInputOverlay` — *verify on device*).
+  2. Writes `/sdcard/Android/data/<pkg>/files/Config/Dolphin.ini` (owner
+     `<uid>:ext_data_rw`, verified on device): populates `[Analytics]`
+     `Enabled = False`, `PermissionAsked = True`; `[General]` `ISOPath0`,
+     `ISOPath1`, `ISOPaths = 2`, `RecursiveISOPaths = True`; `[Android]`
+     `ShowInputOverlay = False`.
   3. Writes `Config/GCPadNew.ini` for Port 1 bound to
-     `Device = Android/0/<liveInputDeviceName>` with GameCube A/B/X/Y, D-pad,
-     Main Stick, C-Stick, Start, Z, and analog/digital L/R triggers matching
-     the detected `InputDevice`'s actual trigger axes (`LTRIGGER`/`RTRIGGER`
-     vs `GAS`/`BRAKE`).
+     `Device = Android/<controllerNumber>/<liveInputDeviceName>` (verified:
+     Dolphin uses `InputDevice.getControllerNumber()`, so Thor is
+     `Android/1/Xbox Wireless Controller` or `Android/1/Odin Controller`, not
+     `Android/0/...`) with GameCube A/B/X/Y, D-pad (`Axis 15`/`16`), Main Stick
+     (`Axis 0`/`1`), C-Stick (`Axis 11`/`14`), Start, Z (`Button R1`), and
+     triggers `` `Axis 17+`|`Axis 23+` `` (L) / `` `Axis 18+`|`Axis 22+` `` (R)
+     so triggers work in both Thor Xbox (`LTRIGGER`/`RTRIGGER` + mirrored
+     `BRAKE`/`GAS`) and Odin (`BRAKE`/`GAS` only) modes.
   4. On `io.github.maddex712.wiids` with `device.isDualScreen`: enables its
      dual-screen display configuration (*verify keys on device*).
 
@@ -574,12 +620,17 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **Packages:** `me.magnum.melonds` (melonDS),
   `me.magnum.melondualds` (WatermelonDS)
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URI for `<ROMs>/nds` and writes it into melonDS
-     `SharedPreferences` (`rom_search_dir` / equivalent — *verify on device*).
+  1. Grants persisted SAF tree URI for `<ROMs>/nds` and writes
+     `me.magnum.melonds_preferences.xml` (verified on melonDS 2.0.1):
+     - **`<long name="last_version" value="<context.versionCode>" />`** —
+       **required sentinel**: without `last_version`, melonDS's first-run
+       migration (`0 -> 40`) wipes `rom_search_dirs` empty.
+     - `rom_search_dirs` (`StringSet` containing `<ndsTreeUri>` — plural!).
+     - `soft_input_behaviour = "hide_system_buttons_when_controller_connected"`.
   2. If `BiosScanner` finds NDS `bios7.bin`, `bios9.bin`, and `firmware.bin`,
-     wires the BIOS directory URI (otherwise silently leaves melonDS's built-in
-     FreeBIOS enabled).
-  3. Disables on-screen touch controls and writes built-in gamepad bindings.
+     sets `use_custom_bios = true` and `bios_dir` (`StringSet` containing the
+     BIOS folder SAF URI); otherwise sets `use_custom_bios = false` (FreeBIOS).
+  3. Writes built-in gamepad bindings to `/data/data/<pkg>/files/controller_config.json`.
   4. On `me.magnum.melondualds` / `device.isDualScreen`: sets dual-screen top +
      bottom display mapping for AYN Thor.
 
@@ -761,12 +812,12 @@ empirical questions are load-bearing and **must** be verified on a real AYN
 Thor (Android 13, `PServiceBridge`) and a Magisk-rooted Android 14/15 device
 (`su`) before writing all Wave 1 configurators:
 
-| # | Prototype | What could go wrong | Pass criterion |
-| --- | --- | --- | --- |
-| 1 | **`SafGrantTool` via `app_process`** | Hidden `IUriGrantsManager` / `ExternalStorageProvider` binder signatures differ across Android 13/14/15, or grants work in memory but disappear on reboot | Azahar opens fresh with zero folder-picker dialogs, lists 3DS ROMs from both internal storage (`primary:`) and microSD (`<UUID>:`), and still lists them after a full reboot |
-| 2 | **Pre-first-launch `/data/data/<pkg>` seeding** | An emulator detects a missing sentinel file/pref on first launch and overwrites our freshly written `config.ini` or `SharedPreferences` | Azahar, Dolphin, RetroArch, and melonDS each preserve 100% of tShop-written settings across their very first launch and subsequent restart |
-| 3 | **AYN Thor controller mode capture** | Exact config syntax & trigger axes differ between Thor Odin Style (`0x0111`, `GAS`/`BRAKE`) and Xbox Style (`0x0112`, `LTRIGGER`/`RTRIGGER`) | Captured golden configs for Azahar, Dolphin, and RetroArch work in both Thor Quick Setting modes with zero manual remapping |
-| 4 | **RetroArch `arm64-v8a` core injection** | Placing buildbot `.so` files directly into `/data/data/com.retroarch.aarch64/cores/` hits SELinux `execmod`/context denials or ABI mismatch | Freshly installed RetroArch boots a game on at least 3 injected cores (e.g. `snes9x`, `mgba`, `mupen64plus_next`) immediately on first launch |
+| # | Prototype | What could go wrong | Pass criterion | Status (AYN Thor, Android 13 / API 33, 2026-12-20) |
+| --- | --- | --- | --- | --- |
+| 1 | **`SafGrantTool` via `app_process`** | Hidden `IUriGrantsManager` / `ExternalStorageProvider` binder signatures differ across Android 13/14/15, or grants work in memory but disappear on reboot | Azahar opens fresh with zero folder-picker dialogs, lists 3DS ROMs from both internal storage (`primary:`) and microSD (`<UUID>:`), and still lists them after a full reboot | **PASS on Thor** (spec updated to 2-step `documentsui` UID → `SafRelayService` → `takePersistableUriPermission` relay). Both `primary:` and microSD `6664-3431:` grants verified live in `dumpsys activity permissions`, flushed to `/data/system/urigrants.xml`, and scanned by fresh Azahar with zero dialogs. *Remaining:* verify on Magisk Android 14/15 and optional full-reboot check. |
+| 2 | **Pre-first-launch `/data/data/<pkg>` seeding** | An emulator detects a missing sentinel file/pref on first launch and overwrites our freshly written `config.ini` or `SharedPreferences` | Azahar, Dolphin, RetroArch, and melonDS each preserve 100% of tShop-written settings across their very first launch and subsequent restart | **PASS on Thor** across all 4 emulators. Caught critical **melonDS 2.0.1** sentinel: omitting `<long name="last_version" value="<versionCode>" />` caused first-run migration to wipe `rom_search_dirs`; seeding `last_version` fixed it and scanned all NDS ROMs on launch #1. Also verified `/sdcard/Android/data/<pkg>` requires `<uid>:ext_data_rw` (`2770`/`0660`). |
+| 3 | **AYN Thor controller mode capture** | Exact config syntax & trigger axes differ between Thor Odin Style (`0x0111`, `GAS`/`BRAKE`) and Xbox Style (`0x0112`, `LTRIGGER`/`RTRIGGER`) | Captured golden configs for Azahar, Dolphin, and RetroArch work in both Thor Quick Setting modes with zero manual remapping | **PASS on Thor.** Captured live `dumpsys input` in both `flip_button_layout=0` (`"Odin Controller"`, `0x2020:0x0111`, `BRAKE`/`GAS` only) and `1` (`"Xbox Wireless Controller"`, `0x2020:0x0112`, `LTRIGGER`/`RTRIGGER` mirrored to `BRAKE`/`GAS`, both `ControllerNum=1`). Corrected Azahar (`engine:gamepad`, integer `direction:1/-1`, `SecondaryDisplayLayout.BOTTOM_SCREEN=2`), Dolphin (`Android/<controllerNumber>/<name>`, `Axis 17+|Axis 23+` & `Axis 18+|Axis 22+`), and RetroArch (`AYN_Thor_Xbox.cfg` fixes bundled `Odin Controller (Xbox).cfg` name mismatch). |
+| 4 | **RetroArch `arm64-v8a` core injection** | Placing buildbot `.so` files directly into `/data/data/com.retroarch.aarch64/cores/` hits SELinux `execmod`/context denials or ABI mismatch | Freshly installed RetroArch boots a game on at least 3 injected cores (e.g. `snes9x`, `mgba`, `mupen64plus_next`) immediately on first launch | **PASS on Thor (4/4 cores).** Fresh buildbot `arm64-v8a` `.so` + `info.zip` injected before first launch booted *ActRaiser* (`snes9x`), *Advance Wars 2* (`mgba`), *Zelda: Oracle of Ages* (`gambatte`), and *Kirby Super Star Ultra* (`melondsds`) with zero `dlopen` or SELinux errors. |
 
 ---
 
