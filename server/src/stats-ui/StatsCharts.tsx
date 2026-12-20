@@ -1,6 +1,9 @@
-import type { StatsDocument } from "@tshop/shared/stats";
+import type {
+  StatsDocument,
+  StatsFailureDailyPoint,
+} from "@tshop/shared/stats";
 import type { CategoryId } from "@tshop/shared/types";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   aggregateWeeklyFailures,
   aggregateWeeklySeries,
@@ -45,6 +48,10 @@ export interface AppWeeklySparkChartProps {
 export interface IntentSplitBarProps {
   installs: number;
   updates: number;
+}
+
+export interface DailyFailureLineChartProps {
+  points: ReadonlyArray<StatsFailureDailyPoint>;
 }
 
 export function WeeklyActivityChart({
@@ -691,6 +698,292 @@ function FailuresBarSvg({
       )}
     </>
   );
+}
+
+export function DailyFailureLineChart({ points }: DailyFailureLineChartProps) {
+  const gradientId = useId();
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const maxTotal = Math.max(0, ...points.map((p) => p.total));
+  const total30d = points.reduce((sum, p) => sum + p.total, 0);
+  const avgPerDay = points.length > 0 ? total30d / points.length : 0;
+
+  let peakIndex = Math.max(0, points.length - 1);
+  for (let i = 0; i < points.length; i += 1) {
+    const pt = points[i];
+    const best = points[peakIndex];
+    if (pt && best && pt.total >= best.total) {
+      peakIndex = i;
+    }
+  }
+
+  const peakPoint = points[peakIndex] ?? null;
+  const resolvedIndex = activeIndex !== null ? activeIndex : peakIndex;
+  const activePoint = points[resolvedIndex] ?? null;
+  const yCeiling = niceCeiling(maxTotal);
+  const spikeThreshold = Math.max(2, avgPerDay * 2);
+
+  if (maxTotal === 0) {
+    return (
+      <div className="ts-stats-line-panel">
+        <div className="ts-stats-line-panel__head">
+          <h4>Daily failed installs (last {points.length || 30} UTC days)</h4>
+        </div>
+        <div className="ts-stats-empty-chart">
+          No install failures recorded in the last {points.length || 30} days.
+        </div>
+      </div>
+    );
+  }
+
+  const count = points.length;
+  const stepX = count > 1 ? PLOT_WIDTH / (count - 1) : 0;
+  const coords = points.map((pt, idx) => {
+    const x = count > 1 ? PLOT_LEFT + idx * stepX : PLOT_LEFT + PLOT_WIDTH / 2;
+    const y = PLOT_BOTTOM - (pt.total / yCeiling) * PLOT_HEIGHT;
+    return { x, y, pt };
+  });
+
+  const linePoints = coords
+    .map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+    .join(" ");
+  const firstCoord = coords[0];
+  const lastCoord = coords.at(-1);
+  const areaPath =
+    firstCoord && lastCoord
+      ? [
+          `M ${firstCoord.x.toFixed(1)} ${PLOT_BOTTOM}`,
+          ...coords.map((c) => `L ${c.x.toFixed(1)} ${c.y.toFixed(1)}`),
+          `L ${lastCoord.x.toFixed(1)} ${PLOT_BOTTOM}`,
+          "Z",
+        ].join(" ")
+      : "";
+
+  const avgY = PLOT_BOTTOM - (avgPerDay / yCeiling) * PLOT_HEIGHT;
+  const tickIndices = buildDailyTickIndices(count);
+  const activeCoord = coords[resolvedIndex] ?? null;
+
+  return (
+    <div className="ts-stats-line-panel">
+      <div className="ts-stats-line-panel__head">
+        <div className="ts-stats-line-panel__title-group">
+          <h4>Daily failed installs (last {count} UTC days)</h4>
+          <span className="ts-stats-line-panel__stats">
+            {peakPoint ? (
+              <>
+                Peak <strong>{peakPoint.total.toLocaleString("en-US")}</strong>{" "}
+                ({formatShortWeek(peakPoint.utcDay)})
+              </>
+            ) : null}
+            <span className="ts-stats-readout__sep">·</span>
+            Avg {avgPerDay.toFixed(1)}/day
+          </span>
+        </div>
+
+        {activePoint ? (
+          <div className="ts-stats-readout" aria-live="polite">
+            <strong>{formatShortWeek(activePoint.utcDay)}</strong>
+            <span className="ts-stats-readout__sep">·</span>
+            <span>
+              {activePoint.total.toLocaleString("en-US")}{" "}
+              {activePoint.total === 1 ? "failure" : "failures"}
+            </span>
+            {activePoint.source > 0 ? (
+              <>
+                <span className="ts-stats-readout__sep">·</span>
+                <span>{activePoint.source} source</span>
+              </>
+            ) : null}
+            {activePoint.user > 0 ? (
+              <>
+                <span className="ts-stats-readout__sep">·</span>
+                <span>{activePoint.user} user</span>
+              </>
+            ) : null}
+            {activePoint.compat > 0 ? (
+              <>
+                <span className="ts-stats-readout__sep">·</span>
+                <span>{activePoint.compat} compat</span>
+              </>
+            ) : null}
+            {activePoint.installer > 0 ? (
+              <>
+                <span className="ts-stats-readout__sep">·</span>
+                <span>{activePoint.installer} installer</span>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="ts-stats-svg-wrap">
+        <svg
+          className="ts-stats-svg"
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          role="img"
+          aria-label={`Daily failed installs line chart over the last ${count} UTC days`}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="0%"
+                stopColor="var(--ts-stats-fail-source)"
+                stopOpacity="0.24"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--ts-stats-fail-source)"
+                stopOpacity="0.01"
+              />
+            </linearGradient>
+          </defs>
+
+          {[0, 0.5, 1].map((frac) => {
+            const y = PLOT_BOTTOM - frac * PLOT_HEIGHT;
+            const val = Math.round(frac * yCeiling);
+            return (
+              <g key={frac}>
+                <line
+                  x1={PLOT_LEFT}
+                  x2={PLOT_RIGHT}
+                  y1={y}
+                  y2={y}
+                  className="ts-stats-gridline"
+                />
+                <text
+                  x={PLOT_LEFT - 6}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  className="ts-stats-axis"
+                >
+                  {val.toLocaleString("en-US")}
+                </text>
+              </g>
+            );
+          })}
+
+          {avgPerDay > 0 ? (
+            <g>
+              <line
+                x1={PLOT_LEFT}
+                x2={PLOT_RIGHT}
+                y1={avgY}
+                y2={avgY}
+                className="ts-stats-avg-line"
+              />
+              <text
+                x={PLOT_RIGHT}
+                y={Math.max(PLOT_TOP + 9, avgY - 4)}
+                textAnchor="end"
+                className="ts-stats-avg-label"
+              >
+                avg {avgPerDay.toFixed(1)}
+              </text>
+            </g>
+          ) : null}
+
+          {areaPath ? <path d={areaPath} fill={`url(#${gradientId})`} /> : null}
+
+          <polyline
+            points={linePoints}
+            fill="none"
+            className="ts-stats-line-stroke"
+          />
+
+          {activeCoord ? (
+            <line
+              x1={activeCoord.x}
+              x2={activeCoord.x}
+              y1={PLOT_TOP}
+              y2={PLOT_BOTTOM}
+              className="ts-stats-crosshair"
+            />
+          ) : null}
+
+          {coords.map(({ x, y, pt }, idx) => {
+            const isActive = resolvedIndex === idx;
+            const isSpike = pt.total >= spikeThreshold;
+            const hitW = count > 1 ? stepX : PLOT_WIDTH;
+            const hitX = Math.max(PLOT_LEFT, x - hitW / 2);
+            const clampedHitW = Math.min(hitW, PLOT_RIGHT - hitX);
+
+            return (
+              <g
+                key={pt.utcDay}
+                className={`ts-stats-point-group${isActive ? " is-active" : ""}`}
+                tabIndex={0}
+                role="button"
+                aria-label={`${pt.utcDay}: ${pt.total} install ${
+                  pt.total === 1 ? "failure" : "failures"
+                }`}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
+                onMouseLeave={() => setActiveIndex(null)}
+              >
+                <rect
+                  x={hitX}
+                  y={PLOT_TOP}
+                  width={Math.max(6, clampedHitW)}
+                  height={PLOT_HEIGHT}
+                  className="ts-stats-bar-hit"
+                />
+                {isActive ? (
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={5.5}
+                    className="ts-stats-line-dot-halo"
+                  />
+                ) : null}
+                {isActive || isSpike || pt.total > 0 ? (
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={isActive ? 3.5 : isSpike ? 3 : 2}
+                    className={`ts-stats-line-dot${
+                      isActive ? " is-active" : isSpike ? " is-spike" : ""
+                    }`}
+                  />
+                ) : null}
+                {tickIndices.has(idx) ? (
+                  <text
+                    x={x}
+                    y={PLOT_BOTTOM + 16}
+                    textAnchor={
+                      idx === 0 ? "start" : idx === count - 1 ? "end" : "middle"
+                    }
+                    className={`ts-stats-axis${isActive ? " is-active" : ""}`}
+                  >
+                    {formatShortWeek(pt.utcDay)}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function buildDailyTickIndices(count: number): Set<number> {
+  const indices = new Set<number>();
+  if (count <= 0) {
+    return indices;
+  }
+  indices.add(0);
+  indices.add(count - 1);
+  if (count <= 7) {
+    for (let i = 1; i < count - 1; i += 1) {
+      indices.add(i);
+    }
+    return indices;
+  }
+  const step = Math.max(1, Math.round((count - 1) / 5));
+  for (let i = step; i < count - 2; i += step) {
+    indices.add(i);
+  }
+  return indices;
 }
 
 function niceCeiling(maxVal: number): number {

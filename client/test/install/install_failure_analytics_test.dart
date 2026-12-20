@@ -26,6 +26,7 @@ const DeviceInfo _thorDeviceInfo = DeviceInfo(
   androidRelease: '13',
   buildInfo: 'AYN Thor (Thor_V1.0.3)',
   hasPServiceBridge: false,
+  appVersionName: '0.5.7',
 );
 
 void main() {
@@ -71,6 +72,7 @@ void main() {
           androidRelease: '13',
           sdkInt: 33,
           buildInfo: 'AYN Thor (Thor_V1.0.3)',
+          tshopVersion: '0.5.7',
         ),
       ]);
     });
@@ -112,6 +114,7 @@ void main() {
       expect(reporter.reports.single.androidRelease, '13');
       expect(reporter.reports.single.sdkInt, 33);
       expect(reporter.reports.single.buildInfo, 'AYN Thor (Thor_V1.0.3)');
+      expect(reporter.reports.single.tshopVersion, '0.5.7');
     });
 
     test('Android InstallFailed preserves structured storage reason and clean message', () async {
@@ -247,6 +250,7 @@ void main() {
           androidRelease: '13',
           sdkInt: 33,
           buildInfo: 'AYN Thor (Thor_V1.0.3)',
+          tshopVersion: '0.5.7',
         ),
       );
 
@@ -264,6 +268,7 @@ void main() {
         'androidRelease': '13',
         'sdkInt': 33,
         'buildInfo': 'AYN Thor (Thor_V1.0.3)',
+        'tshopVersion': '0.5.7',
       });
 
       // Transport errors are swallowed silently.

@@ -8,9 +8,11 @@ import {
   STATS_REVALIDATE_MS,
   handleStatsJsonRequest,
   loadStatsDocument,
+  rebuildStatsToR2,
   refreshStatsIfUnlocked,
 } from "../src/stats-cache";
 import { StatsDashboard } from "../src/stats-ui/StatsDashboard";
+import { InstallFailuresCard } from "../src/stats-ui/StatsFailures";
 import { createTestHarness } from "./mocks";
 import type { TestHarness } from "./mocks";
 import worker from "./void-worker";
@@ -68,6 +70,18 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
     expect(doc.rows[0]?.variants).toHaveLength(1);
     expect(doc.rows[0]?.variants[0]?.current).toBe(true);
     expect(doc.rows[0]?.variants[0]?.abis).toEqual(["arm64-v8a"]);
+    expect(doc.failureWeeklySeries[0]?.tshopVersion).toBe("0.5.7");
+    expect(doc.failureDailySeries).toHaveLength(30);
+    expect(
+      doc.failureDailySeries.find((pt) => pt.utcDay === "2026-12-05"),
+    ).toEqual({
+      utcDay: "2026-12-05",
+      total: 7,
+      source: 7,
+      user: 0,
+      compat: 0,
+      installer: 0,
+    });
 
     // Insert more completions into D1; a request 1 hour later must still serve the warm R2 HIT.
     harness.analyticsDb.exec(
@@ -236,6 +250,8 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
     expect(html).toContain("RetroBox");
     expect(html).toContain(`/art/${ICON_SHA}.webp`);
     expect(html).toContain("Failed installs · 7d");
+    expect(html).toContain("Daily failed installs (last 30 UTC days)");
+    expect(html).toContain("By tShop version (1)");
     expect(html).toContain("Installed from another source");
     expect(html).toContain("/stats/stats.json");
     // Ensure removed sections, <5 suppression text, and external font fetches are not present.
@@ -245,6 +261,33 @@ describe("public stats 6-hour R2 SWR cache and dashboard SSR", () => {
     expect(html).not.toContain("&lt;5");
     expect(html).not.toContain("<5");
     expect("suppressionThreshold" in doc).toBe(false);
+
+    // Render the By tShop version tab with multiple versions and verify ordering + breakdown.
+    harness.analyticsDb.exec(`
+      INSERT INTO install_failures (package_name, sha256, utc_day, intent, reason, android_release, sdk_int, build_info, tshop_version, n) VALUES
+        ('org.example.retro', '${SHA_APP_V2}', '2026-12-06', 'install', 'storage', '13', 33, 'AYN Thor (Thor_V1.0.3)', '0.5.8', 2),
+        ('org.example.retro', '${SHA_APP_V2}', '2026-12-06', 'install', 'timeout', '13', 33, 'AYN Thor (Thor_V1.0.3)', '', 1);
+    `);
+    const latest = await rebuildStatsToR2(harness.env, {
+      nowMs: BASE_NOW_MS,
+    });
+
+    const versionsHtml = renderToStaticMarkup(
+      createElement(InstallFailuresCard, {
+        document: latest.document,
+        defaultTab: "tshopVersions",
+      }),
+    );
+    expect(versionsHtml).toContain("tShop v0.5.8");
+    expect(versionsHtml).toContain("tShop v0.5.7");
+    expect(versionsHtml).toContain("Unknown (older client)");
+    expect(versionsHtml.indexOf("tShop v0.5.8")).toBeLessThan(
+      versionsHtml.indexOf("tShop v0.5.7"),
+    );
+    expect(versionsHtml.indexOf("tShop v0.5.7")).toBeLessThan(
+      versionsHtml.indexOf("Unknown (older client)"),
+    );
+    expect(versionsHtml).toContain("<polyline");
   });
 });
 
@@ -360,7 +403,7 @@ function seedStorefrontFixture(harness: TestHarness): void {
       ('${SHA_APP_V2}', '2026-12-03', 'install', 20),
       ('${SHA_APP_V2}', '2026-12-04', 'update', 10);
 
-    INSERT INTO install_failures (package_name, sha256, utc_day, intent, reason, android_release, sdk_int, build_info, n) VALUES
-      ('org.example.retro', '${SHA_APP_V2}', '2026-12-05', 'install', 'other_source', '13', 33, 'AYN Thor (Thor_V1.0.3)', 7);
+    INSERT INTO install_failures (package_name, sha256, utc_day, intent, reason, android_release, sdk_int, build_info, tshop_version, n) VALUES
+      ('org.example.retro', '${SHA_APP_V2}', '2026-12-05', 'install', 'other_source', '13', 33, 'AYN Thor (Thor_V1.0.3)', '0.5.7', 7);
   `);
 }

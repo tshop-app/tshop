@@ -1916,6 +1916,7 @@ function buildPublishBundle(
           android_release: row.android_release,
           sdk_int: row.sdk_int,
           build_info: row.build_info,
+          tshop_version: row.tshop_version ?? "",
           n: row.n,
         })),
       },
@@ -2099,6 +2100,7 @@ function buildCatalogDump(state: MockAdminState): CatalogDumpResponse {
       android_release: row.android_release,
       sdk_int: row.sdk_int,
       build_info: row.build_info,
+      tshop_version: row.tshop_version ?? "",
       n: row.n,
     }),
   );
@@ -2478,6 +2480,7 @@ function applyMockRestore(
         android_release: String(row.android_release ?? ""),
         sdk_int: Number(row.sdk_int ?? 0),
         build_info: String(row.build_info ?? ""),
+        tshop_version: String(row.tshop_version ?? ""),
         n: Number(row.n),
       }),
     );

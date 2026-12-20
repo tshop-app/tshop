@@ -73,7 +73,7 @@ const ANALYTICS_DUMP_QUERIES: Record<DumpAnalyticsTableName, string> = {
   completions:
     "SELECT * FROM completions ORDER BY utc_day ASC, sha256 ASC, intent ASC",
   install_failures:
-    "SELECT * FROM install_failures ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC",
+    "SELECT * FROM install_failures ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC, tshop_version ASC",
 };
 
 const CATALOG_TABLE_COLUMNS: Record<
@@ -213,6 +213,7 @@ const ANALYTICS_TABLE_COLUMNS: Record<
     "android_release",
     "sdk_int",
     "build_info",
+    "tshop_version",
     "n",
   ],
 };
@@ -883,12 +884,17 @@ function buildAnalyticsRestoreStatements(
   }
 
   for (const row of tables.install_failures) {
+    const normalizedRow: JsonObject = {
+      ...row,
+      tshop_version:
+        typeof row.tshop_version === "string" ? row.tshop_version : "",
+    };
     statements.push(
       buildInsertStatement(
         db,
         "install_failures",
         ANALYTICS_TABLE_COLUMNS.install_failures,
-        row,
+        normalizedRow,
       ),
     );
   }

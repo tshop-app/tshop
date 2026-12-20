@@ -1,7 +1,7 @@
 import type { StatsDocument } from "@tshop/shared/stats";
 import { formatFailureReasonLabel } from "@tshop/shared/stats";
 import { useMemo, useState } from "react";
-import { formatStatCount } from "./statsAggregates";
+import { formatStatCount, formatTshopVersion } from "./statsAggregates";
 
 const MAX_PREVIEW_ROWS = 40;
 const MAX_JSON_PREVIEW_LINES = 80;
@@ -195,6 +195,7 @@ export function RawDatasetExplorer({
                   <tr>
                     <th scope="col">Week (UTC Mon)</th>
                     <th scope="col">App</th>
+                    <th scope="col">tShop</th>
                     <th scope="col">Reason</th>
                     <th scope="col">Intent</th>
                     <th scope="col">Android / build</th>
@@ -214,11 +215,15 @@ export function RawDatasetExplorer({
                         row.reason,
                         row.sdkInt,
                         row.buildInfo,
+                        row.tshopVersion,
                       ].join("|")}
                     >
                       <td className="mono">{row.weekStartUtcDay}</td>
                       <td>
                         {nameByPackage.get(row.packageName) ?? row.packageName}
+                      </td>
+                      <td className="mono muted">
+                        {formatTshopVersion(row.tshopVersion) || "-"}
                       </td>
                       <td>
                         {formatFailureReasonLabel(row.reason)}{" "}

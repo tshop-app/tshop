@@ -1201,6 +1201,7 @@ describe("install failure analytics (/analytics/install-failure)", () => {
       androidRelease: "13",
       sdkInt: 33,
       buildInfo: "AYN Thor (Thor_V1.0.3)",
+      tshopVersion: "0.5.7",
     };
 
     const first = await worker.fetch(
@@ -1229,7 +1230,22 @@ describe("install failure analytics (/analytics/install-failure)", () => {
     );
     expect(second.status).toBe(202);
 
-    // Different reason or build info creates a separate aggregated row, sanitizing whitespace/control chars.
+    // Different tShop version on the same package/reason/device creates a distinct row.
+    const newerVersion = await worker.fetch(
+      new Request(`${BASE_URL}/analytics/install-failure`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...payload,
+          tshopVersion: "  0.5.8\n ",
+        }),
+      }),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(newerVersion.status).toBe(202);
+
+    // Different reason or build info (and omitted tshopVersion for legacy clients) creates a separate aggregated row, sanitizing whitespace/control chars.
     const third = await worker.fetch(
       new Request(`${BASE_URL}/analytics/install-failure`, {
         method: "POST",
@@ -1259,7 +1275,20 @@ describe("install failure analytics (/analytics/install-failure)", () => {
         android_release: "13",
         sdk_int: 33,
         build_info: "AYN Thor (Thor_V1.0.3)",
+        tshop_version: "0.5.7",
         n: 2,
+      },
+      {
+        package_name: "org.ppsspp.ppsspp",
+        sha256: SAMPLE_APK_SHA,
+        utc_day: today,
+        intent: "install",
+        reason: "other_source",
+        android_release: "13",
+        sdk_int: 33,
+        build_info: "AYN Thor (Thor_V1.0.3)",
+        tshop_version: "0.5.8",
+        n: 1,
       },
       {
         package_name: "org.ppsspp.ppsspp",
@@ -1270,6 +1299,7 @@ describe("install failure analytics (/analytics/install-failure)", () => {
         android_release: "14",
         sdk_int: 34,
         build_info: "Retroid Pocket 5 (RP5_1.0)",
+        tshop_version: "",
         n: 1,
       },
     ]);
@@ -1342,6 +1372,21 @@ describe("install failure analytics (/analytics/install-failure)", () => {
       ctx.asExecutionContext(),
     );
     expect(badSha.status).toBe(400);
+
+    const badTshopVersion = await worker.fetch(
+      new Request(`${BASE_URL}/analytics/install-failure`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageName: "org.ppsspp.ppsspp",
+          reason: "storage",
+          tshopVersion: 507,
+        }),
+      }),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(badTshopVersion.status).toBe(400);
 
     expect(analyticsDb.queryInstallFailures()).toEqual([]);
   });

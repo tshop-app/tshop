@@ -94,9 +94,10 @@ const SELECT_INSTALL_FAILURES_SQL = `SELECT
   android_release,
   sdk_int,
   build_info,
+  tshop_version,
   n
 FROM install_failures
-ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC`;
+ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC, tshop_version ASC`;
 
 export type StatsCacheState = "HIT" | "STALE" | "MISS";
 
@@ -426,9 +427,24 @@ function isStatsDocument(value: unknown): value is StatsDocument {
     !Array.isArray(value.notCounted) ||
     !Array.isArray(value.weeklySeries) ||
     !Array.isArray(value.failuresByReason) ||
-    !Array.isArray(value.failureWeeklySeries)
+    !Array.isArray(value.failureWeeklySeries) ||
+    !Array.isArray(value.failureDailySeries)
   ) {
     return false;
+  }
+  for (const row of value.failureWeeklySeries) {
+    if (!isPlainObject(row) || typeof row.tshopVersion !== "string") {
+      return false;
+    }
+  }
+  for (const row of value.failureDailySeries) {
+    if (
+      !isPlainObject(row) ||
+      typeof row.utcDay !== "string" ||
+      typeof row.total !== "number"
+    ) {
+      return false;
+    }
   }
   for (const row of value.rows) {
     if (

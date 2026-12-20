@@ -25,6 +25,7 @@ final class InstallFailureReport {
     required this.androidRelease,
     required this.sdkInt,
     required this.buildInfo,
+    this.tshopVersion = '',
   });
 
   /// Target Android package name.
@@ -48,6 +49,9 @@ final class InstallFailureReport {
   /// Coarse non-identifying build info (for example `'AYN Thor (Thor_V1.0.3)'`).
   final String buildInfo;
 
+  /// Running tShop client `versionName` (for example `'0.5.7'`), or empty when unknown.
+  final String tshopVersion;
+
   /// Serializes this report into the JSON payload expected by the server.
   Map<String, Object?> toJson() => <String, Object?>{
     'packageName': packageName,
@@ -57,6 +61,7 @@ final class InstallFailureReport {
     if (androidRelease.isNotEmpty) 'androidRelease': androidRelease,
     if (sdkInt > 0) 'sdkInt': sdkInt,
     if (buildInfo.isNotEmpty) 'buildInfo': buildInfo,
+    if (tshopVersion.isNotEmpty) 'tshopVersion': tshopVersion,
   };
 
   @override
@@ -69,7 +74,8 @@ final class InstallFailureReport {
             other.reason == reason &&
             other.androidRelease == androidRelease &&
             other.sdkInt == sdkInt &&
-            other.buildInfo == buildInfo;
+            other.buildInfo == buildInfo &&
+            other.tshopVersion == tshopVersion;
   }
 
   @override
@@ -81,12 +87,14 @@ final class InstallFailureReport {
     androidRelease,
     sdkInt,
     buildInfo,
+    tshopVersion,
   );
 
   @override
   String toString() =>
       'InstallFailureReport(packageName: $packageName, reason: ${reason.wireValue}, '
-      'androidRelease: $androidRelease, sdkInt: $sdkInt, buildInfo: $buildInfo)';
+      'androidRelease: $androidRelease, sdkInt: $sdkInt, buildInfo: $buildInfo, '
+      'tshopVersion: $tshopVersion)';
 }
 
 /// Reports anonymized install failure analytics to the tShop backend.
@@ -177,6 +185,7 @@ InstallFailureReport buildInstallFailureReport({
     androidRelease: deviceInfo.androidRelease,
     sdkInt: deviceInfo.sdkInt,
     buildInfo: deviceInfo.buildInfo,
+    tshopVersion: deviceInfo.appVersionName,
   );
 }
 

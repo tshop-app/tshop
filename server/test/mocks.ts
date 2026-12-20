@@ -31,6 +31,7 @@ export interface InstallFailureRow {
   android_release: string;
   sdk_int: number;
   build_info: string;
+  tshop_version: string;
   n: number;
 }
 
@@ -348,7 +349,7 @@ export class MockD1Database {
   queryInstallFailures(): Array<InstallFailureRow> {
     const rows = this.db
       .prepare(
-        "SELECT package_name, sha256, utc_day, intent, reason, android_release, sdk_int, build_info, n FROM install_failures ORDER BY utc_day, package_name, reason, sdk_int, build_info",
+        "SELECT package_name, sha256, utc_day, intent, reason, android_release, sdk_int, build_info, tshop_version, n FROM install_failures ORDER BY utc_day, package_name, reason, sdk_int, build_info, tshop_version",
       )
       .all();
     return rows.map((row) => ({
@@ -360,6 +361,7 @@ export class MockD1Database {
       android_release: String(row.android_release),
       sdk_int: Number(row.sdk_int),
       build_info: String(row.build_info),
+      tshop_version: String(row.tshop_version),
       n: Number(row.n),
     }));
   }

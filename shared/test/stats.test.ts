@@ -282,7 +282,20 @@ describe("stats document and static page generation", () => {
         android_release: "13",
         sdk_int: 33,
         build_info: "AYN Thor (Thor_V1.0.3)",
+        tshop_version: "0.5.7",
         n: 6,
+      },
+      {
+        package_name: "org.example.popular",
+        sha256: SHA_POPULAR,
+        utc_day: "2026-11-24",
+        intent: "install",
+        reason: "other_source",
+        android_release: "13",
+        sdk_int: 33,
+        build_info: "AYN Thor (Thor_V1.0.3)",
+        tshop_version: "0.5.8",
+        n: 1,
       },
       {
         package_name: "org.example.popular",
@@ -293,6 +306,7 @@ describe("stats document and static page generation", () => {
         android_release: "14",
         sdk_int: 34,
         build_info: "Retroid Pocket 5 (RP5_1.0)",
+        tshop_version: "0.5.7",
         n: 2,
       },
       {
@@ -304,6 +318,7 @@ describe("stats document and static page generation", () => {
         android_release: "13",
         sdk_int: 33,
         build_info: "AYN Thor (Thor_V1.0.3)",
+        tshop_version: "",
         n: 3,
       },
     ];
@@ -317,15 +332,15 @@ describe("stats document and static page generation", () => {
     });
     const doc = artifacts.document;
 
-    expect(doc.rows[0]?.failures7d).toBe(6);
-    expect(doc.rows[0]?.failuresAllTime).toBe(8);
+    expect(doc.rows[0]?.failures7d).toBe(7);
+    expect(doc.rows[0]?.failuresAllTime).toBe(9);
     expect(doc.rows[1]?.failures7d).toBe(3);
     expect(doc.rows[1]?.failuresAllTime).toBe(3);
-    expect(doc.totals.failuresLast7Days).toBe(9);
-    expect(doc.totals.failuresAllTime).toBe(11);
+    expect(doc.totals.failuresLast7Days).toBe(10);
+    expect(doc.totals.failuresAllTime).toBe(12);
 
     expect(doc.failuresByReason).toEqual([
-      { reason: "other_source", last7Days: 9, allTime: 9 },
+      { reason: "other_source", last7Days: 10, allTime: 10 },
       { reason: "storage", last7Days: 0, allTime: 2 },
     ]);
 
@@ -341,7 +356,22 @@ describe("stats document and static page generation", () => {
         androidRelease: "13",
         sdkInt: 33,
         buildInfo: "AYN Thor (Thor_V1.0.3)",
+        tshopVersion: "0.5.7",
         count: 6,
+      },
+      {
+        weekStartUtcDay: "2026-11-23",
+        packageName: "org.example.popular",
+        versionCode: 10,
+        versionName: "2.0.0",
+        variantSha256: SHA_POPULAR,
+        intent: "install",
+        reason: "other_source",
+        androidRelease: "13",
+        sdkInt: 33,
+        buildInfo: "AYN Thor (Thor_V1.0.3)",
+        tshopVersion: "0.5.8",
+        count: 1,
       },
       {
         weekStartUtcDay: "2026-11-23",
@@ -354,6 +384,7 @@ describe("stats document and static page generation", () => {
         androidRelease: "13",
         sdkInt: 33,
         buildInfo: "AYN Thor (Thor_V1.0.3)",
+        tshopVersion: "",
         count: 3,
       },
       {
@@ -367,9 +398,54 @@ describe("stats document and static page generation", () => {
         androidRelease: "14",
         sdkInt: 34,
         buildInfo: "Retroid Pocket 5 (RP5_1.0)",
+        tshopVersion: "0.5.7",
         count: 2,
       },
     ]);
+
+    expect(doc.failureDailySeries).toHaveLength(30);
+    expect(doc.failureDailySeries[0]?.utcDay).toBe("2026-11-01");
+    expect(doc.failureDailySeries[29]?.utcDay).toBe("2026-11-30");
+    expect(
+      doc.failureDailySeries.find((pt) => pt.utcDay === "2026-11-10"),
+    ).toEqual({
+      utcDay: "2026-11-10",
+      total: 2,
+      source: 0,
+      user: 0,
+      compat: 2,
+      installer: 0,
+    });
+    expect(
+      doc.failureDailySeries.find((pt) => pt.utcDay === "2026-11-24"),
+    ).toEqual({
+      utcDay: "2026-11-24",
+      total: 7,
+      source: 7,
+      user: 0,
+      compat: 0,
+      installer: 0,
+    });
+    expect(
+      doc.failureDailySeries.find((pt) => pt.utcDay === "2026-11-25"),
+    ).toEqual({
+      utcDay: "2026-11-25",
+      total: 0,
+      source: 0,
+      user: 0,
+      compat: 0,
+      installer: 0,
+    });
+    expect(
+      doc.failureDailySeries.find((pt) => pt.utcDay === "2026-11-26"),
+    ).toEqual({
+      utcDay: "2026-11-26",
+      total: 3,
+      source: 3,
+      user: 0,
+      compat: 0,
+      installer: 0,
+    });
   });
 
   it("advances window7d and weeks when generatedAt override is newer than catalog.generatedAt", () => {

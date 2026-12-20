@@ -40,13 +40,13 @@ If an attacker compromises a developer's GitHub account and uploads a malicious 
 
 As little as we can get away with. There are no accounts, no ads, no third-party analytics SDKs, and no hidden dashboard - the entire aggregated analytics dataset is public on the [Stats](/stats) page.
 
-| Kept (aggregated daily totals only)                                                           | Never kept                                             |
-| :-------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
-| Completed APK download count (by APK SHA-256, UTC day, and install vs. update)                | IP addresses or user-agents                            |
-| On failed installs only: failure reason, Android OS version, SDK level, and coarse build info | Device IDs, serial numbers, or advertising IDs         |
-| -                                                                                             | Accounts, emails, or anything that identifies you      |
-| -                                                                                             | Your installed app list, searches, or browsing history |
-| -                                                                                             | Successful install confirmations                       |
+| Kept (aggregated daily totals only)                                                                          | Never kept                                             |
+| :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
+| Completed APK download count (by APK SHA-256, UTC day, and install vs. update)                               | IP addresses or user-agents                            |
+| On failed installs only: failure reason, tShop version, Android OS version, SDK level, and coarse build info | Device IDs, serial numbers, or advertising IDs         |
+| -                                                                                                            | Accounts, emails, or anything that identifies you      |
+| -                                                                                                            | Your installed app list, searches, or browsing history |
+| -                                                                                                            | Successful install confirmations                       |
 
 ### What third-party services does tShop send my data to?
 

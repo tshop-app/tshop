@@ -199,9 +199,10 @@ const SELECT_INSTALL_FAILURES_SQL = `SELECT
   android_release,
   sdk_int,
   build_info,
+  tshop_version,
   n
 FROM install_failures
-ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC`;
+ORDER BY utc_day ASC, package_name ASC, reason ASC, sdk_int ASC, build_info ASC, tshop_version ASC`;
 
 const INSERT_PUBLISH_HISTORY_SQL = `INSERT INTO publish_history (
   generated_at,

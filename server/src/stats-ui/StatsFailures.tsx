@@ -7,12 +7,15 @@ import {
 import { useState } from "react";
 import {
   aggregateFailuresByDeviceBuild,
+  aggregateFailuresByTshopVersion,
   formatShortWeek,
   formatStatCount,
+  formatTshopVersion,
   getAppFailures,
 } from "./statsAggregates";
+import { DailyFailureLineChart } from "./StatsCharts";
 
-type FailuresTab = "reasons" | "devices";
+type FailuresTab = "reasons" | "tshopVersions" | "devices";
 
 export interface InstallFailuresCardProps {
   document: StatsDocument;
@@ -31,14 +34,17 @@ export function InstallFailuresCard({
 }: InstallFailuresCardProps) {
   const [tab, setTab] = useState<FailuresTab>(defaultTab);
   const reasons = doc.failuresByReason;
+  const tshopVersions = aggregateFailuresByTshopVersion(doc);
   const deviceBuilds = aggregateFailuresByDeviceBuild(doc);
 
   const maxReasonAllTime = Math.max(1, ...reasons.map((r) => r.allTime));
+  const maxVersionTotal = Math.max(1, ...tshopVersions.map((v) => v.total));
   const maxDeviceTotal = Math.max(1, ...deviceBuilds.map((d) => d.total));
   const hasAnyFailures =
     reasons.length > 0 ||
     doc.totals.failuresAllTime > 0 ||
-    doc.failureWeeklySeries.length > 0;
+    doc.failureWeeklySeries.length > 0 ||
+    doc.failureDailySeries.some((d) => d.total > 0);
 
   return (
     <section
@@ -52,7 +58,7 @@ export function InstallFailuresCard({
           <p className="ts-stats-sub">
             Anonymized install-failure pings from{" "}
             <code>POST /analytics/install-failure</code>, grouped by failure
-            reason, Android OS version, and coarse build info.
+            reason, tShop version, Android OS version, and coarse build info.
           </p>
         </div>
 
@@ -69,6 +75,15 @@ export function InstallFailuresCard({
             onClick={() => setTab("reasons")}
           >
             By reason ({reasons.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "tshopVersions"}
+            className={`ts-stats-pill${tab === "tshopVersions" ? " is-active" : ""}`}
+            onClick={() => setTab("tshopVersions")}
+          >
+            By tShop version ({tshopVersions.length})
           </button>
           <button
             type="button"
@@ -96,6 +111,8 @@ export function InstallFailuresCard({
               {doc.totals.failuresAllTime.toLocaleString("en-US")} · all time
             </span>
           </div>
+
+          <DailyFailureLineChart points={doc.failureDailySeries} />
 
           {tab === "reasons" ? (
             <div className="ts-web__table-scroll">
@@ -167,6 +184,90 @@ export function InstallFailuresCard({
                             ) : null}
                           </span>
                           {formatStatCount(row.allTime)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : tab === "tshopVersions" ? (
+            <div className="ts-web__table-scroll">
+              <table className="ts-stats-fail-table">
+                <thead>
+                  <tr>
+                    <th scope="col">tShop version</th>
+                    <th scope="col">Failure breakdown</th>
+                    <th scope="col" className="num">
+                      Failures
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tshopVersions.map((row) => {
+                    const family = classifyFailureReasonFamily(row.topReason);
+                    const pct =
+                      row.total > 0
+                        ? Math.max(
+                            4,
+                            Math.round((row.total / maxVersionTotal) * 100),
+                          )
+                        : 0;
+                    const formattedVersion = formatTshopVersion(
+                      row.tshopVersion,
+                    );
+                    const secondaryReasons = row.reasons.slice(1, 4);
+
+                    return (
+                      <tr key={row.tshopVersion || "__unknown__"}>
+                        <td>
+                          {formattedVersion ? (
+                            <span className="ts-stats-os-pill">
+                              tShop {formattedVersion}
+                            </span>
+                          ) : (
+                            <span className="muted">
+                              Unknown (older client)
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="ts-stats-reason-cell">
+                            <span className="ts-stats-reason-inline">
+                              <span
+                                className={`ts-stats-dot ts-stats-dot--fail-${family}`}
+                              />
+                              <strong>
+                                {formatFailureReasonLabel(row.topReason)}
+                              </strong>
+                              {row.reasons.length > 1 && row.reasons[0] ? (
+                                <span className="muted">
+                                  ({formatStatCount(row.reasons[0].count)})
+                                </span>
+                              ) : null}
+                            </span>
+                            {secondaryReasons.length > 0 ? (
+                              <span className="ts-stats-reason-desc">
+                                {secondaryReasons
+                                  .map(
+                                    (item) =>
+                                      `${formatFailureReasonLabel(item.reason)} (${formatStatCount(item.count)})`,
+                                  )
+                                  .join(" · ")}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="num">
+                          <span className="ts-web__bar" aria-hidden="true">
+                            {pct > 0 ? (
+                              <span
+                                className={`ts-web__bar-fill--fail-${family}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            ) : null}
+                          </span>
+                          {formatStatCount(row.total)}
                         </td>
                       </tr>
                     );
@@ -254,8 +355,8 @@ export function AppFailuresTable({
   return (
     <div className="ts-stats-drawer__failures">
       <p className="ts-stats-drawer__label">
-        Install failures for {appName} (grouped by UTC week, reason, Android OS,
-        and build)
+        Install failures for {appName} (grouped by UTC week, reason, tShop
+        version, Android OS, and build)
       </p>
       <div className="ts-stats-drawer__table-wrap">
         <table className="ts-stats-subtable">
@@ -263,6 +364,7 @@ export function AppFailuresTable({
             <tr>
               <th scope="col">Week</th>
               <th scope="col">Version</th>
+              <th scope="col">tShop</th>
               <th scope="col">Intent</th>
               <th scope="col">Reason</th>
               <th scope="col">Android / build</th>
@@ -274,6 +376,7 @@ export function AppFailuresTable({
           <tbody>
             {rows.map((row) => {
               const family = classifyFailureReasonFamily(row.reason);
+              const tshopVersion = formatTshopVersion(row.tshopVersion);
               const key = [
                 row.weekStartUtcDay,
                 row.variantSha256,
@@ -281,6 +384,7 @@ export function AppFailuresTable({
                 row.reason,
                 row.sdkInt,
                 row.buildInfo,
+                row.tshopVersion,
               ].join("|");
 
               return (
@@ -289,6 +393,7 @@ export function AppFailuresTable({
                     {formatShortWeek(row.weekStartUtcDay)}
                   </td>
                   <td className="mono">{row.versionName || "-"}</td>
+                  <td className="mono muted">{tshopVersion || "-"}</td>
                   <td>{row.intent}</td>
                   <td>
                     <span className="ts-stats-reason-inline">
