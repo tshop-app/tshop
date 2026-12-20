@@ -193,9 +193,28 @@ final class FakeAppServices implements AppServices {
   Future<void> installApkFile({
     required String packageName,
     required String filePath,
+    AutoConfigRequest? autoConfig,
   }) async {
     installedApkPackages.add(packageName);
   }
+
+  @override
+  Future<bool> canAutoConfigure({required String packageName}) async => false;
+
+  @override
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() async => const <StorageVolumeInfo>[];
+
+  @override
+  Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
+
+  @override
+  Future<String> createDirectory({
+    required String parentPath,
+    required String name,
+  }) async => '';
+
+  @override
+  Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;
 
   @override
   Future<bool> launchPendingConfirmation({required String packageName}) async {

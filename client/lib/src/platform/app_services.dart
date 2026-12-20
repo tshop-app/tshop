@@ -467,6 +467,223 @@ final class GamepadHatEvent {
   String toString() => 'GamepadHatEvent(x: $x, y: $y)';
 }
 
+/// Mounted Android storage volume discovered for ROM folder selection.
+@immutable
+final class StorageVolumeInfo {
+  /// Creates a mounted storage volume description.
+  const StorageVolumeInfo({
+    required this.volumeId,
+    required this.label,
+    required this.rootPath,
+    required this.isRemovable,
+    this.suggestedRomPaths = const <String>[],
+  });
+
+  /// Parses a platform-channel map into a [StorageVolumeInfo], returning `null`
+  /// when required fields are missing or malformed.
+  static StorageVolumeInfo? fromMap(Object? raw) {
+    if (raw is! Map<Object?, Object?>) {
+      return null;
+    }
+    final volumeId = raw['volumeId'];
+    final label = raw['label'];
+    final rootPath = raw['rootPath'];
+    if (volumeId is! String || volumeId.isEmpty || rootPath is! String || rootPath.isEmpty) {
+      return null;
+    }
+    final isRemovable = raw['isRemovable'] == true;
+    final suggestedRaw = raw['suggestedRomPaths'];
+    final suggestedRomPaths = suggestedRaw is List<Object?>
+        ? List<String>.unmodifiable(suggestedRaw.whereType<String>().where((path) => path.isNotEmpty))
+        : const <String>[];
+    return StorageVolumeInfo(
+      volumeId: volumeId,
+      label: label is String && label.isNotEmpty ? label : volumeId,
+      rootPath: rootPath,
+      isRemovable: isRemovable,
+      suggestedRomPaths: suggestedRomPaths,
+    );
+  }
+
+  /// SAF storage volume identifier (`primary` or microSD UUID).
+  final String volumeId;
+
+  /// Human-readable volume label (for example `Internal storage`).
+  final String label;
+
+  /// POSIX mount root path (for example `/storage/emulated/0`).
+  final String rootPath;
+
+  /// Whether this volume is removable media such as a microSD card.
+  final bool isRemovable;
+
+  /// Existing candidate ROM directory paths detected on this volume.
+  final List<String> suggestedRomPaths;
+
+  /// Serializes this volume description to a platform-channel map.
+  Map<String, Object?> toChannelMap() => <String, Object?>{
+    'volumeId': volumeId,
+    'label': label,
+    'rootPath': rootPath,
+    'isRemovable': isRemovable,
+    'suggestedRomPaths': suggestedRomPaths,
+  };
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is StorageVolumeInfo &&
+            volumeId == other.volumeId &&
+            label == other.label &&
+            rootPath == other.rootPath &&
+            isRemovable == other.isRemovable &&
+            listEquals(suggestedRomPaths, other.suggestedRomPaths));
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    volumeId,
+    label,
+    rootPath,
+    isRemovable,
+    Object.hashAll(suggestedRomPaths),
+  );
+
+  @override
+  String toString() =>
+      'StorageVolumeInfo(volumeId: $volumeId, label: $label, '
+      'rootPath: $rootPath, isRemovable: $isRemovable, '
+      'suggestedRomPaths: $suggestedRomPaths)';
+}
+
+/// Subdirectory entry returned by [AppServices.listDirectory].
+@immutable
+final class DirectoryEntry {
+  /// Creates a subdirectory entry.
+  const DirectoryEntry({
+    required this.name,
+    required this.path,
+    required this.hasRecognizedRomSubfolders,
+  });
+
+  /// Parses a platform-channel map into a [DirectoryEntry], returning `null`
+  /// when required fields are missing or malformed.
+  static DirectoryEntry? fromMap(Object? raw) {
+    if (raw is! Map<Object?, Object?>) {
+      return null;
+    }
+    final name = raw['name'];
+    final path = raw['path'];
+    if (name is! String || name.isEmpty || path is! String || path.isEmpty) {
+      return null;
+    }
+    return DirectoryEntry(
+      name: name,
+      path: path,
+      hasRecognizedRomSubfolders: raw['hasRecognizedRomSubfolders'] == true,
+    );
+  }
+
+  /// Basename of the subdirectory.
+  final String name;
+
+  /// Full POSIX path of the subdirectory.
+  final String path;
+
+  /// Whether this directory directly contains recognized ROM system subfolders.
+  final bool hasRecognizedRomSubfolders;
+
+  /// Serializes this directory entry to a platform-channel map.
+  Map<String, Object?> toChannelMap() => <String, Object?>{
+    'name': name,
+    'path': path,
+    'hasRecognizedRomSubfolders': hasRecognizedRomSubfolders,
+  };
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is DirectoryEntry &&
+            name == other.name &&
+            path == other.path &&
+            hasRecognizedRomSubfolders == other.hasRecognizedRomSubfolders);
+  }
+
+  @override
+  int get hashCode => Object.hash(name, path, hasRecognizedRomSubfolders);
+
+  @override
+  String toString() =>
+      'DirectoryEntry(name: $name, path: $path, '
+      'hasRecognizedRomSubfolders: $hasRecognizedRomSubfolders)';
+}
+
+/// Optional post-install emulator auto-configuration payload passed with
+/// [AppServices.installApkFile].
+@immutable
+final class AutoConfigRequest {
+  /// Creates an auto-configuration request payload.
+  const AutoConfigRequest({
+    required this.enabled,
+    required this.isFreshInstall,
+    this.romsRootPath,
+    this.romsVolumeId,
+  });
+
+  /// Parses a platform-channel map into an [AutoConfigRequest].
+  static AutoConfigRequest? fromMap(Object? raw) {
+    if (raw is! Map<Object?, Object?>) {
+      return null;
+    }
+    final romsRootRaw = raw['romsRootPath'];
+    final romsVolumeRaw = raw['romsVolumeId'];
+    return AutoConfigRequest(
+      enabled: raw['enabled'] == true,
+      isFreshInstall: raw['isFreshInstall'] == true,
+      romsRootPath: romsRootRaw is String && romsRootRaw.isNotEmpty ? romsRootRaw : null,
+      romsVolumeId: romsVolumeRaw is String && romsVolumeRaw.isNotEmpty ? romsVolumeRaw : null,
+    );
+  }
+
+  /// Whether post-install emulator auto-configuration is enabled in Settings.
+  final bool enabled;
+
+  /// Whether this APK install is a fresh install rather than an update.
+  final bool isFreshInstall;
+
+  /// POSIX path of the user-selected ROMs folder, if set.
+  final String? romsRootPath;
+
+  /// SAF volume identifier (`primary` or microSD UUID) for [romsRootPath].
+  final String? romsVolumeId;
+
+  /// Serializes this request into a platform-channel map.
+  Map<String, Object?> toChannelMap() => <String, Object?>{
+    'enabled': enabled,
+    'isFreshInstall': isFreshInstall,
+    'romsRootPath': romsRootPath,
+    'romsVolumeId': romsVolumeId,
+  };
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is AutoConfigRequest &&
+            enabled == other.enabled &&
+            isFreshInstall == other.isFreshInstall &&
+            romsRootPath == other.romsRootPath &&
+            romsVolumeId == other.romsVolumeId);
+  }
+
+  @override
+  int get hashCode => Object.hash(enabled, isFreshInstall, romsRootPath, romsVolumeId);
+
+  @override
+  String toString() =>
+      'AutoConfigRequest(enabled: $enabled, isFreshInstall: $isFreshInstall, '
+      'romsRootPath: $romsRootPath, romsVolumeId: $romsVolumeId)';
+}
+
 /// Device-facing store operations.
 ///
 /// The web target binds [StubAppServices] and must not install anything.
@@ -498,11 +715,35 @@ abstract interface class AppServices {
 
   /// Starts installing a local APK at [filePath] for [packageName].
   ///
-  /// Install outcomes are emitted on [installEvents].
+  /// Install outcomes are emitted on [installEvents]. When [autoConfig] is
+  /// provided and eligible on a rooted device, Android runs the matching
+  /// emulator configurator before emitting [InstallSucceeded].
   Future<void> installApkFile({
     required String packageName,
     required String filePath,
+    AutoConfigRequest? autoConfig,
   });
+
+  /// Whether any registered post-install emulator configurator supports
+  /// [packageName] on this device.
+  Future<bool> canAutoConfigure({required String packageName});
+
+  /// Enumerates mounted storage volumes and suggested ROM directory paths.
+  Future<List<StorageVolumeInfo>> detectStorageVolumes();
+
+  /// Lists non-hidden subdirectories directly inside [path].
+  Future<List<DirectoryEntry>> listDirectory({required String path});
+
+  /// Creates a child directory named [name] under [parentPath] and returns its
+  /// absolute POSIX path.
+  Future<String> createDirectory({
+    required String parentPath,
+    required String name,
+  });
+
+  /// Scaffolds standard lowercase ES-DE system folders plus `bios/` inside
+  /// [romsRootPath], returning the number of newly created folders.
+  Future<int> scaffoldRomsFolder({required String romsRootPath});
 
   /// Launches a pending `PackageInstaller` confirmation dialog for
   /// [packageName], returning `false` when no confirmation is pending.
@@ -621,9 +862,28 @@ final class StubAppServices implements AppServices {
   Future<void> installApkFile({
     required String packageName,
     required String filePath,
+    AutoConfigRequest? autoConfig,
   }) async {
     _refuse('install', '$packageName from $filePath');
   }
+
+  @override
+  Future<bool> canAutoConfigure({required String packageName}) async => false;
+
+  @override
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() async => const <StorageVolumeInfo>[];
+
+  @override
+  Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
+
+  @override
+  Future<String> createDirectory({
+    required String parentPath,
+    required String name,
+  }) async => '';
+
+  @override
+  Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;
 
   @override
   Future<bool> launchPendingConfirmation({required String packageName}) async {

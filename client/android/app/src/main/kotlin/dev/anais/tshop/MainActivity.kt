@@ -1,5 +1,8 @@
 package dev.anais.tshop
 
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -8,16 +11,28 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import dev.anais.tshop.autoconfig.AutoConfigRegistry
+import dev.anais.tshop.autoconfig.BiosScanner
+import dev.anais.tshop.autoconfig.DeviceProfile
+import dev.anais.tshop.autoconfig.PostConfigContext
+import dev.anais.tshop.autoconfig.RomLayoutResolver
+import dev.anais.tshop.autoconfig.RomStorageContext
 import dev.anais.tshop.autoconfig.RootBackend
 import dev.anais.tshop.autoconfig.RootBridge
+import dev.anais.tshop.autoconfig.RootSafGranter
+import dev.anais.tshop.autoconfig.ShellRootFs
+import dev.anais.tshop.autoconfig.UrlConnectionAutoConfigHttpClient
+import dev.anais.tshop.autoconfig.inferVolumeIdFromPath
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 private const val TAG = "MainActivity"
 private const val APP_SERVICES_CHANNEL = "dev.anais.tshop/app_services"
@@ -27,6 +42,17 @@ private const val CONTROLLER_LAYOUT_CHANNEL = "dev.anais.tshop/controller_layout
 private const val HAT_AXIS_THRESHOLD = 0.5f
 private const val IO_THREAD_COUNT = 2
 
+/** Optional post-install emulator auto-configuration request parsed from Dart. */
+private data class PendingAutoConfig(
+    val enabled: Boolean,
+    val isFreshInstall: Boolean,
+    val romsRootPath: String?,
+    val romsVolumeId: String?,
+) {
+    val isEligible: Boolean
+        get() = enabled && isFreshInstall && !romsRootPath.isNullOrBlank()
+}
+
 /**
  * Flutter host activity wiring Android package services, install lifecycle events,
  * controller layout detection, and gamepad `AXIS_HAT_X/Y` d-pad input into Dart.
@@ -34,6 +60,8 @@ private const val IO_THREAD_COUNT = 2
 class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(IO_THREAD_COUNT)
+    private val romLayoutResolver = RomLayoutResolver()
+    private val pendingAutoConfigs = ConcurrentHashMap<String, PendingAutoConfig>()
     private lateinit var controllerLayoutMonitor: ControllerLayoutMonitor
     private lateinit var packageChangeMonitor: PackageChangeMonitor
 
@@ -114,7 +142,7 @@ class MainActivity : FlutterActivity() {
                 },
             )
 
-        PackageInstallerBridge.setEventListener(::emitInstallEvent)
+        PackageInstallerBridge.setEventListener(::handlePackageInstallerEvent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -171,6 +199,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         PackageInstallerBridge.setEventListener(null)
+        pendingAutoConfigs.clear()
         if (::controllerLayoutMonitor.isInitialized) {
             controllerLayoutMonitor.stop()
         }
@@ -228,6 +257,26 @@ class MainActivity : FlutterActivity() {
 
             "installApkFile" -> {
                 handleInstallApkFile(call, result)
+            }
+
+            "canAutoConfigure" -> {
+                handleCanAutoConfigure(call, result)
+            }
+
+            "detectStorageVolumes" -> {
+                handleDetectStorageVolumes(result)
+            }
+
+            "listDirectory" -> {
+                handleListDirectory(call, result)
+            }
+
+            "createDirectory" -> {
+                handleCreateDirectory(call, result)
+            }
+
+            "scaffoldRomsFolder" -> {
+                handleScaffoldRomsFolder(call, result)
             }
 
             "launchPendingConfirmation" -> {
@@ -378,6 +427,7 @@ class MainActivity : FlutterActivity() {
     ) {
         val packageName = call.argument<String>("packageName")?.trim().orEmpty()
         val filePath = call.argument<String>("filePath")?.trim().orEmpty()
+        val autoConfig = parsePendingAutoConfig(call.argument<Map<String, Any?>>("autoConfig"))
         if (packageName.isEmpty() || filePath.isEmpty()) {
             result.error(
                 "INVALID_ARGS",
@@ -401,6 +451,7 @@ class MainActivity : FlutterActivity() {
                     packageName = packageName,
                     installResult = RootBridge.default.installApk(applicationContext, apkFile),
                     result = result,
+                    autoConfig = autoConfig,
                 )
             ) {
                 return@execute
@@ -417,10 +468,17 @@ class MainActivity : FlutterActivity() {
                 return@execute
             }
 
+            if (autoConfig != null && autoConfig.isEligible) {
+                pendingAutoConfigs[packageName] = autoConfig
+            } else {
+                pendingAutoConfigs.remove(packageName)
+            }
+
             try {
                 PackageInstallerBridge.startInstall(applicationContext, packageName, apkFile)
                 postSuccess(result, null)
             } catch (t: Throwable) {
+                pendingAutoConfigs.remove(packageName)
                 postError(
                     result,
                     "INSTALL_FAILED",
@@ -435,8 +493,13 @@ class MainActivity : FlutterActivity() {
         packageName: String,
         installResult: Result<Unit>,
         result: MethodChannel.Result,
+        autoConfig: PendingAutoConfig? = null,
     ): Boolean {
         if (installResult.isSuccess) {
+            pendingAutoConfigs.remove(packageName)
+            if (autoConfig != null && autoConfig.isEligible) {
+                runPostInstallAutoConfig(packageName, autoConfig)
+            }
             emitInstallEvent(
                 mapOf(
                     "type" to "succeeded",
@@ -478,6 +541,230 @@ class MainActivity : FlutterActivity() {
         return false
     }
 
+    private fun handleCanAutoConfigure(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val packageName = call.argument<String>("packageName")?.trim().orEmpty()
+        if (packageName.isEmpty()) {
+            result.error("INVALID_ARGS", "canAutoConfigure requires packageName", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val device = captureDeviceProfile()
+                val supported = AutoConfigRegistry.default.canConfigurePackage(packageName, device)
+                postSuccess(result, supported)
+            } catch (t: Throwable) {
+                Log.w(TAG, "canAutoConfigure failed for $packageName", t)
+                postSuccess(result, false)
+            }
+        }
+    }
+
+    private fun handleDetectStorageVolumes(result: MethodChannel.Result) {
+        ioExecutor.execute {
+            try {
+                val volumes = romLayoutResolver.detectStorageVolumes(applicationContext)
+                    .map { it.toChannelMap() }
+                postSuccess(result, volumes)
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "STORAGE_VOLUMES_FAILED",
+                    t.message ?: "Failed to detect storage volumes",
+                )
+            }
+        }
+    }
+
+    private fun handleListDirectory(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val path = call.argument<String>("path")?.trim().orEmpty()
+        if (path.isEmpty()) {
+            result.error("INVALID_ARGS", "listDirectory requires path", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val entries = romLayoutResolver.listDirectory(path).map { it.toChannelMap() }
+                postSuccess(result, entries)
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "LIST_DIRECTORY_FAILED",
+                    t.message ?: "Failed to list directory",
+                )
+            }
+        }
+    }
+
+    private fun handleCreateDirectory(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val parentPath = call.argument<String>("parentPath")?.trim().orEmpty()
+        val name = call.argument<String>("name")?.trim().orEmpty()
+        if (parentPath.isEmpty() || name.isEmpty()) {
+            result.error("INVALID_ARGS", "createDirectory requires parentPath and name", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val createdPath = romLayoutResolver.createDirectory(parentPath, name)
+                postSuccess(result, createdPath)
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "CREATE_DIRECTORY_FAILED",
+                    t.message ?: "Failed to create directory",
+                )
+            }
+        }
+    }
+
+    private fun handleScaffoldRomsFolder(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val romsRootPath = call.argument<String>("romsRootPath")?.trim().orEmpty()
+        if (romsRootPath.isEmpty()) {
+            result.error("INVALID_ARGS", "scaffoldRomsFolder requires romsRootPath", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val count = romLayoutResolver.scaffoldRomsFolder(romsRootPath)
+                postSuccess(result, count)
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "SCAFFOLD_ROMS_FAILED",
+                    t.message ?: "Failed to scaffold ROMs folder",
+                )
+            }
+        }
+    }
+
+    private fun handlePackageInstallerEvent(event: Map<String, Any?>) {
+        val type = event["type"] as? String
+        val packageName = (event["packageName"] as? String).orEmpty()
+
+        when (type) {
+            "succeeded" -> {
+                val pending =
+                    if (packageName.isNotEmpty()) {
+                        pendingAutoConfigs.remove(packageName)
+                    } else {
+                        null
+                    }
+                if (pending != null && pending.isEligible) {
+                    try {
+                        ioExecutor.execute {
+                            runPostInstallAutoConfig(packageName, pending)
+                            emitInstallEvent(event)
+                        }
+                        return
+                    } catch (e: RejectedExecutionException) {
+                        Log.w(TAG, "Executor shut down before post-install autoconfig for $packageName", e)
+                    }
+                }
+                emitInstallEvent(event)
+            }
+
+            "failed", "cancelled" -> {
+                if (packageName.isNotEmpty()) {
+                    pendingAutoConfigs.remove(packageName)
+                }
+                emitInstallEvent(event)
+            }
+
+            else -> emitInstallEvent(event)
+        }
+    }
+
+    private fun runPostInstallAutoConfig(
+        packageName: String,
+        request: PendingAutoConfig,
+    ) {
+        try {
+            if (!request.isEligible) {
+                return
+            }
+            if (!RootBridge.default.hasRootPowers()) {
+                return
+            }
+            val romsRootPath = request.romsRootPath?.trim()?.takeIf { it.isNotEmpty() } ?: return
+            val romsVolumeId =
+                request.romsVolumeId?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: inferVolumeIdFromPath(romsRootPath)
+
+            val packageInfo = loadPackageInfo(packageName) ?: return
+            val targetUid = packageInfo.applicationInfo?.uid ?: return
+            if (targetUid <= 0) {
+                return
+            }
+            val versionCode =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    packageInfo.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageInfo.versionCode.toLong()
+                }
+            val versionName = packageInfo.versionName.orEmpty()
+
+            val context = PostConfigContext(
+                packageName = packageName,
+                versionCode = versionCode,
+                versionName = versionName,
+                targetUid = targetUid,
+                device = captureDeviceProfile(),
+                storage = RomStorageContext(
+                    romsRootPath = romsRootPath,
+                    romsVolumeId = romsVolumeId,
+                    resolver = romLayoutResolver,
+                    bios = BiosScanner(romsRootPath),
+                ),
+                root = ShellRootFs(applicationContext, RootBridge.default),
+                saf = RootSafGranter(applicationContext, RootBridge.default),
+                http = UrlConnectionAutoConfigHttpClient(),
+                cacheDir = applicationContext.cacheDir,
+                apkPath = packageInfo.applicationInfo?.sourceDir,
+            )
+
+            val outcome = AutoConfigRegistry.default.runPostInstall(context)
+            if (outcome != null) {
+                if (outcome.applied) {
+                    Log.i(TAG, "Auto-configured $packageName (${outcome.configuratorId}): ${outcome.summary}")
+                } else {
+                    Log.w(TAG, "Auto-config skipped/failed for $packageName (${outcome.configuratorId}): ${outcome.summary}")
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Post-install auto-configuration failed for $packageName", t)
+        }
+    }
+
+    private fun captureDeviceProfile(): DeviceProfile =
+        DeviceProfile.capture(
+            context = applicationContext,
+            controllerLayout = controllerLayoutMonitor.currentSnapshot(),
+            preferredGamepadDeviceId = controllerLayoutMonitor.lastActiveGamepadId(),
+        )
+
+    private fun loadPackageInfo(packageName: String): PackageInfo? =
+        runCatching {
+            val pm = applicationContext.packageManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(packageName, 0)
+            }
+        }.getOrNull()
+
     private fun handleLaunchPendingConfirmation(
         call: MethodCall,
         result: MethodChannel.Result,
@@ -499,6 +786,7 @@ class MainActivity : FlutterActivity() {
             result.error("INVALID_ARGS", "cancelPendingConfirmation requires packageName", null)
             return
         }
+        pendingAutoConfigs.remove(packageName)
         PackageInstallerBridge.cancelPendingConfirmation(applicationContext, packageName)
         result.success(null)
     }
@@ -669,6 +957,18 @@ class MainActivity : FlutterActivity() {
             result.error(code, message, null)
         }
     }
+}
+
+private fun parsePendingAutoConfig(raw: Map<String, Any?>?): PendingAutoConfig? {
+    if (raw == null) {
+        return null
+    }
+    return PendingAutoConfig(
+        enabled = raw["enabled"] == true,
+        isFreshInstall = raw["isFreshInstall"] == true,
+        romsRootPath = (raw["romsRootPath"] as? String)?.trim()?.takeIf { it.isNotEmpty() },
+        romsVolumeId = (raw["romsVolumeId"] as? String)?.trim()?.takeIf { it.isNotEmpty() },
+    )
 }
 
 private fun isGamepadKeySource(event: KeyEvent): Boolean =
