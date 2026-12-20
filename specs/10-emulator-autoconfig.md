@@ -2,9 +2,11 @@
 
 > Automatically configure newly installed emulators on rooted Android handhelds
 > so users have to do as little extremely rote and frustrating configuration work
-> as possible: ROM directories, Scoped Storage permissions, built-in gamepad
-> bindings, touch-overlay removal, first-run wizard suppression, dual-screen
-> layouts, user-supplied BIOS wiring, and a starter RetroArch core pack.
+> as possible: ROM directories, Scoped Storage permissions, savegame placement
+> alongside ROMs (never trapped in private app storage), built-in gamepad
+> bindings, EmuDeck-standard hotkeys, touch-overlay removal, first-run wizard
+> suppression, dual-screen layouts, user-supplied BIOS wiring, and a starter
+> RetroArch core pack.
 
 This specification builds on [01-prd.md](01-prd.md),
 [02-screens.md](02-screens.md),
@@ -33,9 +35,11 @@ The design rests on six firm principles:
 
 1. **"Broken without setup" only.** tShop writes only non-opinionated baseline
    configuration required for an emulator to work on a handheld (ROM directory
-   wiring, SAF URI grants, built-in controller mapping, hiding on-screen touch
-   controls, skipping onboarding wizards, dual-screen layout on dual-screen
-   handhelds, and wiring user-supplied BIOS files). It does **not** impose
+   wiring, SAF URI grants, co-located savegame directories so saves aren't
+   trapped in app-private storage, built-in controller & EmuDeck-standard
+   hotkey mappings, hiding on-screen touch controls, skipping onboarding
+   wizards, dual-screen layout on dual-screen handhelds, and wiring
+   user-supplied BIOS files). It does **not** impose
    opinionated preferences such as widescreen hacks, shaders, or custom
    upscaling sliders. The one deliberate exception is **RetroArch**, where
    downloading an opinionated starter pack of libretro cores is the only way
@@ -337,6 +341,74 @@ Matching rules:
   configurator silently skips wiring it. tShop never displays missing-BIOS
   warnings, error badges, or prompts.
 
+### Savegame placement policy (co-located with ROMs)
+
+On modern Android, many emulators default to storing savegames inside
+`/sdcard/Android/data/<pkg>/files/` or `/data/data/<pkg>/` — directories that
+Android blocks from user file managers / sync tools and **wipes on uninstall**.
+To make saves trivial to back up (and prepare cleanly for a future tShop
+savegame backup service), every configurator configures savegames (and save
+states where supported cleanly) to live **with the ROMs** whenever the emulator
+supports it:
+
+1. **Directly alongside each ROM file (preferred where native):**
+   - **RetroArch:** `savefiles_in_content_dir = "true"`,
+     `savestates_in_content_dir = "true"`, `sort_savefiles_enable = "false"`,
+     `sort_savestates_enable = "false"` (writes `.srm`/`.sav` and `.state*`
+     beside every ROM in `<ROMs>/<system>/`).
+   - **melonDS / WatermelonDS:** `use_rom_dir = true` and
+     `save_state_location = "save_dir"` (writes `.sav` and save states beside
+     each `.nds` ROM in `<ROMs>/nds/`).
+2. **Co-located save/data subfolder inside `<ROMs>/<system>/` (for memory-card,
+   Memory Stick, and emulated-NAND consoles):**
+   Console emulators that manage structured multi-game filesystems (`sdmc/`,
+   `mlc01/`, `PSP/SAVEDATA/`, `memcards/`, GCI folders) cannot drop bare files
+   next to each ISO without breaking emulated filesystem layouts or cluttering
+   ROM lists. Instead, tShop points their save/user data root into the same
+   system ROM folder so backing up `<ROMs>` (or `<ROMs>/<system>`) captures
+   both ROMs and saves:
+   - **Azahar:** `CITRA_DIRECTORY` → `<ROMs>/n3ds/saves` (holds `sdmc/`,
+     `nand/`, `states/`, `config/`).
+   - **PPSSPP:** `memstick_dir.txt` → `<ROMs>/psp` (PPSSPP creates a single
+     `PSP/` folder inside it, placing `PSP/SAVEDATA/` and `PSP/PPSSPP_STATE/`
+     right beside the PSP ROMs).
+   - **ARMSX2:** `systemDir` → `<ROMs>/ps2/saves` (holds `memcards/`,
+     `sstates/`, and `PCSX2-Android.ini`).
+   - **Cemu:** `storageSettings.customRootUri` → `<ROMs>/wiiu/saves` (Cemu
+     0.5.2 natively auto-syncs `mlc01/usr/save` to the custom SAF root).
+   - **Dolphin:** `GCIFolderAPath` (with `GCIFolderAPathOverride`) →
+     `<ROMs>/gc/saves` (per-game `.gci` files) and `NANDRootPath` →
+     `<ROMs>/wii/saves` (*verify external path enforcement on device*).
+   - **Flycast Dual Screen:** `home_directory` pref → `<ROMs>/dreamcast/saves`
+     (holds `emu.cfg` and `data/` with VMUs + savestates, *verify on device*).
+   - **Eden:** `nand_directory` / `sdmc_directory` in `config.ini` →
+     `<ROMs>/switch/saves/nand` & `sdmc` (*verify on device*; if Eden Android
+     hardcodes `Android/data`, document
+     `/sdcard/Android/data/<pkg>/files/nand/user/save/` for future backup
+     support).
+
+**Pre-existing savegame safety check (never orphan saves on reinstall):**
+Normally Android wipes `/data/data/<pkg>/` and `/sdcard/Android/data/<pkg>/` on
+uninstall, **except** in three real cases:
+1. Apps declaring `android:hasFragileUserData="true"` (verified on **Dolphin**
+   `2609-398`), where Android prompts *"Keep app data"* on uninstall and
+   preserves `/sdcard/Android/data/<pkg>/` across reinstalls.
+2. Emulators whose default or common user folder lives on shared storage
+   outside `Android/data` (e.g. `/storage/emulated/0/RetroArch/saves|states`,
+   `/storage/emulated/0/PSP/SAVEDATA|PPSSPP_STATE`,
+   `/storage/emulated/0/dolphin-emu/GC|Wii`).
+3. Users who manually restored app data before reinstalling through tShop.
+
+Therefore, before redirecting any emulator's save path, every configurator
+probes that emulator's default save locations (both app-private
+`/sdcard/Android/data/<pkg>/files/...` and common shared-storage defaults) via
+`RootFs`. **If any existing save files are found**, the configurator leaves the
+save-location settings untouched (e.g. skipping `savefiles_in_content_dir` /
+`savestates_in_content_dir`, `GCIFolderAPath` / `NANDRootPath`,
+`memstick_dir.txt`, `systemDir`, `customRootUri`, `home_directory`, or
+`CITRA_DIRECTORY` redirection) so a user reinstalling an emulator never thinks
+their saves disappeared.
+
 ---
 
 ## Part 3 — Kotlin configurator architecture
@@ -469,6 +541,55 @@ The Wave 1 roster is drawn directly from the rehosted emulators currently in
 tShop's staging catalog (`staging.tshop.dev`). Exact config keys marked *(verify
 on device)* are validated during the Phase 1 prototype before shipping.
 
+### Standard EmuDeck hotkey convention
+
+To keep muscle memory consistent with Steam Deck / EmuDeck, every Wave 1
+configurator encodes the controller hotkey combos from EmuDeck's standard
+hotkey layout (`https://emudeck.github.io/controls-and-hotkeys/steamos/hotkeys`)
+wherever the Android emulator natively supports them.
+
+**Explicitly excluded:** SteamOS / Game Mode global shortcuts (`Steam + ...`,
+`...` / QAM), stick-click and back-paddle buttons (`L3`, `R3`, `L4`, `R4`,
+`L5`, `R5` — many Android handhelds lack them or have poor stick clicks),
+trackpad radial or touch menus, light-gun Steam Input profiles, and
+desktop-only `Toggle Full Screen` bindings. Every configured hotkey uses only
+the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
+`R1`, `L2`, `R2`, `Start`, `Select`).
+
+**Shared baseline chords across emulators:**
+
+| Action | Standard chord | Notes / exceptions |
+| --- | --- | --- |
+| Quick Menu / Pause Menu | `Select + D-Pad Down` | Substituted for EmuDeck's `Select + R3` / `L3 + R3` (no `L3`/`R3` required; native RetroArch `input_menu_toggle_gamepad_combo = "9"`). Flycast uses `Select` (Dreamcast). |
+| Save State | `Select + R1` | — |
+| Load State | `Select + L1` | — |
+| Next Save State Slot | `Start + R1` | RetroArch: `Select + D-Pad Right` (single global hotkey modifier) |
+| Previous Save State Slot | `Start + L1` | RetroArch: `Select + D-Pad Left` |
+| Fast Forward | `Select + R2` | Dolphin: `Start + R2` (Hold Fast Forward); `Select + R2` / `L2` adjust emulation speed |
+| Rewind / Slow Motion | `Select + L2` | Rewind in RetroArch & PPSSPP; Slow Motion in ARMSX2; Decrease Speed in Dolphin |
+| Pause / Play | `Select + A` | — |
+| Screenshot | `Select + B` | — |
+| Stop / Exit Emulation | `Select + Start` | — |
+
+*(EmuDeck's dedicated Reset chord `Select + L3` is omitted to avoid relying on
+`L3`; Reset remains one tap away inside the Quick Menu.)*
+
+**Android implementation rules for hotkeys:**
+
+- **Face-button positions (`A`/`B`/`X`/`Y`):** EmuDeck's chart follows Xbox /
+  Steam Deck physical positions (`A` = South, `B` = East, `X` = West,
+  `Y` = North). Configurators resolve face-button hotkey codes through
+  `DeviceProfile.controllerLayout` (`ControllerLayoutSnapshot`) so physical
+  South/East/West/North chords stay consistent regardless of whether an AYN
+  handheld is set to Odin/Nintendo Style or Xbox Style.
+- **Native support only (no Steam Input layer):** On SteamOS, EmuDeck uses
+  Steam Input to synthesize keyboard chords for emulators that lack native
+  controller-chord hotkeys (Citra, melonDS, Cemu). On Android there is no Steam
+  Input layer, so each configurator binds every EmuDeck hotkey that the Android
+  emulator natively supports via controller chords and silently omits actions
+  the emulator cannot bind as a chord — **never** assigning a single gameplay
+  button to a destructive hotkey like Exit or Reset.
+
 ### 1. Azahar family (`AzaharConfigurator`)
 
 - **Packages:** `org.azahar_emu.azahar` (Azahar),
@@ -479,21 +600,38 @@ on device)* are validated during the Phase 1 prototype before shipping.
   layout configuration on the AYN Thor.
 - **What `applyConfig` does:**
   1. Grants `MANAGE_EXTERNAL_STORAGE` via `appops` and persisted SAF tree URI
-     permissions for both the Azahar user data folder (`CITRA_DIRECTORY`) and
-     `<ROMs>/n3ds` (`game_path`, resolved via `RomLayoutResolver`).
+     permissions for both the Azahar user data / saves folder
+     (`<ROMs>/n3ds/saves`, assigned to `CITRA_DIRECTORY` so 3DS `sdmc/` saves
+     and `states/` live alongside the 3DS ROMs instead of private app storage)
+     and `<ROMs>/n3ds` (`game_path`, resolved via `RomLayoutResolver`).
   2. Writes `org.azahar_emu.azahar_preferences.xml` (verified on device):
      - `FirstApplicationLaunch = false` (skips onboarding wizard)
      - `InputMapping_Migrated = true` (prevents input migration from running)
-     - `CITRA_DIRECTORY = <userDataTreeUri>`
+     - `CITRA_DIRECTORY = <n3dsSavesTreeUri>`
      - `game_path = <n3dsTreeUri>`
      - `EmulationMenuSettings_ShowOverlay = false` (disables touch overlay)
-  3. Writes `<userData>/config/config.ini` (verified on device):
+  3. Writes `<ROMs>/n3ds/saves/config/config.ini` (verified on device & from
+     disassembled staging APK `2127.1.1`):
      - `[Controls]`: uses **`engine:gamepad`** (device-agnostic):
        `engine:gamepad,code:<keyCode>` for digital buttons (`BUTTON_A/B/X/Y`
        aligned to `ControllerLayoutSnapshot`, `L1/R1`, `L2/R2`, `Start/Select`)
        and `engine:gamepad,axis:<axis>,threshold:0.5,direction:<1|-1>` (integer
        direction) for Circle Pad (`X`/`Y`), C-Stick (`Z`/`RZ`), and hat D-pad
        (`HAT_X`/`HAT_Y` or `DPAD_*` keycodes).
+     - **EmuDeck hotkeys (Citra / 3DS):** Azahar 2127.1.1 natively supports
+       `hotkey_enable` chorded hotkeys directly in `config.ini` `[Controls]`
+       (verified from `Hotkey.smali` and `libcitra-android.so`):
+       - `hotkey_enable`: `Select`
+       - `hotkey_quicksave`: `R1` (`Select + R1`)
+       - `hotkey_quickload`: `L1` (`Select + L1`)
+       - `hotkey_turbo_toggle`: `R2` (`Select + R2`)
+       - `hotkey_pause_resume`: `A` (`Select + A`)
+       - `hotkey_close`: `Start` (`Select + Start`)
+       - `hotkey_swap`: `X` (`Select + X`, Swap Screens)
+       - `hotkey_cycle_layout`: `Y` (`Select + Y`, Toggle Screen Layout)
+       *(Note: EmuDeck's Citra table also lists Load Amiibo `Start + D-Pad
+       Right`, which Azahar Android does not currently expose in `Hotkey.smali`
+       — silently omitted.)*
      - `[Layout]`: when `device.isDualScreen` (e.g. AYN Thor), writes
        `layout_option = 2` (single screen on top display),
        `secondary_display_layout = 2` (`SecondaryDisplayLayout.BOTTOM_SCREEN`),
@@ -505,8 +643,9 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **Why it's painful today:** RetroArch is the single biggest time-sink in the
   RGC guide — it ships with zero cores, defaults to the phone-oriented `glui`
   menu and giant touch overlay, doesn't know where ROMs or BIOS live, has
-  inverted menu confirm/cancel on many handhelds, and has notorious per-system
-  controller & polling gotchas (N64, Saturn, 6-button Genesis).
+  inverted menu confirm/cancel on many handhelds, has no EmuDeck hotkeys out of
+  the box, and has notorious per-system controller & polling gotchas (N64,
+  Saturn, 6-button Genesis).
 - **What `applyConfig` does (fast local phase — runs synchronously):**
   1. Grants storage permissions (`MANAGE_EXTERNAL_STORAGE` via `appops` +
      `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` via `pm grant`).
@@ -516,6 +655,10 @@ on device)* are validated during the Phase 1 prototype before shipping.
      - `rgui_browser_directory` → `<ROMs>` root
      - `system_directory` → `<ROMs>/bios` (instant BIOS wiring for every core
        without duplicating files!)
+     - `savefiles_in_content_dir = "true"`, `savestates_in_content_dir = "true"`,
+       `sort_savefiles_enable = "false"`, `sort_savestates_enable = "false"`
+       (saves `.srm`/`.sav` and `.state*` right alongside each ROM file in
+       `<ROMs>/<system>/`, never trapped inside private app storage)
      - `input_overlay_enable = "false"` (hide touch controls)
      - `menu_driver = "ozone"` (controller-first console UI instead of mobile
        touch `glui`)
@@ -527,10 +670,43 @@ on device)* are validated during the Phase 1 prototype before shipping.
        `input_product_id = "274"`, `input_l2_axis = "+6"`,
        `input_r2_axis = "+7"`) because RetroArch's bundled
        `Odin Controller (Xbox).cfg` has the wrong `input_device` name
-       (`"Odin Controller"`). Bundled `Odin_Controller.cfg` (`8224`/`273`)
-       already matches Odin/Nintendo mode cleanly.
+       (`"Odin Controller"`). Bundled `Odin_Controller.cfg` (`8224`/`273`,
+       `input_l2_axis = "+8"`, `input_r2_axis = "+9"`) already matches
+       Odin/Nintendo mode cleanly; on Thor, tShop also writes
+       `AYN_Thor_Odin.cfg` (or pairs trigger hotkeys into both Thor autoconfigs)
+       so trigger-based hotkeys (`Select + L2` / `Select + R2`) continue working
+       if the user flips Quick Settings between Odin and Xbox styles.
      - `libretro_directory` → `/data/user/0/com.retroarch.aarch64/cores/`
      - `libretro_info_path` → `/data/user/0/com.retroarch.aarch64/info`
+     - **EmuDeck hotkeys (`retroarch.cfg` + Android autoconfig):** Encodes the
+       full EmuDeck RetroArch hotkey set using Android `KeyEvent` keycodes and
+       hat directions (`h0*`), keeping `rewind_enable = "false"` by default
+       (matching EmuDeck so heavy cores are not slowed down, while keeping
+       `Select + L2` ready whenever the user enables rewind):
+
+       | Action | Chord | RetroArch config key | Android binding |
+       | --- | --- | --- | --- |
+       | Hotkey Enable | `Select` | `input_enable_hotkey_btn` | `"109"` (`KEYCODE_BUTTON_SELECT`) |
+       | Quick Menu | `Select + D-Pad Down` | `input_menu_toggle_btn` + `input_menu_toggle_gamepad_combo` | `"h0down"` + `"9"` (`Down + Select`) |
+       | Save State | `Select + R1` | `input_save_state_btn` | `"103"` (`KEYCODE_BUTTON_R1`) |
+       | Load State | `Select + L1` | `input_load_state_btn` | `"102"` (`KEYCODE_BUTTON_L1`) |
+       | Next Save State Slot | `Select + D-Pad Right` | `input_state_slot_increase_btn` | `"h0right"` |
+       | Previous Save State Slot | `Select + D-Pad Left` | `input_state_slot_decrease_btn` | `"h0left"` |
+       | Fast Forward (Toggle) | `Select + R2` | `input_toggle_fast_forward_axis` (or `_btn` for digital triggers) | Active gamepad R2 (`"+7"` Thor Xbox, `"+9"` Thor Odin) |
+       | Rewind | `Select + L2` | `input_rewind_axis` (or `_btn` for digital triggers) | Active gamepad L2 (`"+6"` Thor Xbox, `"+8"` Thor Odin) |
+       | Pause / Play | `Select + A` | `input_pause_toggle_btn` | Physical South face button (`"96"` Xbox / `"97"` Odin) |
+       | Screenshot | `Select + B` | `input_screenshot_btn` | Physical East face button (`"97"` Xbox / `"96"` Odin) |
+       | Toggle FPS Display | `Select + X` | `input_fps_toggle_btn` | Physical West face button (`"99"` Xbox / `"100"` Odin) |
+       | Swap Disc (Next Disc) | `Select + Y` | `input_disk_next_btn` | Physical North face button (`"100"` Xbox / `"99"` Odin) |
+       | Toggle Runahead | `Select + D-Pad Up` | `input_runahead_toggle_btn` | `"h0up"` |
+       | Stop / Exit Emulation | `Select + Start` | `input_exit_emulator_btn` | `"108"` (`KEYCODE_BUTTON_START`) |
+
+       *(Note: RetroArch only applies `autoconfig` bindings for keys left
+       `"nul"` in `retroarch.cfg`. On AYN Thor, place the mode-dependent face
+       button and L2/R2 trigger hotkey keys in `AYN_Thor_Xbox.cfg` and
+       `AYN_Thor_Odin.cfg` while leaving them `"nul"` in `retroarch.cfg` —
+       verify autoconfig hotkey precedence on device — so switching Thor
+       Controller Style updates hotkeys automatically with zero reconfiguration.)*
   3. Writes essential non-opinionated core overrides / controller remaps
      (`.opt` / `.cfg` / `.rmp`) for every core in the starter pack where
      defaults are broken on a standard handheld:
@@ -541,6 +717,9 @@ on device)* are validated during the Phase 1 prototype before shipping.
      - **Sega Saturn (`Beetle Saturn`) & 6-button Genesis (`Genesis Plus GX`):**
        Standard 6-button layout (`Y/B/A` → `A/B/C`, `L1/X/R1` → `X/Y/Z`) so
        fighting games and 6-button titles are playable out of the box.
+     - **Nintendo DS (`melonDS DS`):** Encodes EmuDeck's non-`L3` DS core
+       controller hotkeys in `melonDS DS.rmp`: Blow Mic → `L2`, Toggle Screen
+       Layout → `R2`.
      - **All other starter cores:** Clean 1:1 RetroPad controller remaps
        matched to the handheld's physical face-button layout so every single
        system works on first launch.
@@ -585,12 +764,18 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **Packages:** `org.dolphinemu.dolphinemu` (Dolphin),
   `io.github.maddex712.wiids` (WiiDS)
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URIs for `<ROMs>/gc` and `<ROMs>/wii`.
+  1. Grants `MANAGE_EXTERNAL_STORAGE` via `appops` and persisted SAF tree URIs
+     for `<ROMs>/gc` and `<ROMs>/wii`.
   2. Writes `/sdcard/Android/data/<pkg>/files/Config/Dolphin.ini` (owner
      `<uid>:ext_data_rw`, verified on device): populates `[Analytics]`
      `Enabled = False`, `PermissionAsked = True`; `[General]` `ISOPath0`,
      `ISOPath1`, `ISOPaths = 2`, `RecursiveISOPaths = True`; `[Android]`
-     `ShowInputOverlay = False`.
+     `ShowInputOverlay = False`; and `[Core]` save redirection (keys verified
+     in `libmain.so` / `StringSetting.smali`, *verify external path writes on
+     device*): `SlotA = 8` (GCI Folder — per-game `.gci` files),
+     `GCIFolderAPathOverride = True`, `GCIFolderAPath = <ROMs>/gc/saves`, and
+     `NANDRootPath = <ROMs>/wii/saves` so GameCube & Wii saves live alongside
+     their ROMs instead of `/sdcard/Android/data/<pkg>/files/`.
   3. Writes `Config/GCPadNew.ini` for Port 1 bound to
      `Device = Android/<controllerNumber>/<liveInputDeviceName>` (verified:
      Dolphin uses `InputDevice.getControllerNumber()`, so Thor is
@@ -600,7 +785,29 @@ on device)* are validated during the Phase 1 prototype before shipping.
      triggers `` `Axis 17+`|`Axis 23+` `` (L) / `` `Axis 18+`|`Axis 22+` `` (R)
      so triggers work in both Thor Xbox (`LTRIGGER`/`RTRIGGER` + mirrored
      `BRAKE`/`GAS`) and Odin (`BRAKE`/`GAS` only) modes.
-  4. On `io.github.maddex712.wiids` with `device.isDualScreen`: enables its
+  4. Writes `Config/Hotkeys.ini` (bound to the same dynamic
+     `Device = Android/<controllerNumber>/<liveInputDeviceName>` and dual
+     trigger axis expressions) with EmuDeck's Dolphin hotkeys *(verify which
+     `Hotkeys.ini` entries Dolphin Android honors on device)*:
+     - `Save State/Save to Selected Slot`: `Select + R1`
+     - `Load State/Load from Selected Slot`: `Select + L1`
+     - `Other State Hotkeys/Increase Selected State Slot`: `Start + R1`
+     - `Other State Hotkeys/Decrease Selected State Slot`: `Start + L1`
+     - `Emulation Speed/Disable Emulation Speed Limit` (Fast Forward Hold): `Start + R2`
+     - `Emulation Speed/Increase Emulation Speed`: `Select + R2`
+     - `Emulation Speed/Decrease Emulation Speed`: `Select + L2`
+     - `General/Toggle Pause`: `Select + A`
+     - `General/Exit`: `Select + Start`
+     - `Internal Resolution/Increase IR`: `Start + D-Pad Up`
+     - `Internal Resolution/Decrease IR`: `Start + D-Pad Down`
+     - `Graphics Toggles/Toggle Aspect Ratio`: `Start + D-Pad Right`
+     - *Wii-specific hotkeys (when Wii controller profiles are written):*
+       Shake Wiimote (`L1`), Shake Nunchuk (`L2`), Tilt Wiimote
+       (`L2 + Left Stick`), Attach/Detach Nunchuk & Previous Game Profile
+       (`Select + Left Stick Down`), Next Game Profile
+       (`Select + Left Stick Up`), Previous/Next Wii Profile
+       (`Select + Left Stick Left` / `Right`).
+  5. On `io.github.maddex712.wiids` with `device.isDualScreen`: enables its
      dual-screen display configuration (*verify keys on device*).
 
 ### 4. PPSSPP family (`PpssppConfigurator`)
@@ -608,12 +815,31 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **Packages:** `org.ppsspp.ppsspp` (PPSSPP),
   `org.ppsspp.ppssppduo` (PPSSPP Duo)
 - **What `applyConfig` does:**
-  1. Grants `MANAGE_EXTERNAL_STORAGE` / SAF tree URI for `<ROMs>/psp`.
-  2. Writes `PSP/SYSTEM/ppsspp.ini`: sets `CurrentDirectory` to `<ROMs>/psp`
-     and disables on-screen touch controls (`ShowTouchControls = False`).
-  3. Writes `PSP/SYSTEM/controls.ini`: binds PSP D-pad, analog stick, Cross /
-     Circle / Square / Triangle, L/R, Start/Select, and a Pause menu shortcut
-     to the built-in gamepad.
+  1. Grants `MANAGE_EXTERNAL_STORAGE` + persisted SAF tree URI for
+     `<ROMs>/psp`.
+  2. Writes `/data/data/<pkg>/files/memstick_dir.txt` (verified in
+     `libppsspp_jni.so`) pointing PPSSPP's Memory Stick root to `<ROMs>/psp`
+     (SAF tree URI or POSIX path, *verify format on device*) so
+     `PSP/SAVEDATA/`, `PSP/PPSSPP_STATE/`, and `PSP/SYSTEM/` live directly
+     inside `<ROMs>/psp/PSP/` alongside the PSP ROMs instead of private app
+     storage.
+  3. Writes `<ROMs>/psp/PSP/SYSTEM/ppsspp.ini`: sets `CurrentDirectory` to
+     `<ROMs>/psp` and disables on-screen touch controls
+     (`ShowTouchControls = False`).
+  4. Writes `<ROMs>/psp/PSP/SYSTEM/controls.ini`: binds PSP D-pad, analog stick, Cross /
+     Circle / Square / Triangle, L/R, Start/Select, plus EmuDeck's PPSSPP
+     chorded hotkeys (`deviceId-keyCode:deviceId-keyCode`, *verify Android
+     gamepad `deviceId` prefix on device*):
+     - `Pause` (Quick Menu): `Select + D-Pad Down`
+     - `Save State`: `Select + R1`
+     - `Load State`: `Select + L1`
+     - `Next Slot`: `Start + R1`
+     - `Previous Slot`: `Start + L1`
+     - `SpeedToggle` (Fast Forward): `Select + R2`
+     - `Rewind`: `Select + L2` *(matching EmuDeck's actual `controls.ini`; the
+       EmuDeck wiki table contains a typo listing `Select + R2` for both)*
+     - `Screenshot`: `Select + B`
+     - `Exit App` (Stop Emulation): `Select + Start`
 
 ### 5. melonDS family (`MelonDsConfigurator`)
 
@@ -621,16 +847,32 @@ on device)* are validated during the Phase 1 prototype before shipping.
   `me.magnum.melondualds` (WatermelonDS)
 - **What `applyConfig` does:**
   1. Grants persisted SAF tree URI for `<ROMs>/nds` and writes
-     `me.magnum.melonds_preferences.xml` (verified on melonDS 2.0.1):
+     `me.magnum.melonds_preferences.xml` (verified on melonDS 2.0.1 & from
+     disassembled `res/xml/pref_save_files.xml`):
      - **`<long name="last_version" value="<context.versionCode>" />`** —
        **required sentinel**: without `last_version`, melonDS's first-run
        migration (`0 -> 40`) wipes `rom_search_dirs` empty.
      - `rom_search_dirs` (`StringSet` containing `<ndsTreeUri>` — plural!).
+     - `use_rom_dir = true` and `save_state_location = "save_dir"` (explicitly
+       keeps `.sav` battery saves and save states right next to each `.nds` ROM
+       in `<ROMs>/nds/` rather than `"internal_dir"`).
      - `soft_input_behaviour = "hide_system_buttons_when_controller_connected"`.
   2. If `BiosScanner` finds NDS `bios7.bin`, `bios9.bin`, and `firmware.bin`,
      sets `use_custom_bios = true` and `bios_dir` (`StringSet` containing the
      BIOS folder SAF URI); otherwise sets `use_custom_bios = false` (FreeBIOS).
-  3. Writes built-in gamepad bindings to `/data/data/<pkg>/files/controller_config.json`.
+  3. Writes built-in gamepad bindings to `/data/data/<pkg>/files/controller_config.json`,
+     encoding EmuDeck's melonDS hotkeys wherever melonDS Android natively
+     supports chorded controller bindings *(verify chord support in
+     `controller_config.json` on device; never bind destructive single-button
+     hotkeys over NDS gameplay buttons)*:
+     - Save State: `Select + R1`
+     - Load State: `Select + L1`
+     - Fast Forward: `Select + R2`
+     - Pause / Play: `Select + A`
+     - Stop Emulation: `Select + Start`
+     - Close / Open Lid: `Start + D-Pad Up`
+     - Swap Screens: `Start + D-Pad Left` or `Select + Y`
+     - Toggle FPS Limit: `Start + D-Pad Right`
   4. On `me.magnum.melondualds` / `device.isDualScreen`: sets dual-screen top +
      bottom display mapping for AYN Thor.
 
@@ -638,14 +880,34 @@ on device)* are validated during the Phase 1 prototype before shipping.
 
 - **Packages:** `com.armsx2`
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URI for `<ROMs>/ps2`.
-  2. Marks onboarding / first-run setup complete and points the game list
-     directory at `<ROMs>/ps2`.
-  3. If `BiosScanner` finds a PS2 BIOS (`SCPH-*.bin` / `ps2_*.bin`), copies it
-     into ARMSX2's BIOS directory and selects it in config (silently skipped if
-     absent).
-  4. Writes DualShock 2 controller bindings for Port 1 and hides on-screen
-     touch controls.
+  1. Grants `MANAGE_EXTERNAL_STORAGE` and persisted SAF tree URIs for
+     `<ROMs>/ps2` (`romsDirs`) and `<ROMs>/ps2/saves` (`systemDir`).
+  2. Writes ARMSX2's SharedPreferences (keys verified in disassembled staging
+     APK `3.0.4` — `vn2.smali` / `nv.smali`): marks `setupComplete = true`,
+     points `romsDirs` at `<ROMs>/ps2`, and points `systemDir` at
+     `<ROMs>/ps2/saves` so `memcards/`, `sstates/`, and `PCSX2-Android.ini`
+     live right alongside the PS2 ROMs instead of private app storage.
+  3. If `BiosScanner` finds a PS2 BIOS (`SCPH-*.bin` / `ps2_*.bin`), points
+     `biosDir` at `<ROMs>/bios` (or copies it into `<ROMs>/ps2/saves/bios/`)
+     and selects it in config (silently skipped if absent).
+  4. Writes DualShock 2 controller bindings for Port 1, hides on-screen touch
+     controls, and writes EmuDeck's PCSX2 / ARMSX2 `[Hotkeys]` section in
+     `<ROMs>/ps2/saves/PCSX2-Android.ini` *(verify Android pad device prefix &
+     chord syntax on device)*:
+     - `OpenPauseMenu` (Quick Menu): `Select + D-Pad Down`
+     - `SaveStateToSlot`: `Select + R1`
+     - `LoadStateFromSlot`: `Select + L1`
+     - `NextSaveStateSlot`: `Start + R1`
+     - `PreviousSaveStateSlot`: `Start + L1`
+     - `ToggleTurbo` (Fast Forward): `Select + R2`
+     - `ToggleSlowMotion`: `Select + L2`
+     - `TogglePause` (Pause / Play): `Select + A`
+     - `Screenshot`: `Select + B`
+     - `ShutdownVM` (Stop Emulation): `Select + Start`
+     - `IncreaseUpscaleMultiplier`: `Start + D-Pad Up`
+     - `DecreaseUpscaleMultiplier`: `Start + D-Pad Down`
+     - `ToggleSoftwareRendering`: `Start + D-Pad Left`
+     - `CycleAspectRatio`: `Start + D-Pad Right`
 
 ### 7. Eden family (`EdenConfigurator`)
 
@@ -653,13 +915,28 @@ on device)* are validated during the Phase 1 prototype before shipping.
   `dev.igawa6.edenduo` (Eden Duo),
   `dev.eden.eden_emulator.dualscreen.debug` (Eden DS)
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URI for `<ROMs>/switch` and writes onboarding
-     completion + game directory keys.
-  2. If `BiosScanner` finds `prod.keys` (and optional `title.keys`), copies
+  1. Grants `MANAGE_EXTERNAL_STORAGE` and persisted SAF tree URI for
+     `<ROMs>/switch`, and writes onboarding completion + game directory keys.
+  2. Attempts to redirect `nand_directory` and `sdmc_directory` (verified keys
+     in `libyuzu-android.so`) in `config/config.ini` to
+     `<ROMs>/switch/saves/nand` and `<ROMs>/switch/saves/sdmc` so Switch saves
+     live alongside `<ROMs>/switch/` *(verify on device whether Eden Android
+     honors external `nand_directory` or hardcodes
+     `/sdcard/Android/data/<pkg>/files/nand/user/save/`)*.
+  3. If `BiosScanner` finds `prod.keys` (and optional `title.keys`), copies
      them into Eden's `keys/` directory (silently skipped if absent).
-  3. Writes Pro Controller / Handheld Mode bindings for the built-in gamepad
-     and hides on-screen touch controls.
-  4. For `edenduo` / `dualscreen.debug` on `device.isDualScreen`: enables
+  4. Writes Pro Controller / Handheld Mode bindings for the built-in gamepad,
+     hides on-screen touch controls, and encodes EmuDeck's Yuzu / Switch
+     hotkeys where natively supported by Eden Android *(verify supported
+     Android hotkey keys on device)*:
+     - Quick Menu: `Select + D-Pad Down`
+     - Pause / Play: `Select + A`
+     - Fast Forward: `Select + R2`
+     - Stop Emulation: `Select + Start`
+     - Docked Mode Toggle: `Start + D-Pad Up`
+     - GPU Accuracy: `Start + D-Pad Down`
+     - Filter: `Start + D-Pad Left`
+  5. For `edenduo` / `dualscreen.debug` on `device.isDualScreen`: enables
      dual-screen output flags (*verify on device*).
 
 ### 8. Cemu family (`CemuConfigurator`)
@@ -667,24 +944,49 @@ on device)* are validated during the Phase 1 prototype before shipping.
 - **Packages:** `info.cemu.cemu` (Cemu dual-screen),
   `info.cemu.cemuplus` (Cemu Plus)
 - **What `applyConfig` does:**
-  1. Grants persisted SAF tree URI for `<ROMs>/wiiu` and registers the game
-     path in `settings.xml`.
+  1. Grants persisted SAF tree URIs for `<ROMs>/wiiu` (game path in
+     `settings.xml`) and `<ROMs>/wiiu/saves` (`storageSettings.customRootUri`
+     in Cemu's `AppSettings` JSON DataStore — verified in `StorageSettings.smali`
+     & `CemuDataStorage.smali`, which natively auto-syncs `mlc01/usr/save` to
+     the custom SAF root so Wii U saves live with the ROMs).
   2. If `BiosScanner` finds Wii U `keys.txt`, copies it into Cemu's data
      directory (silently skipped if absent).
-  3. Writes Wii U GamePad controller profile bound to the built-in gamepad and
-     disables on-screen touch overlay.
-  4. When `device.isDualScreen`: configures Cemu's separate TV + GamePad
-     dual-screen layout for AYN Thor.
+  3. Writes Wii U GamePad controller profile bound to the built-in gamepad,
+     sets `inputOverlaySettings.isOverlayEnabled = false`, and writes Cemu
+     Android's native multi-key `hotkeySettings` (`HotkeyCombo(keys)`, verified
+     from `HotkeyAction.smali` & `HotkeyCombo.smali`):
+     - `TOGGLE_MENU` (Quick Menu): `Select + D-Pad Down`
+     - `QUIT` (Stop Emulation): `Select + Start`
+     *(Note: EmuDeck's desktop Cemu table also lists Toggle Screens
+     `Start + D-Pad Left` / `Select + Y` and Swap Screens `Start + D-Pad Down`
+     / `Select + X`; bind them if exposed on Cemu Plus or future Cemu Android
+     builds.)*
+  4. When `device.isDualScreen`: sets Cemu's `emulationSettings`
+     (`isPadOnExternalDisplay = true`, `isPadVisible = true`) for separate TV +
+     GamePad dual-screen output on AYN Thor.
 
 ### 9. Flycast Dual Screen (`FlycastConfigurator`)
 
 - **Packages:** `com.flycast.emulator.dualscreen`
 - **What `applyConfig` does:**
-  1. Grants storage / SAF access for `<ROMs>/dreamcast` and writes `emu.cfg`
-     (`Dreamcast.ContentPath`).
-  2. If `BiosScanner` finds `dc_boot.bin` / `dc_flash.bin`, copies them into
+  1. Grants `MANAGE_EXTERNAL_STORAGE` + persisted SAF tree URIs for
+     `<ROMs>/dreamcast` and `<ROMs>/dreamcast/saves`.
+  2. Sets `home_directory` in `com.flycast.emulator.dualscreen_preferences.xml`
+     (verified in `BaseGLActivity.smali`, `Emulator.smali`, `Config.smali`) to
+     `<ROMs>/dreamcast/saves` (*verify POSIX vs SAF URI format on device*) so
+     `emu.cfg` and `data/` (BIOS, VMU saves `vmu_save_*.bin`, savestates) live
+     alongside the Dreamcast ROMs instead of private app storage, and writes
+     `emu.cfg` (`Dreamcast.ContentPath` → `<ROMs>/dreamcast`).
+  3. If `BiosScanner` finds `dc_boot.bin` / `dc_flash.bin`, copies them into
      Flycast's `data/` directory (silently skipped if absent).
-  3. Configures built-in gamepad bindings and hides touch controls.
+  4. Configures built-in gamepad bindings, hides touch controls, and applies
+     EmuDeck's Flycast controller hotkeys *(verify Android mapping file keys on
+     device)*:
+     - Quick Menu (Dreamcast): `Select` *(on arcade / NAOMI titles, `Select`
+       maps to Insert Coin instead, matching EmuDeck)*
+     - If Flycast Android exposes native chorded bindings for Save State, Load
+       State, Fast Forward, or Exit, align them to the standard EmuDeck chords
+       (`Select + R1`, `Select + L1`, `Select + R2`, `Select + Start`).
 
 ### Wave 2 follow-on candidates (same interface, post-v1)
 
@@ -807,6 +1109,18 @@ To ensure zero rework when adding it:
 
 ## Part 7 — Prototype this first
 
+> **Tip — Disassemble staging APKs first:** `staging.tshop.dev` already rehosts
+> the exact APKs for every Wave 1 (and Wave 2) emulator
+> (`/pointer.json` → `/catalog/catalog-<sha>.json` → `/apk/<sha>.apk`). Before
+> guessing any preference XML key, DataStore JSON schema, or native INI key,
+> pull the APK from staging and inspect it with `apktool d` + `strings` on
+> `lib/arm64-v8a/*.so`. This already confirmed exact save-location and hotkey
+> keys across Azahar (`hotkey_*`), melonDS (`use_rom_dir`,
+> `save_state_location`), Cemu (`StorageSettings.customRootUri`,
+> `HotkeyAction`, `EmulationSettings`), PPSSPP (`memstick_dir.txt`), ARMSX2
+> (`systemDir`, `PCSX2-Android.ini`), Dolphin (`GCIFolderAPathOverride`,
+> `NANDRootPath`), Eden (`nand_directory`), and Flycast (`home_directory`).
+
 Following [98-prototype-this-first.md](98-prototype-this-first.md), four
 empirical questions are load-bearing and **must** be verified on a real AYN
 Thor (Android 13, `PServiceBridge`) and a Magisk-rooted Android 14/15 device
@@ -855,11 +1169,18 @@ Thor (Android 13, `PServiceBridge`) and a Magisk-rooted Android 14/15 device
    - Per-emulator unit tests (`AzaharConfiguratorTest`,
      `RetroArchConfiguratorTest`, `DolphinConfiguratorTest`, etc.) using fake
      `RootFs` & `SafGranter` doubles asserting exact generated INI/XML/cfg
-     contents for:
+     contents (including co-located savegame paths and EmuDeck hotkey bindings
+     in RetroArch `retroarch.cfg` / Thor autoconfigs, Azahar `config.ini`,
+     Dolphin `Dolphin.ini` & `Hotkeys.ini`, PPSSPP `memstick_dir.txt` &
+     `controls.ini`, melonDS preferences, Cemu `AppSettings`, ARMSX2
+     `PCSX2-Android.ini`, and Flycast preferences) for:
      - AYN Thor in Odin Style (`0x0111`, dual-screen)
      - AYN Thor in Xbox Style (`0x0112`, dual-screen)
      - Generic single-screen rooted handheld
      - Missing vs present BIOS files
+     - Pre-existing save files present in default app/shared save paths
+       (asserts save-location redirection is skipped so existing saves are
+       never orphaned)
 2. **Flutter widget & unit tests (`client/test/`):**
    - `settings_page_test.dart`: verifies the two auto-config rows appear when
      `hasRootPowers == true` and are completely hidden when
@@ -879,13 +1200,19 @@ Thor (Android 13, `PServiceBridge`) and a Magisk-rooted Android 14/15 device
    folder chooser appears → create/select an empty folder on microSD →
    *"Empty ROMs folder"* dialog appears → choose **Set up folders** → ES-DE
    folders + `bios/` created → Azahar installs → open Azahar: zero setup
-   wizard, zero folder picker, 3DS games listed, touch controls hidden,
-   built-in pad mapped, dual-screen configured.
+   wizard, zero folder picker, 3DS games listed, saves written under
+   `<ROMs>/n3ds/saves/`, touch controls hidden, built-in pad & EmuDeck hotkeys
+   mapped, dual-screen configured.
 3. Place a PS2 BIOS in `<ROMs>/bios/` and install **ARMSX2** → opens with PS2
    games + BIOS already wired. Remove `prod.keys` and install **Eden** →
    installs and configures silently with no missing-BIOS warning.
 4. Install **RetroArch (AArch64)** → opens straight into `ozone` with touch
    overlay off, ROMs & `bios/` wired, confirm/back matching Thor's active
-   Controller Style, and starter cores installed in `cores/`.
+   Controller Style, starter cores installed in `cores/`, saves/states written
+   directly alongside ROM files (`savefiles_in_content_dir` /
+   `savestates_in_content_dir`), and EmuDeck hotkeys (`Select + R1`/`L1`
+   save/load state, `Select + D-Pad Left`/`Right` slot select, `Select + R2`
+   fast-forward, `Select + D-Pad Down` Quick Menu, `Select + Start` exit)
+   working in both Thor Odin and Xbox modes.
 5. Push a simulated update to an already-installed emulator → verify user edits
    inside the emulator's config file remain 100% untouched after updating.
