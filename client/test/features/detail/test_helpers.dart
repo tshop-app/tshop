@@ -123,6 +123,9 @@ final class FakeAppServices implements AppServices {
     this.canRequestInstalls = true,
     this.installedPackages = const <InstalledPackage>[],
     this.capabilities = const <String>{},
+    this.autoConfigurablePackages = const <String>{},
+    this.storageVolumes = const <StorageVolumeInfo>[],
+    this.directories = const <String, List<DirectoryEntry>>{},
   });
 
   /// Simulated host device info.
@@ -139,6 +142,15 @@ final class FakeAppServices implements AppServices {
 
   /// Capability tags satisfied by the simulated device.
   Set<String> capabilities;
+
+  /// Package names for which [canAutoConfigure] returns `true`.
+  Set<String> autoConfigurablePackages;
+
+  /// Storage volumes returned by [detectStorageVolumes].
+  List<StorageVolumeInfo> storageVolumes;
+
+  /// Directory listings returned by [listDirectory].
+  Map<String, List<DirectoryEntry>> directories;
 
   /// Packages passed to [openInstalled].
   final List<String> openedPackages = <String>[];
@@ -199,13 +211,13 @@ final class FakeAppServices implements AppServices {
   }
 
   @override
-  Future<bool> canAutoConfigure({required String packageName}) async => false;
+  Future<bool> canAutoConfigure({required String packageName}) async => autoConfigurablePackages.contains(packageName);
 
   @override
-  Future<List<StorageVolumeInfo>> detectStorageVolumes() async => const <StorageVolumeInfo>[];
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() async => storageVolumes;
 
   @override
-  Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
+  Future<List<DirectoryEntry>> listDirectory({required String path}) async => directories[path] ?? const <DirectoryEntry>[];
 
   @override
   Future<String> createDirectory({
@@ -449,6 +461,7 @@ Future<DetailTestHarness> pumpDetailApp(
   InstallQueueState? initialQueueState,
   bool isOffline = false,
   bool privacyMode = false,
+  UserSettings? initialSettings,
   bool isMobileAndroidWeb = false,
   List<CatalogCapabilityTag> capabilityTags = const <CatalogCapabilityTag>[],
   List<CatalogCategoryFrame>? categories,
@@ -559,10 +572,10 @@ Future<DetailTestHarness> pumpDetailApp(
           TshopConfig(catalogBaseUrl: Uri.parse('http://127.0.0.1:8787')),
         ),
         settingsStoreProvider.overrideWithValue(
-          InMemorySettingsStore(initial: UserSettings(privacyMode: privacyMode)),
+          InMemorySettingsStore(initial: initialSettings ?? UserSettings(privacyMode: privacyMode)),
         ),
         initialUserSettingsProvider.overrideWithValue(
-          UserSettings(privacyMode: privacyMode),
+          initialSettings ?? UserSettings(privacyMode: privacyMode),
         ),
         appServicesProvider.overrideWithValue(effectiveServices),
         isMobileAndroidWebProvider.overrideWithValue(isMobileAndroidWeb),

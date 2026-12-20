@@ -62,6 +62,45 @@ void main() {
       );
     });
 
+    test('round-trips autoConfigEnabled, romsRootPath, and romsVolumeId and preserves defaults for legacy files', () async {
+      final tempDir = await Directory.systemTemp.createTemp('tshop_settings_autoconfig_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      // Legacy file containing only privacyMode preserves autoConfig defaults.
+      final file = File('${tempDir.path}/tshop_settings.json');
+      await file.writeAsString('{"privacyMode": true}');
+      final store = FileSettingsStore(directoryProvider: () async => tempDir);
+      expect(
+        await store.read(),
+        const UserSettings(
+          privacyMode: true,
+        ),
+      );
+
+      const configured = UserSettings(
+        privacyMode: true,
+        autoConfigEnabled: false,
+        romsRootPath: '/storage/6664-3431/ROMs',
+        romsVolumeId: '6664-3431',
+      );
+      await store.write(configured);
+      expect(await store.read(), configured);
+
+      // Clearing the ROMs folder resets both path and volumeId while keeping other fields.
+      final cleared = configured.copyWith(clearRomsFolder: true);
+      expect(cleared.privacyMode, isTrue);
+      expect(cleared.autoConfigEnabled, isFalse);
+      expect(cleared.romsRootPath, isNull);
+      expect(cleared.romsVolumeId, isNull);
+
+      await store.write(cleared);
+      expect(await store.read(), cleared);
+    });
+
     test('falls back to defaults on corrupt JSON', () async {
       final tempDir = await Directory.systemTemp.createTemp('tshop_settings_corrupt_');
       addTearDown(() async {
@@ -160,6 +199,98 @@ void main() {
 
       expect(container.read(privacyModeProvider), isTrue);
       expect(store.lastWritten, const UserSettings(privacyMode: true));
+    });
+  });
+
+  group('AutoConfigSettingsNotifier', () {
+    test('defaults to enabled with null ROMs folder and persists updates across restarts', () async {
+      final tempDir = await Directory.systemTemp.createTemp('tshop_autoconfig_notifier_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final firstContainer = ProviderContainer(
+        overrides: [
+          talkerProvider.overrideWithValue(Talker()),
+          settingsStoreProvider.overrideWithValue(
+            FileSettingsStore(directoryProvider: () async => tempDir),
+          ),
+        ],
+      );
+      addTearDown(firstContainer.dispose);
+
+      expect(firstContainer.read(autoConfigSettingsProvider), const AutoConfigSettings());
+      expect(await firstContainer.read(autoConfigSettingsProvider.notifier).readEffective(), const AutoConfigSettings());
+
+      await firstContainer
+          .read(autoConfigSettingsProvider.notifier)
+          .setRomsFolder(
+            rootPath: '/storage/emulated/0/ROMs',
+            volumeId: 'primary',
+          );
+      await firstContainer.read(autoConfigSettingsProvider.notifier).setAutoConfigEnabled(false);
+
+      expect(
+        firstContainer.read(autoConfigSettingsProvider),
+        const AutoConfigSettings(
+          autoConfigEnabled: false,
+          romsRootPath: '/storage/emulated/0/ROMs',
+          romsVolumeId: 'primary',
+        ),
+      );
+
+      final secondContainer = ProviderContainer(
+        overrides: [
+          talkerProvider.overrideWithValue(Talker()),
+          settingsStoreProvider.overrideWithValue(
+            FileSettingsStore(directoryProvider: () async => tempDir),
+          ),
+        ],
+      );
+      addTearDown(secondContainer.dispose);
+
+      expect(
+        await secondContainer.read(autoConfigSettingsProvider.notifier).readEffective(),
+        const AutoConfigSettings(
+          autoConfigEnabled: false,
+          romsRootPath: '/storage/emulated/0/ROMs',
+          romsVolumeId: 'primary',
+        ),
+      );
+
+      await secondContainer.read(autoConfigSettingsProvider.notifier).clearRomsFolder();
+      expect(
+        secondContainer.read(autoConfigSettingsProvider),
+        const AutoConfigSettings(autoConfigEnabled: false),
+      );
+    });
+
+    test('uses preloaded initialUserSettingsProvider synchronously on first read', () {
+      final container = ProviderContainer(
+        overrides: [
+          talkerProvider.overrideWithValue(Talker()),
+          settingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+          initialUserSettingsProvider.overrideWithValue(
+            const UserSettings(
+              autoConfigEnabled: false,
+              romsRootPath: '/storage/9C33-6BBD/ROMs',
+              romsVolumeId: '9C33-6BBD',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(
+        container.read(autoConfigSettingsProvider),
+        const AutoConfigSettings(
+          autoConfigEnabled: false,
+          romsRootPath: '/storage/9C33-6BBD/ROMs',
+          romsVolumeId: '9C33-6BBD',
+        ),
+      );
     });
   });
 }
