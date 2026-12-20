@@ -35,6 +35,7 @@ import { GET as authCliGet } from "../routes/auth/cli";
 import { GET as catalogFileGet } from "../routes/catalog/[file]";
 import { GET as demoRootGet } from "../routes/demo";
 import { GET as demoCatchAllGet } from "../routes/demo/[...path]";
+import { GET as discordGet } from "../routes/discord";
 import { GET as healthGet } from "../routes/health";
 import { GET as oembedGet } from "../routes/oembed.json";
 import { GET as pointerGet } from "../routes/pointer.json";
@@ -73,6 +74,7 @@ const EXACT_ROUTES: ReadonlyMap<string, RouteModule> = new Map<
     { GET: assetLinksGet as unknown as VoidHandler },
   ],
   ["/demo", { GET: demoRootGet as unknown as VoidHandler }],
+  ["/discord", { GET: discordGet as unknown as VoidHandler }],
   ["/health", { GET: healthGet as unknown as VoidHandler }],
   ["/tshop.apk", { GET: tshopApkGet as unknown as VoidHandler }],
   ["/pointer.json", { GET: pointerGet as unknown as VoidHandler }],
