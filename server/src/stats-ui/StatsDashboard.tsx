@@ -121,7 +121,7 @@ export function StatsDashboard({ document: doc }: StatsDashboardProps) {
             </p>
             <p className="ts-web__total-note">
               {breakdown.failuresAllTime.toLocaleString("en-US")} all time ·
-              jump to breakdown ↓
+              jump to chart &amp; breakdown ↓
             </p>
           </a>
 

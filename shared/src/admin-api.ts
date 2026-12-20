@@ -1232,6 +1232,7 @@ export interface PublishInstallFailureRow {
   android_release: string;
   sdk_int: number;
   build_info: string;
+  tshop_version?: string;
   n: number;
 }
 

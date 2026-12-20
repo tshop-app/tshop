@@ -555,6 +555,7 @@ describe("Admin Worker catalog dump and restore API", () => {
         android_release: "14",
         sdk_int: 34,
         build_info: "Prod Device",
+        tshop_version: "",
         n: 3,
       },
     ]);
@@ -643,11 +644,11 @@ function seedPopulatedCatalog(harness: TestHarness): void {
 
     INSERT INTO install_failures (
       package_name, sha256, utc_day, intent, reason,
-      android_release, sdk_int, build_info, n
+      android_release, sdk_int, build_info, tshop_version, n
     )
     VALUES (
       'org.ppsspp.ppsspp', '${APK_V2_SHA}', '2026-11-30', 'install',
-      'other_source', '13', 33, 'AYN Thor (Thor_V1.0.3)', 7
+      'other_source', '13', 33, 'AYN Thor (Thor_V1.0.3)', '0.5.7', 7
     );
   `);
 

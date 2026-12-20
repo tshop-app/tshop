@@ -52,6 +52,18 @@ export interface FailureDeviceBuildRow {
   topReason: InstallFailureReason;
 }
 
+export interface FailureTshopVersionReasonCount {
+  reason: InstallFailureReason;
+  count: number;
+}
+
+export interface FailureTshopVersionRow {
+  tshopVersion: string;
+  total: number;
+  topReason: InstallFailureReason;
+  reasons: Array<FailureTshopVersionReasonCount>;
+}
+
 export interface TotalsBreakdown {
   installs7d: number;
   updates7d: number;
@@ -216,6 +228,121 @@ export function aggregateFailuresByDeviceBuild(
       b.sdkInt - a.sdkInt ||
       a.buildInfo.localeCompare(b.buildInfo),
   );
+}
+
+export function aggregateFailuresByTshopVersion(
+  doc: StatsDocument,
+): Array<FailureTshopVersionRow> {
+  const map = new Map<
+    string,
+    {
+      tshopVersion: string;
+      total: number;
+      reasonCounts: Map<InstallFailureReason, number>;
+    }
+  >();
+
+  for (const row of doc.failureWeeklySeries) {
+    const version = row.tshopVersion ?? "";
+    let entry = map.get(version);
+    if (!entry) {
+      entry = {
+        tshopVersion: version,
+        total: 0,
+        reasonCounts: new Map<InstallFailureReason, number>(),
+      };
+      map.set(version, entry);
+    }
+
+    entry.total += row.count;
+    entry.reasonCounts.set(
+      row.reason,
+      (entry.reasonCounts.get(row.reason) ?? 0) + row.count,
+    );
+  }
+
+  const out: Array<FailureTshopVersionRow> = [];
+  for (const entry of map.values()) {
+    const reasons: Array<FailureTshopVersionReasonCount> = [
+      ...entry.reasonCounts.entries(),
+    ]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+
+    out.push({
+      tshopVersion: entry.tshopVersion,
+      total: entry.total,
+      topReason: reasons[0]?.reason ?? "unknown",
+      reasons,
+    });
+  }
+
+  return out.sort((a, b) =>
+    compareTshopVersionsDesc(a.tshopVersion, b.tshopVersion),
+  );
+}
+
+export function formatTshopVersion(version: string): string {
+  const trimmed = version.trim();
+  if (trimmed.length === 0) {
+    return "";
+  }
+  return trimmed.startsWith("v") || trimmed.startsWith("V")
+    ? trimmed
+    : `v${trimmed}`;
+}
+
+function compareTshopVersionsDesc(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  if (a.length === 0) {
+    return 1;
+  }
+  if (b.length === 0) {
+    return -1;
+  }
+
+  const parsedA = parseSemverLike(a);
+  const parsedB = parseSemverLike(b);
+  if (parsedA && parsedB) {
+    const maxLen = Math.max(parsedA.nums.length, parsedB.nums.length);
+    for (let i = 0; i < maxLen; i += 1) {
+      const diff = (parsedB.nums[i] ?? 0) - (parsedA.nums[i] ?? 0);
+      if (diff !== 0) {
+        return diff;
+      }
+    }
+    if (parsedA.pre !== parsedB.pre) {
+      if (parsedA.pre.length === 0) {
+        return -1;
+      }
+      if (parsedB.pre.length === 0) {
+        return 1;
+      }
+      return parsedB.pre.localeCompare(parsedA.pre);
+    }
+  }
+
+  return b.localeCompare(a);
+}
+
+function parseSemverLike(
+  raw: string,
+): { nums: Array<number>; pre: string } | null {
+  const normalized =
+    raw.startsWith("v") || raw.startsWith("V") ? raw.slice(1) : raw;
+  const match = /^(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(
+    normalized,
+  );
+  if (!match) {
+    return null;
+  }
+  const nums = (match[1] ?? "").split(".").map(Number);
+  if (nums.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  return { nums, pre: match[2] ?? "" };
 }
 
 export function getAppFailures(

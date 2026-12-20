@@ -14,6 +14,7 @@ import type {
 } from "./types";
 
 export const STATS_CHART_WEEKS = 12;
+export const STATS_FAILURE_DAILY_DAYS = 30;
 
 const MS_PER_DAY = 86_400_000;
 const DAYS_IN_7D_WINDOW = 7;
@@ -105,7 +106,17 @@ export interface StatsFailureWeeklySeriesRow {
   androidRelease: string;
   sdkInt: number;
   buildInfo: string;
+  tshopVersion: string;
   count: number;
+}
+
+export interface StatsFailureDailyPoint {
+  utcDay: string;
+  total: number;
+  source: number;
+  user: number;
+  compat: number;
+  installer: number;
 }
 
 export interface StatsDocument {
@@ -119,6 +130,7 @@ export interface StatsDocument {
   weeklySeries: Array<StatsWeeklySeriesRow>;
   failuresByReason: Array<StatsFailureReasonRow>;
   failureWeeklySeries: Array<StatsFailureWeeklySeriesRow>;
+  failureDailySeries: Array<StatsFailureDailyPoint>;
 }
 
 export interface BuildStatsInput {
@@ -191,6 +203,7 @@ interface RawFailureWeeklyBucket {
   androidRelease: string;
   sdkInt: number;
   buildInfo: string;
+  tshopVersion: string;
   count: number;
 }
 
@@ -207,6 +220,21 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
   const windowStartIndex = todayIndex - (DAYS_IN_7D_WINDOW - 1);
   const weeks = buildRecentUtcWeeks(todayIndex, STATS_CHART_WEEKS);
   const recentWeekSet = new Set<string>(weeks);
+  const recentFailureDays = buildRecentUtcDays(
+    todayIndex,
+    STATS_FAILURE_DAILY_DAYS,
+  );
+  const failureDailyByDay = new Map<string, StatsFailureDailyPoint>();
+  for (const utcDay of recentFailureDays) {
+    failureDailyByDay.set(utcDay, {
+      utcDay,
+      total: 0,
+      source: 0,
+      user: 0,
+      compat: 0,
+      installer: 0,
+    });
+  }
 
   const categories: Array<StatsCategoryMeta> = input.catalog.categories.map(
     (category) => ({
@@ -394,6 +422,29 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
       reasonCounts.last7Days += row.n;
     }
 
+    const tshopVersion = row.tshop_version ?? "";
+    const dailyPoint = failureDailyByDay.get(formatUtcDayFromIndex(dayIndex));
+    if (dailyPoint) {
+      const family = classifyFailureReasonFamily(row.reason);
+      switch (family) {
+        case "source":
+          dailyPoint.source += row.n;
+          break;
+        case "user":
+          dailyPoint.user += row.n;
+          break;
+        case "compat":
+          dailyPoint.compat += row.n;
+          break;
+        case "installer":
+          dailyPoint.installer += row.n;
+          break;
+        default:
+          assertNever(family);
+      }
+      dailyPoint.total += row.n;
+    }
+
     const weekStartUtcDay = mondayOfUtcDayIndex(dayIndex);
     const bucketKey = [
       weekStartUtcDay,
@@ -404,6 +455,7 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
       row.android_release,
       String(row.sdk_int),
       row.build_info,
+      tshopVersion,
     ].join("|");
     let bucket = failureWeeklyBuckets.get(bucketKey);
     if (!bucket) {
@@ -418,6 +470,7 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
         androidRelease: row.android_release,
         sdkInt: row.sdk_int,
         buildInfo: row.build_info,
+        tshopVersion,
         count: 0,
       };
       failureWeeklyBuckets.set(bucketKey, bucket);
@@ -554,8 +607,13 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
       androidRelease: bucket.androidRelease,
       sdkInt: bucket.sdkInt,
       buildInfo: bucket.buildInfo,
+      tshopVersion: bucket.tshopVersion,
       count: bucket.count,
     }));
+
+  const failureDailySeries: Array<StatsFailureDailyPoint> = recentFailureDays
+    .map((day) => failureDailyByDay.get(day))
+    .filter((item): item is StatsFailureDailyPoint => item !== undefined);
 
   return {
     generatedAt,
@@ -577,6 +635,7 @@ export function buildStatsDocument(input: BuildStatsInput): StatsDocument {
     weeklySeries,
     failuresByReason,
     failureWeeklySeries,
+    failureDailySeries,
   };
 }
 
@@ -650,6 +709,9 @@ function compareFailureWeeklyBuckets(
   }
   if (a.buildInfo !== b.buildInfo) {
     return a.buildInfo < b.buildInfo ? -1 : 1;
+  }
+  if (a.tshopVersion !== b.tshopVersion) {
+    return a.tshopVersion < b.tshopVersion ? -1 : 1;
   }
   if (a.variantSha256 !== b.variantSha256) {
     return a.variantSha256 < b.variantSha256 ? -1 : 1;
@@ -767,6 +829,17 @@ function buildRecentUtcWeeks(
     weeks.push(formatUtcDayFromIndex(currentMondayIndex - offset * 7));
   }
   return weeks;
+}
+
+function buildRecentUtcDays(
+  todayIndex: number,
+  dayCount: number,
+): Array<string> {
+  const days: Array<string> = [];
+  for (let offset = dayCount - 1; offset >= 0; offset -= 1) {
+    days.push(formatUtcDayFromIndex(todayIndex - offset));
+  }
+  return days;
 }
 
 function parseVariantAbis(raw: string): Array<string> {

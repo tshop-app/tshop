@@ -19,6 +19,7 @@ const MAX_BODY_BYTES = 4096;
 const MAX_PACKAGE_NAME_LENGTH = 128;
 const MAX_ANDROID_RELEASE_LENGTH = 32;
 const MAX_BUILD_INFO_LENGTH = 128;
+const MAX_TSHOP_VERSION_LENGTH = 32;
 const MAX_SDK_INT = 999;
 const ANALYTICS_ALLOW_METHODS = "POST, OPTIONS";
 const NO_STORE_CACHE_CONTROL = "no-store";
@@ -33,9 +34,10 @@ const UPSERT_INSTALL_FAILURE_SQL = `INSERT INTO install_failures (
   android_release,
   sdk_int,
   build_info,
+  tshop_version,
   n
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
 ON CONFLICT(
   package_name,
   sha256,
@@ -44,7 +46,8 @@ ON CONFLICT(
   reason,
   android_release,
   sdk_int,
-  build_info
+  build_info,
+  tshop_version
 ) DO UPDATE SET n = n + 1`;
 
 interface SanitizedInstallFailure {
@@ -55,6 +58,7 @@ interface SanitizedInstallFailure {
   androidRelease: string;
   sdkInt: number;
   buildInfo: string;
+  tshopVersion: string;
 }
 
 type ParseFailureResult =
@@ -125,6 +129,7 @@ async function recordInstallFailure(
       payload.androidRelease,
       payload.sdkInt,
       payload.buildInfo,
+      payload.tshopVersion,
     )
     .run();
 }
@@ -221,6 +226,17 @@ function parseInstallFailurePayload(value: unknown): ParseFailureResult {
     buildInfo = sanitizeShortText(record.buildInfo, MAX_BUILD_INFO_LENGTH);
   }
 
+  let tshopVersion = "";
+  if (record.tshopVersion !== undefined && record.tshopVersion !== null) {
+    if (typeof record.tshopVersion !== "string") {
+      return { ok: false, message: 'Field "tshopVersion" must be a string.' };
+    }
+    tshopVersion = sanitizeShortText(
+      record.tshopVersion,
+      MAX_TSHOP_VERSION_LENGTH,
+    );
+  }
+
   return {
     ok: true,
     value: {
@@ -231,6 +247,7 @@ function parseInstallFailurePayload(value: unknown): ParseFailureResult {
       androidRelease,
       sdkInt,
       buildInfo,
+      tshopVersion,
     },
   };
 }

@@ -33,7 +33,8 @@ When an APK installation fails inside the tShop Android app and Privacy Mode is 
 
 - The Android package identifier (`package_name`) and optional APK SHA-256 digest;
 - The UTC calendar date and download intent (`install`, `update`, or `unknown`);
-- A standardized failure reason code; and
+- A standardized failure reason code;
+- The tShop client version string (when reported by the app); and
 - Coarse operating-system compatibility fields: Android OS release string, Android SDK integer level, and a truncated, sanitized device build string.
 
 No IP addresses, user-agents, device serial numbers, advertising identifiers, or successful installation confirmations are recorded in this dataset. Aggregated totals are published publicly on the [Stats](/stats) page.
