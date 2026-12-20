@@ -78,14 +78,17 @@ object PServiceBridge {
      *
      * Calls are serialized on [execLock] because concurrent transactions drop replies.
      */
-    fun runScript(context: Context, scriptContent: String): Result<String> {
+    fun runScript(context: Context, scriptContent: String): Result<String> =
+        runScript(context.cacheDir, scriptContent)
+
+    internal fun runScript(cacheDir: File, scriptContent: String): Result<String> {
         return synchronized(execLock) {
             var tempScript: File? = null
             try {
                 val scriptFile = File.createTempFile(
                     SCRIPT_PREFIX,
                     SCRIPT_SUFFIX,
-                    context.cacheDir,
+                    cacheDir,
                 )
                 tempScript = scriptFile
                 val scriptPath = scriptFile.absolutePath
@@ -116,7 +119,10 @@ object PServiceBridge {
      * so `pm` never needs SELinux/DAC read access into the app's private cache
      * directory, and emits a single-line `OK` or `ERR:<detail>` reply.
      */
-    fun installApk(context: Context, apkFile: File): Result<Unit> {
+    fun installApk(context: Context, apkFile: File): Result<Unit> =
+        installApk(context.cacheDir, apkFile)
+
+    internal fun installApk(cacheDir: File, apkFile: File): Result<Unit> {
         if (!apkFile.exists() || !apkFile.isFile) {
             return Result.failure(
                 IllegalArgumentException("APK file does not exist: ${apkFile.absolutePath}"),
@@ -135,7 +141,7 @@ object PServiceBridge {
 
         val script = buildInstallScript(rawPath, apkSize)
 
-        val scriptResult = runScript(context, script)
+        val scriptResult = runScript(cacheDir, script)
         val reply = scriptResult.getOrElse { return Result.failure(it) }
         val firstLine = reply.lineSequence().firstOrNull()?.trim().orEmpty()
         return when {
