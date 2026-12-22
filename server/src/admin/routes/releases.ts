@@ -688,6 +688,14 @@ async function createRelease(
   }
   const promote = promoteResult.value === true;
 
+  if (explicitStateResult.value === "approved" && !promote) {
+    return adminError(
+      "validation_failed",
+      'Release state "approved" is managed by "promote"; pass promote=true instead of state="approved".',
+      400,
+    );
+  }
+
   const overrideResult = readOptionalBoolean(body, "overrideQuarantine");
   if (!overrideResult.ok) {
     return overrideResult.response;

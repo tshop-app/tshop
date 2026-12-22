@@ -342,6 +342,21 @@ describe("Admin Worker API: apps, certs, releases, uploads, assets", () => {
     expect(rel1.body.promoted).toBe(true);
     expect(rel1.body.addedCert?.sha256Fingerprint).toBe(CERT_2);
 
+    // Explicit state "approved" without promote is rejected so apps.approved_release_id stays consistent.
+    const badStateRelease = await apiJson<{ error: string }>(
+      harness,
+      "POST",
+      "/api/admin/apps/org.example.emu/releases",
+      {
+        versionCode: 4,
+        versionName: "4.0",
+        releasedAt: "2026-11-25T00:00:00Z",
+        state: "approved",
+        variants: [makeVariantInput(APK_SHA_1, APK_BYTES_1.byteLength)],
+      },
+    );
+    expect(badStateRelease.status).toBe(400);
+    expect(badStateRelease.body.error).toBe("validation_failed");
     // Release v2 quarantined; cannot promote without overrideQuarantine + reason.
     const rel2 = await apiJson<CreateReleaseResponse>(
       harness,
@@ -548,6 +563,43 @@ describe("Admin Worker API: apps, certs, releases, uploads, assets", () => {
     expect(completeRes.status).toBe(200);
     expect(completeRes.body.sizeBytes).toBe(APK_BYTES_2.byteLength);
     expect(harness.apksBucket.getRaw(`${APK_SHA_2}.apk`)).toEqual(APK_BYTES_2);
+
+    // Multipart upload whose content does not match the key SHA-256 is rejected and deleted.
+    const badSha = "e".repeat(64);
+    const badInit = await apiJson<ApkUploadInitResponse>(
+      harness,
+      "POST",
+      "/api/admin/uploads/apk/init",
+      { sha256: badSha, sizeBytes: APK_BYTES_2.byteLength },
+    );
+    expect(badInit.status).toBe(200);
+    const badPartRes = await worker.fetch(
+      new Request(
+        `${ADMIN_BASE}/api/admin/uploads/apk/${badSha}/parts/1?uploadId=${encodeURIComponent(badInit.body.uploadId)}`,
+        {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${CLI_TOKEN}` },
+          body: APK_BYTES_2,
+        },
+      ),
+      harness.env,
+      harness.ctx.asExecutionContext(),
+    );
+    expect(badPartRes.status).toBe(200);
+    const badPartBody = await badPartRes.json<ApkUploadPartResponse>();
+    const badCompleteRes = await apiJson<{ error: string }>(
+      harness,
+      "POST",
+      `/api/admin/uploads/apk/${badSha}/complete`,
+      {
+        uploadId: badInit.body.uploadId,
+        sizeBytes: APK_BYTES_2.byteLength,
+        parts: [{ partNumber: badPartBody.partNumber, etag: badPartBody.etag }],
+      },
+    );
+    expect(badCompleteRes.status).toBe(400);
+    expect(badCompleteRes.body.error).toBe("validation_failed");
+    expect(await harness.apksBucket.head(`${badSha}.apk`)).toBeNull();
 
     // Asset upload + metadata + streaming.
     const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x01, 0x02]);
@@ -789,7 +841,11 @@ describe("Admin Worker API: store-wide ops and 5 publish endpoints", () => {
       {
         catalogSha256: catalogSha,
         catalogJson,
-        pointerJson: JSON.stringify({ catalogSha256: catalogSha }),
+        pointerJson: JSON.stringify({
+          schemaVersion: 1,
+          catalogSha256: catalogSha,
+          catalogSize: new TextEncoder().encode(catalogJson).byteLength,
+        }),
         statsJson: JSON.stringify({ totals: { apps: 0 } }),
       },
     );
@@ -800,6 +856,39 @@ describe("Admin Worker API: store-wide ops and 5 publish endpoints", () => {
         `public/catalog/catalog-${catalogSha}.json`,
       ),
     ).not.toBeNull();
+
+    // Reject pointerJson whose catalogSize or catalogSha256 disagrees with catalogJson.
+    const badPointerSize = await apiJson<{ error: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: JSON.stringify({
+          schemaVersion: 1,
+          catalogSha256: catalogSha,
+          catalogSize: catalogJson.length + 1,
+        }),
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(badPointerSize.status).toBe(400);
+    expect(badPointerSize.body.error).toBe("validation_failed");
+
+    const badPointerSha = await apiJson<{ error: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: JSON.stringify({ catalogSha256: "0".repeat(64) }),
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(badPointerSha.status).toBe(400);
+    expect(badPointerSha.body.error).toBe("validation_failed");
 
     // 4. backup
     const backupRes = await apiJson<UploadBackupResponse>(
@@ -1101,10 +1190,19 @@ function createAuthedHarness(): TestHarness {
   const harness = createTestHarness();
   const now = new Date().toISOString();
   const future = new Date(Date.now() + 86_400_000).toISOString();
-  harness.catalogDb.exec(`
-    INSERT INTO cli_tokens (id, token_hash, actor, label, created_at, expires_at)
-    VALUES ('tok-1', '${sha256Hex(CLI_TOKEN)}', 'ops@tshop.example', 'test', '${now}', '${future}');
-  `);
+  void harness.catalogDb
+    .prepare(
+      "INSERT INTO cli_tokens (id, token_hash, actor, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(
+      "tok-1",
+      sha256Hex(CLI_TOKEN),
+      "ops@tshop.example",
+      "test",
+      now,
+      future,
+    )
+    .run();
   return harness;
 }
 
@@ -1440,10 +1538,19 @@ describe("Admin Console API additions: overview, tags PATCH, assets reorder, rej
     // Tokens list & revoke (never leaks token_hash).
     const secondToken = "tshop_cli_second_token_to_revoke";
     const farFuture = new Date(Date.now() + 86_400_000).toISOString();
-    harness.catalogDb.exec(`
-      INSERT INTO cli_tokens (id, token_hash, actor, label, created_at, expires_at)
-      VALUES ('tok-extra', '${sha256Hex(secondToken)}', 'bob@tshop.example', 'laptop', '2026-12-02T00:00:00Z', '${farFuture}');
-    `);
+    await harness.catalogDb
+      .prepare(
+        "INSERT INTO cli_tokens (id, token_hash, actor, label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        "tok-extra",
+        sha256Hex(secondToken),
+        "bob@tshop.example",
+        "laptop",
+        "2026-12-02T00:00:00Z",
+        farFuture,
+      )
+      .run();
 
     const tokensRes = await apiJson<ListTokensResponse>(
       harness,

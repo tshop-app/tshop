@@ -210,6 +210,14 @@ class CatalogRepository {
         _lastPointer != null && _lastCatalog != null && _lastPointer!.catalogSha256.toLowerCase() == pointer.catalogSha256.toLowerCase();
 
     if (!forceRefresh && sameCatalogHash) {
+      final cachedBytes = _lastCatalogBytes;
+      if (cachedBytes != null && cachedBytes.length != pointer.catalogSize) {
+        throw CatalogVerificationException(
+          CatalogVerificationFailure.sizeMismatch,
+          'Catalog size mismatch: expected ${pointer.catalogSize} bytes, '
+          'got ${cachedBytes.length}.',
+        );
+      }
       _lastPointer = pointer;
       _lastEtag = newEtag ?? _lastEtag;
       _lastCheckedAt = checkedAt;
@@ -244,7 +252,11 @@ class CatalogRepository {
       catalogResponse.data ?? const <int>[],
     );
 
-    _verifier.verifyCatalogBytes(catalogBytes, pointer.catalogSha256);
+    _verifier.verifyCatalogBytes(
+      catalogBytes,
+      pointer.catalogSha256,
+      expectedSize: pointer.catalogSize,
+    );
 
     final catalogMap = _decodeJsonObject(
       utf8.decode(catalogBytes),
@@ -306,7 +318,11 @@ class CatalogRepository {
       catalogResponse.data ?? const <int>[],
     );
 
-    _verifier.verifyCatalogBytes(catalogBytes, pointer.catalogSha256);
+    _verifier.verifyCatalogBytes(
+      catalogBytes,
+      pointer.catalogSha256,
+      expectedSize: pointer.catalogSize,
+    );
 
     final catalogMap = _decodeJsonObject(
       utf8.decode(catalogBytes),
@@ -379,6 +395,7 @@ class CatalogRepository {
       _verifier.verifyCatalogBytes(
         snapshot.catalogBytes,
         pointer.catalogSha256,
+        expectedSize: pointer.catalogSize,
       );
       final catalogMap = _decodeJsonObject(
         utf8.decode(snapshot.catalogBytes),

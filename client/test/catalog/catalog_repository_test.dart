@@ -299,6 +299,38 @@ void main() {
       );
     });
 
+    test('rejects a signed pointer whose catalogSize mismatches catalog bytes', () async {
+      final fixture = await _buildSignedFixture(
+        keyPair: devKeyPair,
+        generatedAtRaw: '2026-11-27T10:00:00Z',
+        entryName: 'Size Mismatch Entry',
+        catalogSizeOverride: 1,
+      );
+      final adapter = _FakeHttpClientAdapter((options) async {
+        if (options.uri.path == '/pointer.json') {
+          return ResponseBody.fromBytes(utf8.encode(fixture.pointerJson), 200);
+        }
+        return ResponseBody.fromBytes(fixture.catalogBytes, 200);
+      });
+      final dio = Dio()..httpClientAdapter = adapter;
+      final repository = CatalogRepository(
+        dio: dio,
+        config: config,
+        verifier: verifier,
+      );
+
+      await expectLater(
+        repository.fetchCatalog(),
+        throwsA(
+          isA<CatalogVerificationException>().having(
+            (e) => e.failure,
+            'failure',
+            CatalogVerificationFailure.sizeMismatch,
+          ),
+        ),
+      );
+    });
+
     test(
       'enforces minClientVersionCode on staging without overwriting cache',
       () async {
@@ -634,6 +666,7 @@ Future<_SignedFixture> _buildSignedFixture({
   required String entryName,
   int minClientVersionCode = 100,
   Map<String, dynamic>? clientJson,
+  int? catalogSizeOverride,
 }) async {
   final catalogMap = <String, dynamic>{
     'schemaVersion': 1,
@@ -691,7 +724,7 @@ Future<_SignedFixture> _buildSignedFixture({
     keyId: devSigningKeyId,
     catalogUrl: '/catalog/catalog-$catalogSha256.json',
     catalogSha256: catalogSha256,
-    catalogSize: catalogBytes.length,
+    catalogSize: catalogSizeOverride ?? catalogBytes.length,
     statsUrl: 'https://stats.tshop.example/',
     signature: '',
   );

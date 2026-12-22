@@ -636,11 +636,21 @@ export async function authenticateCfAccessPageRequest(
   }
 
   if (isDevAuthEnabled(env)) {
+    if (isLoopbackRequest(request)) {
+      return {
+        ok: true,
+        actor: DEV_ACTOR,
+        authKind: "dev",
+        expiresAt: null,
+      };
+    }
     return {
-      ok: true,
-      actor: DEV_ACTOR,
-      authKind: "dev",
-      expiresAt: null,
+      ok: false,
+      response: adminError(
+        "unauthorized",
+        "DEV_AUTH_MODE is enabled, but /auth/cli only accepts loopback requests.",
+        401,
+      ),
     };
   }
 
