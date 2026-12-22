@@ -76,7 +76,7 @@ void main() {
     expect(find.text('1.2.0 (12)'), findsOneWidget);
 
     // Verify section ordering top-to-bottom:
-    // General settings -> Community -> What tShop knows about you -> Privacy Mode + Public stats -> About tShop -> Source code + Licenses.
+    // General settings -> Community -> What tShop knows about you -> Privacy Mode -> Explainer -> Public stats -> About tShop -> Source code + Licenses.
     final yButtonLabels = tester.getTopLeft(find.text('Button labels')).dy;
     final yCatalog = tester.getTopLeft(find.text('Catalog')).dy;
     final yCommunityHeading = tester.getTopLeft(find.text('COMMUNITY')).dy;
@@ -84,6 +84,8 @@ void main() {
     final ySuggestApp = tester.getTopLeft(find.text('Suggest a new app for tShop')).dy;
     final yPrivacyHeading = tester.getTopLeft(find.text('WHAT TSHOP KNOWS ABOUT YOU')).dy;
     final yPrivacyMode = tester.getTopLeft(find.text('Privacy Mode')).dy;
+    final yPrivacyExplainer = tester.getTopLeft(find.textContaining('tShop counts completed APK downloads.')).dy;
+    final yPrivacyClosing = tester.getTopLeft(find.textContaining('Everyone sees the same public stats page.')).dy;
     final yPublicStats = tester.getTopLeft(find.text('Public stats')).dy;
     final yAboutHeading = tester.getTopLeft(find.text('ABOUT TSHOP')).dy;
     final ySourceCode = tester.getTopLeft(find.text('Source code')).dy;
@@ -94,7 +96,9 @@ void main() {
     expect(yJoinDiscord, lessThan(ySuggestApp));
     expect(ySuggestApp, lessThan(yPrivacyHeading));
     expect(yPrivacyHeading, lessThan(yPrivacyMode));
-    expect(yPrivacyMode, lessThan(yPublicStats));
+    expect(yPrivacyMode, lessThan(yPrivacyExplainer));
+    expect(yPrivacyExplainer, lessThan(yPrivacyClosing));
+    expect(yPrivacyClosing, lessThan(yPublicStats));
     expect(yPublicStats, lessThan(yAboutHeading));
     expect(yAboutHeading, lessThan(ySourceCode));
     expect(ySourceCode, lessThan(yLicenses));
@@ -249,6 +253,67 @@ void main() {
       Uri.parse('https://github.com/tshop-app/tshop/issues'),
       Uri.parse('https://tshop.dev/suggest'),
     ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('directional navigation scrolls both down and back up as focus moves through settings rows', (
+    tester,
+  ) async {
+    await _pumpSettingsPage(tester, store: InMemorySettingsStore());
+
+    final settingsScrollView = find.ancestor(
+      of: find.text('Button labels'),
+      matching: find.byType(SingleChildScrollView),
+    );
+    final scrollableState = tester.state<ScrollableState>(
+      find.descendant(of: settingsScrollView, matching: find.byType(Scrollable)),
+    );
+    final scrollRect = tester.getRect(settingsScrollView);
+    expect(scrollableState.position.pixels, 0);
+    expect(scrollableState.position.maxScrollExtent, greaterThan(0));
+
+    // Move down to the last row (Open-source licenses) — page should scroll down to the bottom.
+    for (var i = 0; i < 9; i++) {
+      await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    final bottomOffset = scrollableState.position.pixels;
+    expect(bottomOffset, closeTo(scrollableState.position.maxScrollExtent, 1));
+    final licensesRect = tester.getRect(
+      find.ancestor(of: find.text('Open-source licenses'), matching: find.byType(TshopSettingsRow)),
+    );
+    expect(licensesRect.top, greaterThanOrEqualTo(scrollRect.top));
+    expect(licensesRect.bottom, lessThanOrEqualTo(scrollRect.bottom));
+
+    // Move back up through the items — page should scroll back up as earlier items regain focus.
+    const upwardItemLabels = <String>[
+      'Source code',
+      'Public stats',
+      'Privacy Mode',
+      'Suggest a new app for tShop',
+      'GitHub Issues',
+      'Join the Discord',
+      'Catalog',
+      'Check for updates now',
+      'Button labels',
+    ];
+    for (final label in upwardItemLabels) {
+      await _pressKey(tester, LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      final itemRect = tester.getRect(find.text(label));
+      expect(
+        itemRect.top,
+        greaterThanOrEqualTo(scrollRect.top),
+        reason: 'Expected "$label" top to be scrolled into view when navigating up',
+      );
+      expect(
+        itemRect.bottom,
+        lessThanOrEqualTo(scrollRect.bottom),
+        reason: 'Expected "$label" bottom to be scrolled into view when navigating up',
+      );
+    }
+
+    expect(scrollableState.position.pixels, closeTo(0, 1));
     expect(tester.takeException(), isNull);
   });
 
