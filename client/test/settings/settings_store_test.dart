@@ -34,6 +34,34 @@ void main() {
       expect(await store.read(), const UserSettings());
     });
 
+    test('round-trips seenStartupDialogs and preserves defaults for legacy files', () async {
+      final tempDir = await Directory.systemTemp.createTemp('tshop_settings_startup_');
+      addTearDown(() async {
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final file = File('${tempDir.path}/tshop_settings.json');
+      await file.writeAsString('{"privacyMode": true}');
+      final store = FileSettingsStore(directoryProvider: () async => tempDir);
+      expect(await store.read(), const UserSettings(privacyMode: true));
+
+      const updated = UserSettings(
+        privacyMode: true,
+        seenStartupDialogs: <String>{'community_support_v1', 'whats_new_v2'},
+      );
+      await store.write(updated);
+      expect(await store.read(), updated);
+
+      // Ignores malformed or empty entries in seenStartupDialogs.
+      await file.writeAsString('{"privacyMode": false, "seenStartupDialogs": [" valid_id ", "", 42, null]}');
+      expect(
+        await store.read(),
+        const UserSettings(seenStartupDialogs: <String>{'valid_id'}),
+      );
+    });
+
     test('falls back to defaults on corrupt JSON', () async {
       final tempDir = await Directory.systemTemp.createTemp('tshop_settings_corrupt_');
       addTearDown(() async {

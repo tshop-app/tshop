@@ -9,14 +9,22 @@ class UserSettings {
   /// Creates a [UserSettings] snapshot.
   const UserSettings({
     this.privacyMode = false,
+    this.seenStartupDialogs = const <String>{},
   });
 
   /// Parses [UserSettings] from decoded JSON, falling back to safe defaults for
   /// missing or malformed fields.
   factory UserSettings.fromJson(Map<String, dynamic> json) {
     final rawPrivacy = json['privacyMode'];
+    final rawSeenDialogs = json['seenStartupDialogs'];
+    final seenStartupDialogs = <String>{
+      if (rawSeenDialogs is List<Object?>)
+        for (final item in rawSeenDialogs)
+          if (item is String && item.trim().isNotEmpty) item.trim(),
+    };
     return UserSettings(
       privacyMode: rawPrivacy is bool && rawPrivacy,
+      seenStartupDialogs: Set<String>.unmodifiable(seenStartupDialogs),
     );
   }
 
@@ -27,32 +35,44 @@ class UserSettings {
   /// failure.
   final bool privacyMode;
 
+  /// Identifiers of one-time startup dialogs that have already been shown and
+  /// dismissed so they are not displayed again.
+  final Set<String> seenStartupDialogs;
+
   /// Returns a copy with updated fields.
   UserSettings copyWith({
     bool? privacyMode,
+    Set<String>? seenStartupDialogs,
   }) {
     return UserSettings(
       privacyMode: privacyMode ?? this.privacyMode,
+      seenStartupDialogs: seenStartupDialogs == null ? this.seenStartupDialogs : Set<String>.unmodifiable(seenStartupDialogs),
     );
   }
 
   /// Serializes this settings snapshot to JSON.
   Map<String, Object> toJson() {
+    final sortedSeenDialogs = seenStartupDialogs.toList()..sort();
     return <String, Object>{
       'privacyMode': privacyMode,
+      if (sortedSeenDialogs.isNotEmpty) 'seenStartupDialogs': sortedSeenDialogs,
     };
   }
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) || other is UserSettings && other.privacyMode == privacyMode;
+    return identical(this, other) ||
+        (other is UserSettings && other.privacyMode == privacyMode && setEquals(other.seenStartupDialogs, seenStartupDialogs));
   }
 
   @override
-  int get hashCode => privacyMode.hashCode;
+  int get hashCode => Object.hash(
+    privacyMode,
+    Object.hashAllUnordered(seenStartupDialogs),
+  );
 
   @override
-  String toString() => 'UserSettings(privacyMode: $privacyMode)';
+  String toString() => 'UserSettings(privacyMode: $privacyMode, seenStartupDialogs: $seenStartupDialogs)';
 }
 
 /// Persistence abstraction for [UserSettings].

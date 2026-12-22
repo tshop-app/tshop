@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
+import 'package:tshop/src/community/community_widgets.dart';
 import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/settings/settings_page.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
@@ -58,6 +59,12 @@ void main() {
     expect(find.text('Check for updates now'), findsOneWidget);
     expect(find.text('Catalog'), findsOneWidget);
     expect(find.text('27 Nov 2026, 08:30 UTC'), findsOneWidget);
+    expect(find.text('COMMUNITY'), findsOneWidget);
+    expect(find.text('Join the Discord'), findsOneWidget);
+    expect(find.text('GitHub Issues'), findsOneWidget);
+    expect(find.byType(DiscordIcon), findsOneWidget);
+    expect(find.byType(GitHubIcon), findsOneWidget);
+    expect(find.text('Suggest a new app for tShop'), findsOneWidget);
     expect(find.text('Public stats'), findsOneWidget);
     expect(find.text('Source code'), findsOneWidget);
     expect(find.text('Open-source licenses'), findsOneWidget);
@@ -69,9 +76,12 @@ void main() {
     expect(find.text('1.2.0 (12)'), findsOneWidget);
 
     // Verify section ordering top-to-bottom:
-    // General settings -> What tShop knows about you -> Privacy Mode + Public stats -> About tShop -> Source code + Licenses.
+    // General settings -> Community -> What tShop knows about you -> Privacy Mode + Public stats -> About tShop -> Source code + Licenses.
     final yButtonLabels = tester.getTopLeft(find.text('Button labels')).dy;
     final yCatalog = tester.getTopLeft(find.text('Catalog')).dy;
+    final yCommunityHeading = tester.getTopLeft(find.text('COMMUNITY')).dy;
+    final yJoinDiscord = tester.getTopLeft(find.text('Join the Discord')).dy;
+    final ySuggestApp = tester.getTopLeft(find.text('Suggest a new app for tShop')).dy;
     final yPrivacyHeading = tester.getTopLeft(find.text('WHAT TSHOP KNOWS ABOUT YOU')).dy;
     final yPrivacyMode = tester.getTopLeft(find.text('Privacy Mode')).dy;
     final yPublicStats = tester.getTopLeft(find.text('Public stats')).dy;
@@ -79,7 +89,10 @@ void main() {
     final ySourceCode = tester.getTopLeft(find.text('Source code')).dy;
     final yLicenses = tester.getTopLeft(find.text('Open-source licenses')).dy;
     expect(yButtonLabels, lessThan(yCatalog));
-    expect(yCatalog, lessThan(yPrivacyHeading));
+    expect(yCatalog, lessThan(yCommunityHeading));
+    expect(yCommunityHeading, lessThan(yJoinDiscord));
+    expect(yJoinDiscord, lessThan(ySuggestApp));
+    expect(ySuggestApp, lessThan(yPrivacyHeading));
     expect(yPrivacyHeading, lessThan(yPrivacyMode));
     expect(yPrivacyMode, lessThan(yPublicStats));
     expect(yPublicStats, lessThan(yAboutHeading));
@@ -162,8 +175,25 @@ void main() {
     await _pressKey(tester, LogicalKeyboardKey.enter);
     expect(catalogNotifier.forceRefreshCalls, <bool>[true]);
 
-    // Down -> Catalog timestamp -> Down -> Privacy Mode -> Enter toggles it on.
+    // Down -> Catalog timestamp -> Down -> Join the Discord -> Enter opens Discord.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+    await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+    await _pressKey(tester, LogicalKeyboardKey.enter);
+    expect(launchedUris, <Uri>[Uri.parse('https://tshop.dev/discord')]);
+
+    // Right -> GitHub Issues -> Enter opens GitHub Issues.
+    await _pressKey(tester, LogicalKeyboardKey.arrowRight);
+    await _pressKey(tester, LogicalKeyboardKey.enter);
+    expect(launchedUris.last, Uri.parse('https://github.com/tshop-app/tshop/issues'));
+
+    // Left returns to Join the Discord; Down moves to GitHub Issues; Down -> Suggest a new app -> Enter opens /suggest.
+    await _pressKey(tester, LogicalKeyboardKey.arrowLeft);
+    await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+    await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+    await _pressKey(tester, LogicalKeyboardKey.enter);
+    expect(launchedUris.last, Uri.parse('https://tshop.dev/suggest'));
+
+    // Down -> Privacy Mode -> Enter toggles it on.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
     await _pressKey(tester, LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -173,7 +203,7 @@ void main() {
     // Down -> Public stats -> Enter opens /stats.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
     await _pressKey(tester, LogicalKeyboardKey.enter);
-    expect(launchedUris, <Uri>[Uri.parse('https://tshop.dev/stats')]);
+    expect(launchedUris.last, Uri.parse('https://tshop.dev/stats'));
 
     // Down -> Source code -> Enter opens GitHub repo.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
@@ -185,6 +215,40 @@ void main() {
     await _pressKey(tester, LogicalKeyboardKey.bracketRight);
     expect(destinations, <TshopDestination>[TshopDestination.library, TshopDestination.browse]);
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Community section buttons and Suggest a new app row open expected URLs on tap', (tester) async {
+    final launchedUris = <Uri>[];
+    await _pumpSettingsPage(
+      tester,
+      store: InMemorySettingsStore(),
+      urlLauncher: (uri) async {
+        launchedUris.add(uri);
+        return true;
+      },
+    );
+
+    await tester.ensureVisible(find.text('Join the Discord'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the Discord'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('GitHub Issues'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GitHub Issues'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Suggest a new app for tShop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suggest a new app for tShop'));
+    await tester.pumpAndSettle();
+
+    expect(launchedUris, <Uri>[
+      Uri.parse('https://tshop.dev/discord'),
+      Uri.parse('https://github.com/tshop-app/tshop/issues'),
+      Uri.parse('https://tshop.dev/suggest'),
+    ]);
     expect(tester.takeException(), isNull);
   });
 

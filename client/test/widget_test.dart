@@ -10,6 +10,7 @@ import 'package:talker/talker.dart';
 import 'package:tshop/src/app.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
+import 'package:tshop/src/community/community_startup_dialog.dart';
 import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/browse/browse_page.dart';
 import 'package:tshop/src/features/detail/detail_page.dart';
@@ -23,6 +24,8 @@ import 'package:tshop/src/routing/app_router.dart';
 import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
+import 'package:tshop/src/startup/startup_dialog.dart';
+import 'package:tshop/src/startup/startup_dialog_registry.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 
@@ -153,11 +156,12 @@ void main() {
       expect(find.text('Open Theme Gallery'), findsNothing);
       expect(tester.widget<TshopSwitch>(find.byType(TshopSwitch)).value, isFalse);
 
-      // Move focus to Privacy Mode (past Button labels, Check for updates, Catalog),
-      // then tap [A] Toggle in the footer legend -> toggles Privacy Mode on.
-      await _pressKey(tester, LogicalKeyboardKey.arrowDown);
-      await _pressKey(tester, LogicalKeyboardKey.arrowDown);
-      await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+      // Move focus to Privacy Mode (past Button labels, Check for updates, Catalog,
+      // Join the Discord, GitHub Issues, Suggest a new app), then tap [A] Toggle
+      // in the footer legend -> toggles Privacy Mode on.
+      for (var i = 0; i < 6; i++) {
+        await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+      }
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
@@ -607,6 +611,41 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('TshopApp shows the community startup dialog once on first launch and remembers dismissal', (tester) async {
+    final store = InMemorySettingsStore();
+    await _pumpTshopApp(
+      tester,
+      settingsStore: store,
+      useDefaultStartupDialogs: true,
+    );
+
+    expect(find.byType(CommunityStartupDialog), findsOneWidget);
+    expect(find.text('Join the Discord'), findsOneWidget);
+    expect(find.text('GitHub Issues'), findsOneWidget);
+
+    // Dismiss via controller B / Escape.
+    await _pressKey(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommunityStartupDialog), findsNothing);
+    expect((await store.read()).seenStartupDialogs, contains(communityStartupDialogId));
+
+    // Unmount and relaunch with a fresh ProviderScope backed by the same store
+    // -> startup dialog does not reappear.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await _pumpTshopApp(
+      tester,
+      settingsStore: store,
+      initialSettings: await store.read(),
+      useDefaultStartupDialogs: true,
+    );
+
+    expect(find.byType(CommunityStartupDialog), findsNothing);
+    expect(find.byType(BrowsePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpRouteTransition(WidgetTester tester) async {
@@ -620,6 +659,9 @@ Future<_FixedCatalogNotifier> _pumpTshopApp(
   Duration? refreshInterval,
   bool standaloneWeb = false,
   Map<String, InstalledPackage> installedPackages = const <String, InstalledPackage>{},
+  SettingsStore? settingsStore,
+  UserSettings? initialSettings,
+  bool useDefaultStartupDialogs = false,
 }) async {
   tester.view.physicalSize = _testViewport;
   tester.view.devicePixelRatio = 1;
@@ -634,7 +676,9 @@ Future<_FixedCatalogNotifier> _pumpTshopApp(
         tshopConfigProvider.overrideWithValue(
           TshopConfig(catalogBaseUrl: Uri.parse(_testCatalogBaseUrl)),
         ),
-        settingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+        settingsStoreProvider.overrideWithValue(settingsStore ?? InMemorySettingsStore()),
+        if (initialSettings != null) initialUserSettingsProvider.overrideWithValue(initialSettings),
+        if (!useDefaultStartupDialogs) startupDialogRegistryProvider.overrideWithValue(const <StartupDialogEntry>[]),
         if (refreshInterval != null) catalogRefreshIntervalProvider.overrideWithValue(refreshInterval),
         appServicesProvider.overrideWithValue(
           StubAppServices(talker: Talker()),

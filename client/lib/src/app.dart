@@ -11,6 +11,8 @@ import 'package:tshop/src/input/controller_required_gate.dart';
 import 'package:tshop/src/input/input_providers.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/routing/app_router.dart';
+import 'package:tshop/src/startup/startup_dialog.dart';
+import 'package:tshop/src/startup/startup_dialog_registry.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 
@@ -24,6 +26,7 @@ class TshopApp extends HookConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final padLayout = ref.watch(padFaceGlyphModeProvider);
     final refreshInterval = ref.watch(catalogRefreshIntervalProvider);
+    final startupDialogs = ref.watch(startupDialogRegistryProvider);
 
     useEffect(() {
       final crashController = ref.read(crashReportControllerProvider.notifier);
@@ -102,7 +105,10 @@ class TshopApp extends HookConsumerWidget {
             value: overlayStyle,
             child: CrashReportOverlay(
               child: ControllerRequiredGate(
-                child: child ?? const SizedBox.shrink(),
+                child: StartupDialogOverlay(
+                  entries: startupDialogs,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );

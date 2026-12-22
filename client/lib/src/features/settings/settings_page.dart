@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
+import 'package:tshop/src/community/community_links.dart';
+import 'package:tshop/src/community/community_widgets.dart';
 import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
@@ -20,7 +22,6 @@ import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 const String _libraryPath = '/library';
 const String _settingsPath = '/settings';
@@ -40,15 +41,17 @@ const List<String> _shortMonths = <String>[
   'Nov',
   'Dec',
 ];
-final Uri _sourceCodeUri = Uri.parse('https://github.com/tshop-app/tshop');
 
 /// Callback invoked when [SettingsPage] opens an external URL.
-typedef SettingsUrlLauncher = Future<bool> Function(Uri uri);
+typedef SettingsUrlLauncher = ExternalUrlLauncher;
 
 enum _SettingsRowId {
   buttonLabels,
   checkUpdates,
   catalogTimestamp,
+  joinDiscord,
+  githubIssues,
+  suggestApp,
   privacyMode,
   publicStats,
   sourceCode,
@@ -154,7 +157,7 @@ class SettingsPage extends HookConsumerWidget {
 
     Future<void> openExternal(Uri uri, _SettingsRowId rowId) async {
       focusedRow.value = rowId;
-      final launcher = urlLauncher ?? _defaultLaunchUrl;
+      final launcher = urlLauncher ?? ref.read<ExternalUrlLauncher>(externalUrlLauncherProvider);
       try {
         await launcher(uri);
       } on Object catch (error, stackTrace) {
@@ -186,10 +189,16 @@ class SettingsPage extends HookConsumerWidget {
           checkForUpdatesNow();
         case _SettingsRowId.catalogTimestamp:
           focusRow(_SettingsRowId.catalogTimestamp);
+        case _SettingsRowId.joinDiscord:
+          unawaited(openExternal(tshopDiscordUri, _SettingsRowId.joinDiscord));
+        case _SettingsRowId.githubIssues:
+          unawaited(openExternal(tshopGithubIssuesUri, _SettingsRowId.githubIssues));
+        case _SettingsRowId.suggestApp:
+          unawaited(openExternal(tshopSuggestAppUri, _SettingsRowId.suggestApp));
         case _SettingsRowId.publicStats:
           unawaited(openExternal(statsUri, _SettingsRowId.publicStats));
         case _SettingsRowId.sourceCode:
-          unawaited(openExternal(_sourceCodeUri, _SettingsRowId.sourceCode));
+          unawaited(openExternal(tshopGithubRepoUri, _SettingsRowId.sourceCode));
         case _SettingsRowId.licenses:
           openLicenses();
       }
@@ -216,10 +225,18 @@ class SettingsPage extends HookConsumerWidget {
           moveFocus(-1);
         case GamepadAction.down:
           moveFocus(1);
+        case GamepadAction.left:
+          if (effectiveFocus == _SettingsRowId.githubIssues) {
+            focusRow(_SettingsRowId.joinDiscord);
+            unawaited(HapticFeedback.selectionClick());
+          }
+        case GamepadAction.right:
+          if (effectiveFocus == _SettingsRowId.joinDiscord) {
+            focusRow(_SettingsRowId.githubIssues);
+            unawaited(HapticFeedback.selectionClick());
+          }
         case GamepadAction.confirm:
           activateRow(effectiveFocus);
-        case GamepadAction.left:
-        case GamepadAction.right:
         case GamepadAction.back:
         case GamepadAction.secondary:
         case GamepadAction.searchOrRetry:
@@ -233,7 +250,12 @@ class SettingsPage extends HookConsumerWidget {
       _SettingsRowId.buttonLabels => 'Change',
       _SettingsRowId.checkUpdates => 'Check',
       _SettingsRowId.catalogTimestamp => null,
-      _SettingsRowId.publicStats || _SettingsRowId.sourceCode || _SettingsRowId.licenses => 'Open',
+      _SettingsRowId.joinDiscord ||
+      _SettingsRowId.githubIssues ||
+      _SettingsRowId.suggestApp ||
+      _SettingsRowId.publicStats ||
+      _SettingsRowId.sourceCode ||
+      _SettingsRowId.licenses => 'Open',
     };
 
     final generalRows = <TshopSettingsRow>[
@@ -262,6 +284,17 @@ class SettingsPage extends HookConsumerWidget {
         focused: effectiveFocus == _SettingsRowId.catalogTimestamp,
         onTap: () => focusRow(_SettingsRowId.catalogTimestamp),
         trailing: TshopRowValue(_formatCatalogTimestamp(catalog?.generatedAt)),
+      ),
+    ];
+
+    final communityRows = <TshopSettingsRow>[
+      TshopSettingsRow(
+        key: rowKeys[_SettingsRowId.suggestApp],
+        title: 'Suggest a new app for tShop',
+        description: 'Request an emulator, frontend, game, or utility for the catalog.',
+        focused: effectiveFocus == _SettingsRowId.suggestApp,
+        onTap: () => unawaited(openExternal(tshopSuggestAppUri, _SettingsRowId.suggestApp)),
+        trailing: const TshopRowValue('tshop.dev/suggest ↗'),
       ),
     ];
 
@@ -296,7 +329,7 @@ class SettingsPage extends HookConsumerWidget {
         title: 'Source code',
         description: 'Browse the source repository and report issues on GitHub.',
         focused: effectiveFocus == _SettingsRowId.sourceCode,
-        onTap: () => unawaited(openExternal(_sourceCodeUri, _SettingsRowId.sourceCode)),
+        onTap: () => unawaited(openExternal(tshopGithubRepoUri, _SettingsRowId.sourceCode)),
         trailing: const TshopRowValue('github.com/tshop-app/tshop ↗'),
       ),
       TshopSettingsRow(
@@ -334,6 +367,15 @@ class SettingsPage extends HookConsumerWidget {
                     spacing: 12,
                     children: [
                       TshopSettingsPanel(rows: generalRows),
+                      _CommunitySectionCard(
+                        discordKey: rowKeys[_SettingsRowId.joinDiscord],
+                        githubKey: rowKeys[_SettingsRowId.githubIssues],
+                        discordFocused: effectiveFocus == _SettingsRowId.joinDiscord,
+                        githubFocused: effectiveFocus == _SettingsRowId.githubIssues,
+                        onDiscordTap: () => unawaited(openExternal(tshopDiscordUri, _SettingsRowId.joinDiscord)),
+                        onGithubTap: () => unawaited(openExternal(tshopGithubIssuesUri, _SettingsRowId.githubIssues)),
+                        rows: communityRows,
+                      ),
                       _PrivacyPolicyCard(rows: privacyRows),
                       _SettingsSectionCard(
                         heading: 'About tShop',
@@ -484,6 +526,54 @@ class _SettingsSectionCard extends StatelessWidget {
   }
 }
 
+class _CommunitySectionCard extends StatelessWidget {
+  const _CommunitySectionCard({
+    required this.discordFocused,
+    required this.githubFocused,
+    required this.onDiscordTap,
+    required this.onGithubTap,
+    required this.rows,
+    this.discordKey,
+    this.githubKey,
+  });
+
+  final bool discordFocused;
+  final bool githubFocused;
+  final VoidCallback onDiscordTap;
+  final VoidCallback onGithubTap;
+  final List<TshopSettingsRow> rows;
+  final Key? discordKey;
+  final Key? githubKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tshop;
+    final text = Theme.of(context).textTheme;
+    return _SettingsSectionCard(
+      heading: 'Community',
+      rows: rows,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(
+            'Get help, talk about tShop, report issues, or suggest improvements.',
+            style: text.bodyMedium?.copyWith(color: tokens.ink2, height: 1.35),
+          ),
+          CommunityButtonsRow(
+            discordKey: discordKey,
+            githubKey: githubKey,
+            discordFocused: discordFocused,
+            githubFocused: githubFocused,
+            onDiscordTap: onDiscordTap,
+            onGithubTap: onGithubTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PrivacyPolicyCard extends StatelessWidget {
   const _PrivacyPolicyCard({required this.rows});
 
@@ -594,10 +684,6 @@ class _PolicyBulletList extends StatelessWidget {
       ],
     );
   }
-}
-
-Future<bool> _defaultLaunchUrl(Uri uri) {
-  return launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
 String? _formatVersion({required String versionName, required int versionCode}) {

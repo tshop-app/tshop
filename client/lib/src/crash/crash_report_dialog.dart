@@ -258,7 +258,10 @@ class CrashReportOverlay extends ConsumerWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        child,
+        TshopGamepadSuppression(
+          suppressed: crashState.isVisible,
+          child: child,
+        ),
         if (crashState.isVisible)
           CrashReportDialog(
             state: crashState,
