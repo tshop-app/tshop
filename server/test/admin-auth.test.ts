@@ -297,7 +297,7 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
     ]) {
       const badRes = await worker.fetch(
         new Request(
-          `${BASE_URL}/auth/cli?state=s1&redirect_uri=${encodeURIComponent(badRedirect)}`,
+          `${LOOPBACK_URL}/auth/cli?state=s1&redirect_uri=${encodeURIComponent(badRedirect)}`,
         ),
         env,
         ctx.asExecutionContext(),
@@ -310,7 +310,7 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
     const state = "random-csrf-state-xyz";
     const loginRes = await worker.fetch(
       new Request(
-        `${BASE_URL}/auth/cli?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}&label=laptop`,
+        `${LOOPBACK_URL}/auth/cli?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}&label=laptop`,
       ),
       env,
       ctx.asExecutionContext(),
@@ -426,7 +426,7 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
       `state=s1&mode=manual&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
     ]) {
       const badRes = await worker.fetch(
-        new Request(`${BASE_URL}/auth/cli?${badQuery}`),
+        new Request(`${LOOPBACK_URL}/auth/cli?${badQuery}`),
         env,
         ctx.asExecutionContext(),
       );
@@ -436,7 +436,7 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
     // Valid manual mode returns HTML with a single-use code bound to state.
     const state = "ssh-manual-state-123";
     const manualRes = await worker.fetch(
-      new Request(`${BASE_URL}/auth/cli?state=${state}&mode=manual`),
+      new Request(`${LOOPBACK_URL}/auth/cli?state=${state}&mode=manual`),
       env,
       ctx.asExecutionContext(),
     );
@@ -492,6 +492,77 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
       ctx.asExecutionContext(),
     );
     expect(replayRes.status).toBe(401);
+  });
+
+  it("rejects non-loopback /auth/cli requests when DEV_AUTH_MODE is enabled", async () => {
+    const { env, ctx } = createTestHarness({ DEV_AUTH_MODE: "1" });
+
+    const remoteRes = await worker.fetch(
+      new Request(
+        `${BASE_URL}/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(remoteRes.status).toBe(401);
+    expect(await remoteRes.json()).toEqual({
+      error: "unauthorized",
+      message:
+        "DEV_AUTH_MODE is enabled, but /auth/cli only accepts loopback requests.",
+    });
+
+    const loopbackRes = await worker.fetch(
+      new Request(
+        `${LOOPBACK_URL}/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(loopbackRes.status).toBe(302);
+
+    // Forged loopback Host header with a non-loopback peer IP is rejected.
+    const forgedHostRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "CF-Connecting-IP": "203.0.113.5",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(forgedHostRes.status).toBe(401);
+
+    const forgedForwardedRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "X-Forwarded-For": "203.0.113.5",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(forgedForwardedRes.status).toBe(401);
+
+    // Loopback CF-Connecting-IP succeeds.
+    const loopbackPeerRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s2&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "CF-Connecting-IP": "127.0.0.1",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(loopbackPeerRes.status).toBe(302);
   });
 });
 

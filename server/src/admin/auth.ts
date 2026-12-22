@@ -636,11 +636,21 @@ export async function authenticateCfAccessPageRequest(
   }
 
   if (isDevAuthEnabled(env)) {
+    if (isLoopbackRequest(request)) {
+      return {
+        ok: true,
+        actor: DEV_ACTOR,
+        authKind: "dev",
+        expiresAt: null,
+      };
+    }
     return {
-      ok: true,
-      actor: DEV_ACTOR,
-      authKind: "dev",
-      expiresAt: null,
+      ok: false,
+      response: adminError(
+        "unauthorized",
+        "DEV_AUTH_MODE is enabled, but /auth/cli only accepts loopback requests.",
+        401,
+      ),
     };
   }
 
@@ -913,15 +923,34 @@ function isDevAuthEnabled(env: CfAccessEnv): boolean {
   return raw === "1" || raw === "true";
 }
 
+function isLoopbackIp(raw: string): boolean {
+  const normalized = raw.trim().toLowerCase();
+  return (
+    normalized === "127.0.0.1" ||
+    normalized === "::1" ||
+    normalized === "[::1]" ||
+    normalized === "::ffff:127.0.0.1"
+  );
+}
+
 function isLoopbackRequest(request: Request): boolean {
+  const cfConnectingIp = request.headers.get("CF-Connecting-IP");
+  if (cfConnectingIp !== null && !isLoopbackIp(cfConnectingIp)) {
+    return false;
+  }
+  const forwardedFor = request.headers.get("X-Forwarded-For");
+  if (forwardedFor !== null) {
+    const hops = forwardedFor
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+    if (hops.length === 0 || !hops.every(isLoopbackIp)) {
+      return false;
+    }
+  }
   try {
     const hostname = new URL(request.url).hostname.toLowerCase();
-    return (
-      hostname === "127.0.0.1" ||
-      hostname === "localhost" ||
-      hostname === "::1" ||
-      hostname === "[::1]"
-    );
+    return hostname === "localhost" || isLoopbackIp(hostname);
   } catch {
     return false;
   }

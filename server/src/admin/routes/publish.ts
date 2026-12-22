@@ -417,9 +417,8 @@ export async function handlePublishR2Artifacts(
     return statsJsonResult.response;
   }
 
-  const computedSha = sha256Hex(
-    new TextEncoder().encode(catalogJsonResult.value),
-  );
+  const catalogBytes = new TextEncoder().encode(catalogJsonResult.value);
+  const computedSha = sha256Hex(catalogBytes);
   if (computedSha !== catalogSha256) {
     return adminError(
       "validation_failed",
@@ -428,6 +427,14 @@ export async function handlePublishR2Artifacts(
     );
   }
 
+  const pointerParsedResult = parsePointerJson(
+    pointerJsonResult.value,
+    catalogSha256,
+    catalogBytes.byteLength,
+  );
+  if (!pointerParsedResult.ok) {
+    return pointerParsedResult.response;
+  }
   const catalogKey = `public/catalog/catalog-${catalogSha256}.json`;
   const statsJsonKey = "public/stats/stats.json";
   const pointerKey = "public/pointer.json";
@@ -947,4 +954,68 @@ function readRawNonEmptyString(
     };
   }
   return { ok: true, value };
+}
+
+function parsePointerJson(
+  raw: string,
+  expectedCatalogSha256: string,
+  catalogSizeBytes: number,
+): ParseResult<JsonObject> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {
+      ok: false,
+      response: adminError(
+        "validation_failed",
+        "pointerJson must be valid JSON.",
+        400,
+      ),
+    };
+  }
+  if (!isPlainObject(parsed)) {
+    return {
+      ok: false,
+      response: adminError(
+        "validation_failed",
+        "pointerJson must be a JSON object.",
+        400,
+      ),
+    };
+  }
+  if (
+    typeof parsed.catalogSha256 !== "string" ||
+    parsed.catalogSha256.toLowerCase() !== expectedCatalogSha256
+  ) {
+    return {
+      ok: false,
+      response: adminError(
+        "validation_failed",
+        `pointerJson catalogSha256 must match ${expectedCatalogSha256}.`,
+        400,
+      ),
+    };
+  }
+  if (parsed.catalogSize !== catalogSizeBytes) {
+    const message =
+      typeof parsed.catalogSize === "number"
+        ? `pointerJson catalogSize (${parsed.catalogSize}) must equal catalogJson size (${catalogSizeBytes} bytes).`
+        : `pointerJson catalogSize must be a number equal to catalogJson size (${catalogSizeBytes} bytes).`;
+    return {
+      ok: false,
+      response: adminError("validation_failed", message, 400),
+    };
+  }
+  if (parsed.schemaVersion !== 1) {
+    return {
+      ok: false,
+      response: adminError(
+        "validation_failed",
+        "pointerJson schemaVersion must be 1.",
+        400,
+      ),
+    };
+  }
+  return { ok: true, value: parsed };
 }

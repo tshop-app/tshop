@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   ApkUploadCompleteResponse,
   ApkUploadCompletedPart,
@@ -274,14 +275,24 @@ export async function handleUploadApkComplete(
   );
   await upload.complete(partsResult.value);
 
-  const head = await env.APKS_BUCKET.head(key);
-  if (head === null || head.size !== sizeResult.value) {
-    if (head !== null) {
+  const object = await env.APKS_BUCKET.get(key);
+  if (object === null || object.size !== sizeResult.value) {
+    if (object !== null) {
       await env.APKS_BUCKET.delete(key);
     }
     return adminError(
       "validation_failed",
-      `Completed APK size mismatch: expected ${sizeResult.value} bytes, found ${head === null ? "missing" : `${head.size} bytes`}.`,
+      `Completed APK size mismatch: expected ${sizeResult.value} bytes, found ${object === null ? "missing" : `${object.size} bytes`}.`,
+      400,
+    );
+  }
+
+  const actualSha256 = await hashR2ObjectSha256(object);
+  if (actualSha256 !== sha256) {
+    await env.APKS_BUCKET.delete(key);
+    return adminError(
+      "validation_failed",
+      `Completed APK SHA-256 mismatch: expected ${sha256}, computed ${actualSha256}.`,
       400,
     );
   }
@@ -289,9 +300,26 @@ export async function handleUploadApkComplete(
   const payload: ApkUploadCompleteResponse = {
     sha256,
     r2Key: key,
-    sizeBytes: head.size,
+    sizeBytes: object.size,
   };
   return adminJson(payload, 200);
+}
+
+interface Sha256Readable {
+  body: ReadableStream<Uint8Array>;
+}
+
+async function hashR2ObjectSha256(object: Sha256Readable): Promise<string> {
+  const hash = createHash("sha256");
+  const reader = object.body.getReader();
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) {
+      break;
+    }
+    hash.update(chunk.value);
+  }
+  return hash.digest("hex");
 }
 
 export async function handleUploadAsset(
