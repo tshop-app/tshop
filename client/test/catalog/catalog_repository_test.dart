@@ -332,6 +332,124 @@ void main() {
     });
 
     test(
+      'rejects same-hash cache reuse when signed catalogSize mismatches without overwriting cache',
+      () async {
+        final v1 = await _buildSignedFixture(
+          keyPair: devKeyPair,
+          generatedAtRaw: '2026-11-27T10:00:00Z',
+          entryName: 'Cached Entry',
+        );
+        final v1BadSize = await _buildSignedFixture(
+          keyPair: devKeyPair,
+          generatedAtRaw: '2026-11-27T10:00:00Z',
+          entryName: 'Cached Entry',
+          catalogSizeOverride: v1.catalogBytes.length + 1,
+        );
+        expect(v1BadSize.pointer.catalogSha256, v1.pointer.catalogSha256);
+
+        var serveBadSize = false;
+        var catalogFetches = 0;
+        final adapter = _FakeHttpClientAdapter((options) async {
+          if (options.uri.path == '/pointer.json') {
+            final pointerJson = serveBadSize ? v1BadSize.pointerJson : v1.pointerJson;
+            final etag = serveBadSize ? '"etag-bad"' : '"etag-v1"';
+            return ResponseBody.fromBytes(
+              utf8.encode(pointerJson),
+              200,
+              headers: <String, List<String>>{
+                'etag': <String>[etag],
+              },
+            );
+          }
+          catalogFetches++;
+          return ResponseBody.fromBytes(v1.catalogBytes, 200);
+        });
+        final dio = Dio()..httpClientAdapter = adapter;
+        final repository = CatalogRepository(
+          dio: dio,
+          config: config,
+          verifier: verifier,
+        );
+
+        await repository.fetchCatalog();
+        expect(catalogFetches, 1);
+        serveBadSize = true;
+
+        await expectLater(
+          repository.fetchCatalog(),
+          throwsA(
+            isA<CatalogVerificationException>().having(
+              (e) => e.failure,
+              'failure',
+              CatalogVerificationFailure.sizeMismatch,
+            ),
+          ),
+        );
+        expect(catalogFetches, 1);
+        expect(repository.cachedPointer?.catalogSize, v1.catalogBytes.length);
+        expect(repository.cachedEtag, '"etag-v1"');
+        expect(
+          repository.cachedCatalog?.entries.single.name.resolve(),
+          'Cached Entry',
+        );
+      },
+    );
+
+    test(
+      'discards persisted cache on hydration when signed catalogSize mismatches',
+      () async {
+        final badCached = await _buildSignedFixture(
+          keyPair: devKeyPair,
+          generatedAtRaw: '2026-11-27T10:00:00Z',
+          entryName: 'Corrupt Size Entry',
+          catalogSizeOverride: 1,
+        );
+        final tempDir = await Directory.systemTemp.createTemp(
+          'tshop_catalog_cache_size_test_',
+        );
+        addTearDown(() async {
+          if (tempDir.existsSync()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final cacheStore = FileCatalogCacheStore(
+          directoryProvider: () async => tempDir,
+        );
+        await cacheStore.write(
+          CachedCatalogSnapshot(
+            pointerJson: badCached.pointerJson,
+            catalogBytes: badCached.catalogBytes,
+            savedAt: DateTime.utc(2026, 11, 27, 10),
+            etag: '"etag-disk-bad"',
+          ),
+        );
+
+        final adapter = _FakeHttpClientAdapter((options) async {
+          throw DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+            message: 'Offline',
+          );
+        });
+        final dio = Dio()..httpClientAdapter = adapter;
+        final repository = CatalogRepository(
+          dio: dio,
+          config: config,
+          verifier: verifier,
+          cacheStore: cacheStore,
+        );
+
+        await expectLater(
+          repository.fetchCatalog(),
+          throwsA(isA<DioException>()),
+        );
+        expect(repository.cachedCatalog, isNull);
+        expect(await cacheStore.read(), isNull);
+      },
+    );
+
+    test(
       'enforces minClientVersionCode on staging without overwriting cache',
       () async {
         final stagingConfig = TshopConfig(

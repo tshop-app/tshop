@@ -857,8 +857,9 @@ describe("Admin Worker API: store-wide ops and 5 publish endpoints", () => {
       ),
     ).not.toBeNull();
 
-    // Reject pointerJson whose catalogSize or catalogSha256 disagrees with catalogJson.
-    const badPointerSize = await apiJson<{ error: string }>(
+    // Reject pointerJson whose catalogSize, catalogSha256, schemaVersion, or JSON shape is invalid.
+    const catalogSizeBytes = new TextEncoder().encode(catalogJson).byteLength;
+    const badPointerSize = await apiJson<{ error: string; message: string }>(
       harness,
       "PUT",
       "/api/admin/publish/r2-artifacts",
@@ -868,27 +869,99 @@ describe("Admin Worker API: store-wide ops and 5 publish endpoints", () => {
         pointerJson: JSON.stringify({
           schemaVersion: 1,
           catalogSha256: catalogSha,
-          catalogSize: catalogJson.length + 1,
+          catalogSize: catalogSizeBytes + 1,
         }),
         statsJson: JSON.stringify({ totals: { apps: 0 } }),
       },
     );
     expect(badPointerSize.status).toBe(400);
     expect(badPointerSize.body.error).toBe("validation_failed");
+    expect(badPointerSize.body.message).toContain("catalogSize");
 
-    const badPointerSha = await apiJson<{ error: string }>(
+    const nonCoercibleSize = await apiJson<{ error: string; message: string }>(
       harness,
       "PUT",
       "/api/admin/publish/r2-artifacts",
       {
         catalogSha256: catalogSha,
         catalogJson,
-        pointerJson: JSON.stringify({ catalogSha256: "0".repeat(64) }),
+        pointerJson: JSON.stringify({
+          schemaVersion: 1,
+          catalogSha256: catalogSha,
+          catalogSize: { toString: 0, valueOf: 0 },
+        }),
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(nonCoercibleSize.status).toBe(400);
+    expect(nonCoercibleSize.body.error).toBe("validation_failed");
+    expect(nonCoercibleSize.body.message).toContain("catalogSize");
+
+    const badPointerSha = await apiJson<{ error: string; message: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: JSON.stringify({
+          schemaVersion: 1,
+          catalogSha256: "0".repeat(64),
+          catalogSize: catalogSizeBytes,
+        }),
         statsJson: JSON.stringify({ totals: { apps: 0 } }),
       },
     );
     expect(badPointerSha.status).toBe(400);
     expect(badPointerSha.body.error).toBe("validation_failed");
+    expect(badPointerSha.body.message).toContain("catalogSha256");
+
+    const badPointerSchema = await apiJson<{ error: string; message: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: JSON.stringify({
+          schemaVersion: 2,
+          catalogSha256: catalogSha,
+          catalogSize: catalogSizeBytes,
+        }),
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(badPointerSchema.status).toBe(400);
+    expect(badPointerSchema.body.error).toBe("validation_failed");
+    expect(badPointerSchema.body.message).toContain("schemaVersion");
+
+    const malformedPointer = await apiJson<{ error: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: "{not valid json",
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(malformedPointer.status).toBe(400);
+    expect(malformedPointer.body.error).toBe("validation_failed");
+
+    const nonObjectPointer = await apiJson<{ error: string }>(
+      harness,
+      "PUT",
+      "/api/admin/publish/r2-artifacts",
+      {
+        catalogSha256: catalogSha,
+        catalogJson,
+        pointerJson: "[]",
+        statsJson: JSON.stringify({ totals: { apps: 0 } }),
+      },
+    );
+    expect(nonObjectPointer.status).toBe(400);
+    expect(nonObjectPointer.body.error).toBe("validation_failed");
 
     // 4. backup
     const backupRes = await apiJson<UploadBackupResponse>(

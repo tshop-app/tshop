@@ -998,13 +998,13 @@ function parsePointerJson(
     };
   }
   if (parsed.catalogSize !== catalogSizeBytes) {
+    const message =
+      typeof parsed.catalogSize === "number"
+        ? `pointerJson catalogSize (${parsed.catalogSize}) must equal catalogJson size (${catalogSizeBytes} bytes).`
+        : `pointerJson catalogSize must be a number equal to catalogJson size (${catalogSizeBytes} bytes).`;
     return {
       ok: false,
-      response: adminError(
-        "validation_failed",
-        `pointerJson catalogSize (${String(parsed.catalogSize)}) must equal catalogJson size (${catalogSizeBytes} bytes).`,
-        400,
-      ),
+      response: adminError("validation_failed", message, 400),
     };
   }
   if (parsed.schemaVersion !== 1) {

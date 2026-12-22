@@ -519,6 +519,50 @@ describe("CLI loopback auth, exchange, whoami, and logout revocation", () => {
       ctx.asExecutionContext(),
     );
     expect(loopbackRes.status).toBe(302);
+
+    // Forged loopback Host header with a non-loopback peer IP is rejected.
+    const forgedHostRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "CF-Connecting-IP": "203.0.113.5",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(forgedHostRes.status).toBe(401);
+
+    const forgedForwardedRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s1&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "X-Forwarded-For": "203.0.113.5",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(forgedForwardedRes.status).toBe(401);
+
+    // Loopback CF-Connecting-IP succeeds.
+    const loopbackPeerRes = await worker.fetch(
+      new Request(
+        `http://localhost:8787/auth/cli?state=s2&redirect_uri=${encodeURIComponent(LOOPBACK_CALLBACK)}`,
+        {
+          headers: {
+            "CF-Connecting-IP": "127.0.0.1",
+          },
+        },
+      ),
+      env,
+      ctx.asExecutionContext(),
+    );
+    expect(loopbackPeerRes.status).toBe(302);
   });
 });
 
