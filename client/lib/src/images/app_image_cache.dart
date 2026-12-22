@@ -31,6 +31,17 @@ class DioFileService extends FileService {
       url,
       options: Options(responseType: ResponseType.bytes, headers: headers),
     );
+    final data = response.data;
+    if (response.statusCode != 304 && (data == null || data.isEmpty)) {
+      throw FormatException('Empty image response for $url');
+    }
+    final contentType = response.headers.value('content-type')?.split(';').first.trim().toLowerCase();
+    if (contentType != null &&
+        contentType.isNotEmpty &&
+        !contentType.startsWith('image/') &&
+        contentType != 'application/octet-stream') {
+      throw FormatException('Unexpected image content-type "$contentType" for $url');
+    }
     return _DioGetResponse(response);
   }
 }

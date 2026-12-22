@@ -12,6 +12,7 @@ import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
+import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
@@ -190,6 +191,10 @@ class ScreenshotViewerPage extends HookConsumerWidget {
                           child: CachedNetworkImage(
                             key: ValueKey<String>(shots[index].fullUrl),
                             imageUrl: shots[index].fullUrl,
+                            errorListener: cacheHealingErrorListener(
+                              shots[index].fullUrl,
+                              cacheManager: cacheManager,
+                            ),
                             cacheManager: cacheManager,
                             fadeInDuration: reduced ? Duration.zero : const Duration(milliseconds: 120),
                             fadeOutDuration: reduced ? Duration.zero : const Duration(milliseconds: 120),
@@ -377,6 +382,10 @@ class _BlurredBackdrop extends StatelessWidget {
               ),
               child: CachedNetworkImage(
                 imageUrl: imageUrl,
+                errorListener: cacheHealingErrorListener(
+                  imageUrl,
+                  cacheManager: cacheManager,
+                ),
                 cacheManager: cacheManager,
                 useOldImageOnUrlChange: true,
                 fadeInDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),

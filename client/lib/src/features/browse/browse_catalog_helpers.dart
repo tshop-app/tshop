@@ -1,11 +1,6 @@
-import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
@@ -47,76 +42,6 @@ const List<Color> _defaultTileBackdropColors = <Color>[
 /// and multi-word queries match across separate fields/keywords.
 final RegExp _searchSeparatorPattern = RegExp(r'[\s\-_./:]+');
 
-/// Valid 1×1 transparent PNG used when a remote tile icon cannot be loaded.
-final Uint8List _transparentPixelPng = Uint8List.fromList(const <int>[
-  0x89,
-  0x50,
-  0x4E,
-  0x47,
-  0x0D,
-  0x0A,
-  0x1A,
-  0x0A,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x48,
-  0x44,
-  0x52,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x08,
-  0x06,
-  0x00,
-  0x00,
-  0x00,
-  0x1F,
-  0x15,
-  0xC4,
-  0x89,
-  0x00,
-  0x00,
-  0x00,
-  0x0A,
-  0x49,
-  0x44,
-  0x41,
-  0x54,
-  0x78,
-  0x9C,
-  0x63,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x05,
-  0x00,
-  0x01,
-  0x0D,
-  0x0A,
-  0x2D,
-  0xB4,
-  0x00,
-  0x00,
-  0x00,
-  0x00,
-  0x49,
-  0x45,
-  0x4E,
-  0x44,
-  0xAE,
-  0x42,
-  0x60,
-  0x82,
-]);
 
 /// A single visible category shelf on the Browse screen.
 @immutable
@@ -175,57 +100,6 @@ final class BrowseDownloadSummary {
   int get hashCode => Object.hash(label, progress, go);
 }
 
-/// Network tile icon provider backed by [CachedNetworkImageProvider] that
-/// silently resolves to a transparent fallback when offline or unreachable.
-///
-/// This keeps `TshopTile` free of uncaught `Image` stream exceptions in offline
-/// mode and headless widget tests while preserving disk/HTTP caching at
-/// runtime.
-@immutable
-final class ResilientTileIconProvider extends ImageProvider<ResilientTileIconProvider> {
-  /// Creates a resilient tile icon provider for [url].
-  const ResilientTileIconProvider(this.url, {this.cacheManager});
-
-  /// Remote or relative icon URL.
-  final String url;
-
-  /// Optional [BaseCacheManager] wired to the shared Dio client.
-  final BaseCacheManager? cacheManager;
-
-  @override
-  Future<ResilientTileIconProvider> obtainKey(
-    ImageConfiguration configuration,
-  ) {
-    return SynchronousFuture<ResilientTileIconProvider>(this);
-  }
-
-  @override
-  ImageStreamCompleter loadImage(
-    ResilientTileIconProvider key,
-    ImageDecoderCallback decode,
-  ) {
-    final trimmed = key.url.trim();
-    if (trimmed.isEmpty) {
-      return _TransparentFallbackCompleter(decode);
-    }
-    return _ResilientImageStreamCompleter(
-      url: trimmed,
-      cacheManager: key.cacheManager,
-      decode: decode,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) || other is ResilientTileIconProvider && other.url == url && other.cacheManager == cacheManager;
-  }
-
-  @override
-  int get hashCode => Object.hash(url, cacheManager);
-
-  @override
-  String toString() => 'ResilientTileIconProvider("$url")';
-}
 
 /// Groups [catalog] entries into non-empty [BrowseCategoryShelf]s in catalog
 /// order, optionally filtered by [query].
@@ -600,92 +474,6 @@ Color? parseHexColor(String value) {
   return parsed == null ? null : Color(parsed);
 }
 
-final class _ResilientImageStreamCompleter extends ImageStreamCompleter {
-  _ResilientImageStreamCompleter({
-    required String url,
-    required BaseCacheManager? cacheManager,
-    required ImageDecoderCallback decode,
-  }) : _decode = decode {
-    try {
-      final delegate = CachedNetworkImageProvider(
-        url,
-        cacheManager: cacheManager,
-      );
-      _inner = delegate.loadImage(delegate, decode);
-      _innerListener = ImageStreamListener(
-        _handleInnerImage,
-        onError: _handleInnerError,
-      );
-      _inner!.addListener(_innerListener!);
-      addOnLastListenerRemovedCallback(_detachInner);
-    } on Object {
-      unawaited(_emitFallback());
-    }
-  }
-
-  final ImageDecoderCallback _decode;
-  ImageStreamCompleter? _inner;
-  ImageStreamListener? _innerListener;
-  bool _resolved = false;
-
-  void _handleInnerImage(ImageInfo image, bool synchronousCall) {
-    _resolved = true;
-    setImage(image.clone());
-  }
-
-  void _handleInnerError(Object error, StackTrace? stackTrace) {
-    if (_resolved) {
-      return;
-    }
-    _resolved = true;
-    _detachInner();
-    unawaited(_emitFallback());
-  }
-
-  void _detachInner() {
-    final inner = _inner;
-    final listener = _innerListener;
-    if (inner != null && listener != null) {
-      inner.removeListener(listener);
-    }
-    _inner = null;
-    _innerListener = null;
-  }
-
-  Future<void> _emitFallback() async {
-    try {
-      final buffer = await ui.ImmutableBuffer.fromUint8List(
-        _transparentPixelPng,
-      );
-      final codec = await _decode(buffer);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      setImage(ImageInfo(image: frame.image));
-    } on Object {
-      // Nothing else to report if the test binding is already torn down.
-    }
-  }
-}
-
-final class _TransparentFallbackCompleter extends ImageStreamCompleter {
-  _TransparentFallbackCompleter(ImageDecoderCallback decode) {
-    unawaited(_load(decode));
-  }
-
-  Future<void> _load(ImageDecoderCallback decode) async {
-    try {
-      final buffer = await ui.ImmutableBuffer.fromUint8List(
-        _transparentPixelPng,
-      );
-      final codec = await decode(buffer);
-      final frame = await codec.getNextFrame();
-      codec.dispose();
-      setImage(ImageInfo(image: frame.image));
-    } on Object {
-      // Ignore shutdown races during teardown.
-    }
-  }
-}
 
 TshopDetailBadge? _buildDetailSizeBadge(ResolvedAppState state) {
   final sizeLabel = _resolveVariantSizeLabel(state);

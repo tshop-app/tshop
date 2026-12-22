@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -15,6 +14,7 @@ import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/browse/browse_catalog_helpers.dart' show parseTileAmbientTint;
 import 'package:tshop/src/features/library/library_shelf_model.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
+import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/input/shelf_focus_controller.dart';
@@ -53,18 +53,6 @@ const DeviceInfo _fallbackDeviceInfo = DeviceInfo(
   hasPServiceBridge: false,
 );
 
-/// 1×1 transparent PNG used when an entry omits a tile icon URL.
-final Uint8List _transparentPixelPng = Uint8List.fromList(const <int>[
-  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
-  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
-  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
-  0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
-  0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
-  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
-  0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
-  0x42, 0x60, 0x82,
-]);
 
 /// Optional builder supplying the [ImageProvider] for a catalog tile icon.
 typedef LibraryTileIconBuilder = ImageProvider Function(CatalogEntry entry);
@@ -1108,13 +1096,13 @@ ImageProvider _resolveTileIcon({
 }) {
   final iconUrl = entry.tile.iconUrl.trim();
   if (iconUrl.isEmpty) {
-    return MemoryImage(_transparentPixelPng);
+    return MemoryImage(transparentPixelPng);
   }
   if (iconUrl.startsWith('assets/')) {
     return AssetImage(iconUrl);
   }
   final resolvedUrl = catalogBaseUrl.resolve(iconUrl).toString();
-  return CachedNetworkImageProvider(
+  return ResilientImageProvider(
     resolvedUrl,
     cacheManager: readCacheManager(),
   );

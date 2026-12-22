@@ -14,6 +14,7 @@ import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/browse/browse_catalog_helpers.dart';
 import 'package:tshop/src/features/browse/browse_widgets.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
+import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/input/grid_group_focus_controller.dart';
@@ -622,7 +623,7 @@ class BrowsePage extends HookConsumerWidget {
                                   tileSize: tileSize,
                                   tileRadius: tileRadius,
                                   locale: locale,
-                                  iconProvider: ResilientTileIconProvider(
+                                  iconProvider: ResilientImageProvider(
                                     entry.tile.iconUrl,
                                     cacheManager: cacheManager,
                                   ),
@@ -850,7 +851,7 @@ class BrowsePage extends HookConsumerWidget {
                       ),
                       focused: effectiveFocusedId == entry.packageName,
                       locale: locale,
-                      iconProvider: ResilientTileIconProvider(
+                      iconProvider: ResilientImageProvider(
                         entry.tile.iconUrl,
                         cacheManager: cacheManager,
                       ),

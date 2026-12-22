@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
+import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 
 const Color _fallbackBackdropColor = Color(0xFF3A4152);
@@ -128,6 +129,10 @@ class DetailHeroBanner extends StatelessWidget {
             if (featureUrl != null && featureUrl.isNotEmpty)
               CachedNetworkImage(
                 imageUrl: featureUrl,
+                errorListener: cacheHealingErrorListener(
+                  featureUrl,
+                  cacheManager: cacheManager,
+                ),
                 cacheManager: cacheManager,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => wash,
@@ -197,6 +202,10 @@ class DetailBackdropWash extends StatelessWidget {
                         width: iconWidth,
                         child: CachedNetworkImage(
                           imageUrl: tile.iconUrl,
+                          errorListener: cacheHealingErrorListener(
+                            tile.iconUrl,
+                            cacheManager: cacheManager,
+                          ),
                           cacheManager: cacheManager,
                           fit: BoxFit.cover,
                           placeholder: (context, url) => const SizedBox.shrink(),

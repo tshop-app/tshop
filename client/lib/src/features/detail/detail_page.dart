@@ -17,6 +17,7 @@ import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/features/detail/detail_primary_action.dart';
 import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
+import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
 import 'package:tshop/src/install/app_install_state.dart';
@@ -817,7 +818,7 @@ class _DetailHeaderSliverDelegate extends SliverPersistentHeaderDelegate {
       child: entry.tile.iconUrl.isNotEmpty
           ? TshopTile(
               packageName: entry.packageName,
-              icon: CachedNetworkImageProvider(
+              icon: ResilientImageProvider(
                 entry.tile.iconUrl,
                 cacheManager: cacheManager,
               ),
@@ -1350,6 +1351,10 @@ class _ScreenshotThumb extends StatelessWidget {
                 index: index,
                 child: CachedNetworkImage(
                   imageUrl: screenshot.thumbUrl,
+                  errorListener: cacheHealingErrorListener(
+                    screenshot.thumbUrl,
+                    cacheManager: cacheManager,
+                  ),
                   cacheManager: cacheManager,
                   fit: BoxFit.cover,
                   placeholder: (context, url) => placeholder,
