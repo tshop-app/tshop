@@ -49,7 +49,8 @@ class TshopGamepadScope extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appServices = ref.watch(appServicesProvider);
     final routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
-    final isActive = enabled && routeIsCurrent;
+    final suppressed = TshopGamepadSuppression.isSuppressedOf(context);
+    final isActive = enabled && routeIsCurrent && !suppressed;
 
     final ownedMapper = useMemoized(GamepadActionMapper.new);
     useEffect(() => ownedMapper.dispose, [ownedMapper]);
@@ -108,6 +109,33 @@ class TshopGamepadScope extends HookConsumerWidget {
 
     return child;
   }
+}
+
+/// Suppresses all descendant [TshopGamepadScope] widgets while [suppressed] is
+/// `true`.
+///
+/// Used by full-screen modal overlays rendered above the router (such as
+/// `StartupDialogOverlay` and `CrashReportOverlay`) so background screens stop
+/// intercepting keyboard and controller hat events while an overlay is open.
+class TshopGamepadSuppression extends InheritedWidget {
+  /// Creates a gamepad suppression scope around [child].
+  const TshopGamepadSuppression({
+    required this.suppressed,
+    required super.child,
+    super.key,
+  });
+
+  /// Whether descendant [TshopGamepadScope]s should pause input handling.
+  final bool suppressed;
+
+  /// Returns `true` if any enclosing [TshopGamepadSuppression] is active.
+  static bool isSuppressedOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<TshopGamepadSuppression>();
+    return scope?.suppressed ?? false;
+  }
+
+  @override
+  bool updateShouldNotify(TshopGamepadSuppression oldWidget) => suppressed != oldWidget.suppressed;
 }
 
 bool _hasTextInputFocus() {
