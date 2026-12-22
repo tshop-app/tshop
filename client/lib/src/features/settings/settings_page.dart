@@ -27,6 +27,7 @@ const String _libraryPath = '/library';
 const String _settingsPath = '/settings';
 const double _settingsMaxWidth = 760;
 const double _policyColumnsBreakpoint = 520;
+const double _focusScrollRevealPadding = 16;
 const List<String> _shortMonths = <String>[
   'Jan',
   'Feb',
@@ -113,13 +114,59 @@ class SettingsPage extends HookConsumerWidget {
       final rowContext = rowKeys[id]?.currentContext;
       final rowObject = rowContext?.findRenderObject();
       final scrollable = rowContext == null ? null : Scrollable.maybeOf(rowContext);
-      if (rowContext != null && rowObject != null && rowObject.attached && scrollable != null) {
-        scrollable.position.ensureVisible(
+      if (rowContext == null || rowObject is! RenderBox || !rowObject.attached || scrollable == null) {
+        return;
+      }
+      final viewportBox = scrollable.context.findRenderObject();
+      if (viewportBox is! RenderBox || !viewportBox.attached) {
+        return;
+      }
+
+      final position = scrollable.position;
+      final duration = MediaQuery.disableAnimationsOf(rowContext) ? Duration.zero : const Duration(milliseconds: 140);
+
+      void scrollTo(double target) {
+        final clamped = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+        if ((clamped - position.pixels).abs() < 0.5 && !position.isScrollingNotifier.value) {
+          return;
+        }
+        if (duration == Duration.zero) {
+          position.jumpTo(clamped);
+        } else {
+          unawaited(position.animateTo(clamped, duration: duration, curve: Curves.easeOut));
+        }
+      }
+
+      if (id == rowIds.first) {
+        scrollTo(position.minScrollExtent);
+        return;
+      }
+      if (id == rowIds.last) {
+        scrollTo(position.maxScrollExtent);
+        return;
+      }
+
+      final topLeft = rowObject.localToGlobal(Offset.zero, ancestor: viewportBox);
+      final topEdge = topLeft.dy;
+      final bottomEdge = topEdge + rowObject.size.height;
+      final viewportHeight = viewportBox.size.height;
+
+      if (topEdge < _focusScrollRevealPadding) {
+        position.ensureVisible(
           rowObject,
-          duration: MediaQuery.disableAnimationsOf(rowContext) ? Duration.zero : const Duration(milliseconds: 140),
+          alignment: 0.12,
+          duration: duration,
           curve: Curves.easeOut,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         );
+      } else if (bottomEdge > viewportHeight - _focusScrollRevealPadding) {
+        position.ensureVisible(
+          rowObject,
+          alignment: 0.88,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      } else if (position.isScrollingNotifier.value) {
+        position.jumpTo(position.pixels);
       }
     }
 
@@ -615,45 +662,120 @@ class _PrivacyPolicyCard extends StatelessWidget {
       ],
     );
 
-    return _SettingsSectionCard(
-      heading: 'What tShop knows about you',
-      rows: rows,
+    final leadingRow = rows.isNotEmpty ? rows.first : null;
+    final trailingRows = rows.length > 1 ? rows.sublist(1) : const <TshopSettingsRow>[];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(TshopMetrics.shelfRadius),
+        boxShadow: tokens.cardShadow,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'tShop counts completed APK downloads. On failed installs, it also records '
-            'the failure reason with Android OS version and coarse build info. '
-            'No account, no device identifier, no automatic crash reporter, no SDK phoning home. '
-            'If tShop crashes, it asks before sending anything - crash reports are only sent when you choose Yes.',
-            style: text.bodyMedium?.copyWith(color: tokens.ink, height: 1.35),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+            child: Text(
+              'WHAT TSHOP KNOWS ABOUT YOU',
+              style: text.labelMedium?.copyWith(
+                color: tokens.ink3,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.48,
+              ),
+            ),
           ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth >= _policyColumnsBreakpoint) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 20,
-                  children: [
-                    Expanded(child: keptColumn),
-                    Expanded(child: neverKeptColumn),
-                  ],
-                );
-              }
-              return Column(
+          if (leadingRow != null) ...[
+            Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: leadingRow.focused ? Colors.transparent : tokens.hairline,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: leadingRow,
+            ),
+            Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: leadingRow.focused ? Colors.transparent : tokens.hairline,
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: DefaultTextStyle.merge(
+              style: text.bodyMedium,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 10,
-                children: [keptColumn, neverKeptColumn],
-              );
-            },
+                children: [
+                  Text(
+                    'tShop counts completed APK downloads. On failed installs, it also records '
+                    'the failure reason with Android OS version and coarse build info. '
+                    'No account, no device identifier, no automatic crash reporter, no SDK phoning home. '
+                    'If tShop crashes, it asks before sending anything - crash reports are only sent when you choose Yes.',
+                    style: text.bodyMedium?.copyWith(color: tokens.ink, height: 1.35),
+                  ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= _policyColumnsBreakpoint) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 20,
+                          children: [
+                            Expanded(child: keptColumn),
+                            Expanded(child: neverKeptColumn),
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 10,
+                        children: [keptColumn, neverKeptColumn],
+                      );
+                    },
+                  ),
+                  Text(
+                    'Everyone sees the same public stats page. Privacy Mode fetches APKs directly from '
+                    'the publisher instead, so downloads are not counted at all and never fall back to tShop. '
+                    'Catalog and artwork fetches stay on tShop static hosting and are not analytics events.',
+                    style: bulletStyle,
+                  ),
+                ],
+              ),
+            ),
           ),
-          Text(
-            'Everyone sees the same public stats page. Privacy Mode fetches APKs directly from '
-            'the publisher instead, so downloads are not counted at all and never fall back to tShop. '
-            'Catalog and artwork fetches stay on tShop static hosting and are not analytics events.',
-            style: bulletStyle,
-          ),
+          if (trailingRows.isNotEmpty) ...[
+            Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: trailingRows.first.focused ? Colors.transparent : tokens.hairline,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 2,
+                children: [
+                  for (var i = 0; i < trailingRows.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        indent: 14,
+                        endIndent: 14,
+                        color: trailingRows[i].focused || trailingRows[i - 1].focused ? Colors.transparent : tokens.hairline,
+                      ),
+                    trailingRows[i],
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
