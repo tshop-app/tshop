@@ -14,6 +14,7 @@ export const SITE_LINKS = {
   privacy: "/privacy",
   impressum: "/impressum",
   github: "https://github.com/tshop-app/tshop",
+  discord: "https://tshop.dev/discord",
 } as const;
 
 export const TSHOP_ICON_URL = tshopIconUrl;

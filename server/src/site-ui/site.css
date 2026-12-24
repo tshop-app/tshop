@@ -302,6 +302,35 @@ body {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.32) inset;
 }
 
+.ts-site-nav__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.ts-site-nav__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ts-r-pill);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  text-decoration: none;
+  flex: none;
+  transition:
+    background 130ms ease,
+    transform 130ms ease;
+}
+
+.ts-site-nav__icon-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
 .ts-site-nav__dl {
   display: inline-flex;
   align-items: center;
@@ -631,6 +660,20 @@ body {
   .ts-site-nav__links a {
     padding: 5px 10px;
     font-size: 12.5px;
+  }
+
+  .ts-site-nav__actions {
+    gap: 6px;
+  }
+
+  .ts-site-nav__icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ts-site-nav__dl {
+    height: 34px;
+    padding: 0 13px;
   }
 
   .ts-subhero__head {
