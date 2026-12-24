@@ -52,6 +52,19 @@ describe("landing page SSR and Safari detection", () => {
     expect(navHtml.indexOf("https://tshop.dev/discord")).toBeLessThan(
       navHtml.indexOf('href="/tshop.apk"'),
     );
+    const footerHtml = html.slice(
+      html.indexOf('<footer class="ts-site-footer">'),
+      html.indexOf("</footer>"),
+    );
+    expect(footerHtml).toContain(
+      '<a href="https://github.com/tshop-app/tshop" target="_blank" rel="noreferrer">GitHub ↗</a>',
+    );
+    expect(footerHtml).toContain(
+      '<a href="https://tshop.dev/discord" target="_blank" rel="noreferrer">Discord ↗</a>',
+    );
+    expect(
+      footerHtml.indexOf("https://github.com/tshop-app/tshop"),
+    ).toBeLessThan(footerHtml.indexOf("https://tshop.dev/discord"));
     expect(html).toContain('href="/stats"');
     expect(html).toContain('href="/licenses"');
     expect(html).toContain('href="/faq"');

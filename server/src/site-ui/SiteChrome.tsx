@@ -134,6 +134,9 @@ export function SiteFooter() {
         <a href={SITE_LINKS.github} target="_blank" rel="noreferrer">
           GitHub ↗
         </a>
+        <a href={SITE_LINKS.discord} target="_blank" rel="noreferrer">
+          Discord ↗
+        </a>
       </nav>
     </footer>
   );
