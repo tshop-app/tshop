@@ -53,7 +53,6 @@ const DeviceInfo _fallbackDeviceInfo = DeviceInfo(
   hasPServiceBridge: false,
 );
 
-
 /// Optional builder supplying the [ImageProvider] for a catalog tile icon.
 typedef LibraryTileIconBuilder = ImageProvider Function(CatalogEntry entry);
 

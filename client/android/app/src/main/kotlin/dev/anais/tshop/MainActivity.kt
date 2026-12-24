@@ -213,7 +213,7 @@ class MainActivity : FlutterActivity() {
             }
 
             "canRequestPackageInstalls" -> {
-                result.success(PackageScanner.canRequestPackageInstalls(applicationContext))
+                handleCanRequestPackageInstalls(result)
             }
 
             "availableStorageBytes" -> {
@@ -320,6 +320,21 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun handleCanRequestPackageInstalls(result: MethodChannel.Result) {
+        if (PackageScanner.canRequestPackageInstalls(applicationContext)) {
+            result.success(true)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                postSuccess(result, SuBridge.isAvailable())
+            } catch (t: Throwable) {
+                Log.w(TAG, "SuBridge availability check failed", t)
+                postSuccess(result, false)
+            }
+        }
+    }
+
     private fun handleOpenInstallPermissionSettings(result: MethodChannel.Result) {
         try {
             PackageScanner.openInstallPermissionSettings(this)
@@ -370,47 +385,26 @@ class MainActivity : FlutterActivity() {
                 return@execute
             }
 
-            if (PServiceBridge.isAvailable()) {
-                val pserviceResult = PServiceBridge.installApk(applicationContext, apkFile)
-                if (pserviceResult.isSuccess) {
-                    emitInstallEvent(
-                        mapOf(
-                            "type" to "succeeded",
-                            "packageName" to packageName,
-                            "sessionId" to 0,
-                        ),
-                    )
-                    postSuccess(result, null)
-                    return@execute
-                }
-                val failureDetail = pserviceResult.exceptionOrNull()?.message
-                if (InstallFailureClassifier.isDefinitivePmInstallFailure(failureDetail)) {
-                    val classified = InstallFailureClassifier.classifyPmInstallFailure(
-                        detail = failureDetail,
-                        packageName = packageName,
-                    )
-                    Log.w(
-                        TAG,
-                        "PServiceBridge pm install rejected $packageName (${classified.reason}): $failureDetail",
-                    )
-                    emitInstallEvent(
-                        mapOf(
-                            "type" to "failed",
-                            "packageName" to packageName,
-                            "sessionId" to 0,
-                            "reason" to classified.reason,
-                            "message" to classified.userMessage,
-                            "aborted" to classified.aborted,
-                        ),
-                    )
-                    postSuccess(result, null)
-                    return@execute
-                }
-                Log.w(
-                    TAG,
-                    "PServiceBridge install failed for $packageName; falling back to PackageInstaller",
-                    pserviceResult.exceptionOrNull(),
+            if (PServiceBridge.isAvailable() &&
+                tryRootInstall(
+                    bridgeName = "PServiceBridge",
+                    packageName = packageName,
+                    installResult = PServiceBridge.installApk(applicationContext, apkFile),
+                    result = result,
                 )
+            ) {
+                return@execute
+            }
+
+            if (SuBridge.isAvailable() &&
+                tryRootInstall(
+                    bridgeName = "SuBridge",
+                    packageName = packageName,
+                    installResult = SuBridge.installApk(apkFile),
+                    result = result,
+                )
+            ) {
+                return@execute
             }
 
             try {
@@ -424,6 +418,54 @@ class MainActivity : FlutterActivity() {
                 )
             }
         }
+    }
+
+    private fun tryRootInstall(
+        bridgeName: String,
+        packageName: String,
+        installResult: Result<Unit>,
+        result: MethodChannel.Result,
+    ): Boolean {
+        if (installResult.isSuccess) {
+            emitInstallEvent(
+                mapOf(
+                    "type" to "succeeded",
+                    "packageName" to packageName,
+                    "sessionId" to 0,
+                ),
+            )
+            postSuccess(result, null)
+            return true
+        }
+        val failureDetail = installResult.exceptionOrNull()?.message
+        if (InstallFailureClassifier.isDefinitivePmInstallFailure(failureDetail)) {
+            val classified = InstallFailureClassifier.classifyPmInstallFailure(
+                detail = failureDetail,
+                packageName = packageName,
+            )
+            Log.w(
+                TAG,
+                "$bridgeName pm install rejected $packageName (${classified.reason}): $failureDetail",
+            )
+            emitInstallEvent(
+                mapOf(
+                    "type" to "failed",
+                    "packageName" to packageName,
+                    "sessionId" to 0,
+                    "reason" to classified.reason,
+                    "message" to classified.userMessage,
+                    "aborted" to classified.aborted,
+                ),
+            )
+            postSuccess(result, null)
+            return true
+        }
+        Log.w(
+            TAG,
+            "$bridgeName install failed for $packageName; falling back",
+            installResult.exceptionOrNull(),
+        )
+        return false
     }
 
     private fun handleLaunchPendingConfirmation(

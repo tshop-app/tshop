@@ -21,7 +21,7 @@ const _defaultControllerLayoutChannel = EventChannel(controllerLayoutChannelName
 
 /// Android [AppServices] implementation backed by Kotlin platform channels.
 ///
-/// Communicates with `MainActivity`, `PServiceBridge`,
+/// Communicates with `MainActivity`, `PServiceBridge`, `SuBridge`,
 /// `PackageInstallerBridge`, `ControllerLayoutMonitor`, and `PackageScanner`
 /// via [MethodChannel] and [EventChannel]. Safe to import on web (does not
 /// depend on `dart:io`).
