@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
@@ -41,7 +42,6 @@ const List<Color> _defaultTileBackdropColors = <Color>[
 /// as `"Game Cube"` match `"gamecube"`, `"dual screen"` matches `"dual-screen"`,
 /// and multi-word queries match across separate fields/keywords.
 final RegExp _searchSeparatorPattern = RegExp(r'[\s\-_./:]+');
-
 
 /// A single visible category shelf on the Browse screen.
 @immutable
@@ -99,7 +99,6 @@ final class BrowseDownloadSummary {
   @override
   int get hashCode => Object.hash(label, progress, go);
 }
-
 
 /// Groups [catalog] entries into non-empty [BrowseCategoryShelf]s in catalog
 /// order, optionally filtered by [query].
@@ -473,7 +472,6 @@ Color? parseHexColor(String value) {
   final parsed = int.tryParse(hex, radix: 16);
   return parsed == null ? null : Color(parsed);
 }
-
 
 TshopDetailBadge? _buildDetailSizeBadge(ResolvedAppState state) {
   final sizeLabel = _resolveVariantSizeLabel(state);
