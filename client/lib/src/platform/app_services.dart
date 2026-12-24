@@ -236,7 +236,7 @@ sealed class InstallEvent {
   /// Target Android package name.
   final String packageName;
 
-  /// Android `PackageInstaller` session id, or `0` for `PServiceBridge`.
+  /// Android `PackageInstaller` session id, or `0` for root installers (`PServiceBridge` / `SuBridge`).
   final int sessionId;
 }
 
@@ -475,7 +475,8 @@ abstract interface class AppServices {
   /// Active controller face-button glyph layout detected by the host.
   Future<ControllerLayoutInfo> controllerLayout();
 
-  /// Whether the app currently holds Android's "Install unknown apps" grant.
+  /// Whether the app currently holds Android's "Install unknown apps" grant
+  /// (or has working `su` root installation available).
   Future<bool> canRequestPackageInstalls();
 
   /// Available free storage bytes on the volume used for APK downloads and
