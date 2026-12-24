@@ -36,6 +36,35 @@ describe("landing page SSR and Safari detection", () => {
     expect(html).toContain("Android handhelds");
     expect(html).toContain("Download the App");
     expect(html).toContain('href="/tshop.apk"');
+    expect(html).toContain(
+      'class="ts-site-nav__icon-btn" href="https://github.com/tshop-app/tshop" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub"',
+    );
+    expect(html).toContain(
+      'class="ts-site-nav__icon-btn" href="https://tshop.dev/discord" target="_blank" rel="noreferrer" aria-label="Discord community" title="Discord"',
+    );
+    const navHtml = html.slice(
+      html.indexOf('<header class="ts-site-nav">'),
+      html.indexOf("</header>"),
+    );
+    expect(navHtml.indexOf("https://github.com/tshop-app/tshop")).toBeLessThan(
+      navHtml.indexOf("https://tshop.dev/discord"),
+    );
+    expect(navHtml.indexOf("https://tshop.dev/discord")).toBeLessThan(
+      navHtml.indexOf('href="/tshop.apk"'),
+    );
+    const footerHtml = html.slice(
+      html.indexOf('<footer class="ts-site-footer">'),
+      html.indexOf("</footer>"),
+    );
+    expect(footerHtml).toContain(
+      '<a href="https://github.com/tshop-app/tshop" target="_blank" rel="noreferrer">GitHub ↗</a>',
+    );
+    expect(footerHtml).toContain(
+      '<a href="https://tshop.dev/discord" target="_blank" rel="noreferrer">Discord ↗</a>',
+    );
+    expect(
+      footerHtml.indexOf("https://github.com/tshop-app/tshop"),
+    ).toBeLessThan(footerHtml.indexOf("https://tshop.dev/discord"));
     expect(html).toContain('href="/stats"');
     expect(html).toContain('href="/licenses"');
     expect(html).toContain('href="/faq"');
