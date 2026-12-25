@@ -169,6 +169,7 @@ final class AndroidAppServices implements AppServices {
   Future<void> installApkFile({
     required String packageName,
     required String filePath,
+    AutoConfigRequest? autoConfig,
   }) async {
     try {
       await _methodChannel.invokeMethod<void>(
@@ -176,11 +177,123 @@ final class AndroidAppServices implements AppServices {
         <String, Object?>{
           'packageName': packageName,
           'filePath': filePath,
+          if (autoConfig != null) 'autoConfig': autoConfig.toChannelMap(),
         },
       );
     } on PlatformException catch (error, stackTrace) {
       talker.error(
         'android: installApkFile failed for $packageName',
+        error,
+        stackTrace,
+      );
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> canAutoConfigure({required String packageName}) async {
+    try {
+      final supported = await _methodChannel.invokeMethod<bool>(
+        'canAutoConfigure',
+        <String, Object?>{'packageName': packageName},
+      );
+      return supported ?? false;
+    } on PlatformException catch (error, stackTrace) {
+      talker.warning(
+        'android: canAutoConfigure failed for $packageName',
+        error,
+        stackTrace,
+      );
+      return false;
+    }
+  }
+
+  @override
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() async {
+    try {
+      final rawList = await _methodChannel.invokeListMethod<Object?>(
+        'detectStorageVolumes',
+      );
+      if (rawList == null) {
+        return const <StorageVolumeInfo>[];
+      }
+      final volumes = <StorageVolumeInfo>[];
+      for (final item in rawList) {
+        final parsed = StorageVolumeInfo.fromMap(item);
+        if (parsed != null) {
+          volumes.add(parsed);
+        } else {
+          talker.warning('android: ignoring malformed storage volume entry: $item');
+        }
+      }
+      return List<StorageVolumeInfo>.unmodifiable(volumes);
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: detectStorageVolumes failed', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<DirectoryEntry>> listDirectory({required String path}) async {
+    try {
+      final rawList = await _methodChannel.invokeListMethod<Object?>(
+        'listDirectory',
+        <String, Object?>{'path': path},
+      );
+      if (rawList == null) {
+        return const <DirectoryEntry>[];
+      }
+      final entries = <DirectoryEntry>[];
+      for (final item in rawList) {
+        final parsed = DirectoryEntry.fromMap(item);
+        if (parsed != null) {
+          entries.add(parsed);
+        } else {
+          talker.warning('android: ignoring malformed directory entry: $item');
+        }
+      }
+      return List<DirectoryEntry>.unmodifiable(entries);
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: listDirectory failed for $path', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String> createDirectory({
+    required String parentPath,
+    required String name,
+  }) async {
+    try {
+      final createdPath = await _methodChannel.invokeMethod<String>(
+        'createDirectory',
+        <String, Object?>{
+          'parentPath': parentPath,
+          'name': name,
+        },
+      );
+      return createdPath ?? '';
+    } on PlatformException catch (error, stackTrace) {
+      talker.error(
+        'android: createDirectory failed for $parentPath/$name',
+        error,
+        stackTrace,
+      );
+      rethrow;
+    }
+  }
+
+  @override
+  Future<int> scaffoldRomsFolder({required String romsRootPath}) async {
+    try {
+      final createdCount = await _methodChannel.invokeMethod<num>(
+        'scaffoldRomsFolder',
+        <String, Object?>{'romsRootPath': romsRootPath},
+      );
+      return createdCount?.toInt() ?? 0;
+    } on PlatformException catch (error, stackTrace) {
+      talker.error(
+        'android: scaffoldRomsFolder failed for $romsRootPath',
         error,
         stackTrace,
       );

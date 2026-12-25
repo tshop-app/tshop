@@ -142,4 +142,24 @@ void main() {
     );
     expect(multi.signingSha256s, ['cert1', 'cert2']);
   });
+
+  test('autoConfig and storage methods return inert stub results', () async {
+    expect(
+      await services.canAutoConfigure(packageName: 'org.azahar_emu.azahar'),
+      isFalse,
+    );
+    expect(await services.detectStorageVolumes(), isEmpty);
+    expect(await services.listDirectory(path: '/storage/emulated/0'), isEmpty);
+    expect(
+      await services.createDirectory(
+        parentPath: '/storage/emulated/0',
+        name: 'ROMs',
+      ),
+      isEmpty,
+    );
+    expect(
+      await services.scaffoldRomsFolder(romsRootPath: '/storage/emulated/0/ROMs'),
+      0,
+    );
+  });
 }

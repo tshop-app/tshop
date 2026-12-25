@@ -151,6 +151,9 @@ class ControllerLayoutMonitor(
         emitIfChanged()
     }
 
+    /** Returns the device ID of the most recently active gamepad, if any. */
+    fun lastActiveGamepadId(): Int? = lastActiveGamepadDeviceId
+
     /** Records the device ID of the most recent gamepad input event. */
     fun recordActiveGamepad(deviceId: Int) {
         if (deviceId <= 0 || deviceId == lastActiveGamepadDeviceId) {
