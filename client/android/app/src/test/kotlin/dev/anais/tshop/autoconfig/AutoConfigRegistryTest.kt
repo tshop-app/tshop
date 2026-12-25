@@ -96,7 +96,8 @@ class AutoConfigRegistryTest {
 
     @Test
     fun defaultRegistryHasDisjointPackageClaims() {
-        val expectedNintendoClaims = mapOf(
+        val expectedClaims = mapOf(
+            // Wave 1: Nintendo
             "org.azahar_emu.azahar" to "azahar",
             "io.github.rfandango.azahar" to "azahar",
             "org.dolphinemu.dolphinemu" to "dolphin",
@@ -107,21 +108,45 @@ class AutoConfigRegistryTest {
             "dev.eden.eden_emulator.dualscreen.debug" to "eden",
             "info.cemu.cemu" to "cemu",
             "info.cemu.cemuplus" to "cemu",
+            // Wave 1: RetroArch
+            "com.retroarch.aarch64" to "retroarch",
+            // Wave 1: Sony / Sega
+            "org.ppsspp.ppsspp" to "ppsspp",
+            "org.ppsspp.ppssppduo" to "ppsspp",
+            "com.armsx2" to "armsx2",
+            "com.flycast.emulator.dualscreen" to "flycast",
+            // Wave 2
+            "org.citra.emu" to "citra-mmj",
+            "org.vita3kplus.emulator" to "vita3k",
+            "io.github.kyannon.gbads" to "gba-ds",
+            "com.khumam.gbaduo" to "gba-duo",
+            "io.wip.pico8" to "pico8",
+            "com.armsx3" to "armsx3",
+            "com.rfandango.haku_x" to "haku-x",
+            "xendroid.compose" to "xendroid",
+            "com.pokedaisy.app" to "pokedaisy",
         )
-        val otherWave1Packages = listOf(
-            "com.retroarch.aarch64",
-            "org.ppsspp.ppsspp",
-            "org.ppsspp.ppssppduo",
-            "com.armsx2",
-            "com.flycast.emulator.dualscreen",
+        val registeredIds = AutoConfigRegistry.default.configurators.map { it.id }
+        assertEquals("Expected 18 registered configurators", 18, registeredIds.size)
+        assertEquals("All configurator IDs must be unique", registeredIds.size, registeredIds.toSet().size)
+        assertEquals(
+            "Every registered configurator must be covered by expectedClaims",
+            registeredIds.toSet(),
+            expectedClaims.values.toSet(),
         )
+
         val cache = tempFolder.newFolder("default_registry_cache")
-        for ((pkg, expectedId) in expectedNintendoClaims) {
+        val device = sampleDeviceProfile()
+        for ((pkg, expectedId) in expectedClaims) {
             val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
             assertEquals(
                 "Exactly one configurator must claim $pkg (found ${matches.map { it.id }})",
                 listOf(expectedId),
                 matches.map { it.id },
+            )
+            assertTrue(
+                "canConfigurePackage must be true for $pkg",
+                AutoConfigRegistry.default.canConfigurePackage(pkg, device),
             )
         }
         val wiidsMatches =
@@ -130,24 +155,6 @@ class AutoConfigRegistryTest {
             "WiiDS (io.github.maddex712.wiids) must not be claimed by Dolphin (found ${wiidsMatches.map { it.id }})",
             wiidsMatches.isEmpty(),
         )
-        for (pkg in otherWave1Packages) {
-            val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
-            assertTrue(
-                "At most one configurator may claim $pkg (found ${matches.map { it.id }})",
-                matches.size <= 1,
-            )
-        }
-
-        val expectedSonySega = mapOf(
-            "org.ppsspp.ppsspp" to "ppsspp",
-            "org.ppsspp.ppssppduo" to "ppsspp",
-            "com.armsx2" to "armsx2",
-            "com.flycast.emulator.dualscreen" to "flycast",
-        )
-        for ((pkg, expectedId) in expectedSonySega) {
-            val matches = AutoConfigRegistry.default.findMatchingConfigurators(sampleContext(pkg, cache))
-            assertEquals("Expected exactly one configurator for $pkg", listOf(expectedId), matches.map { it.id })
-        }
     }
 }
 
