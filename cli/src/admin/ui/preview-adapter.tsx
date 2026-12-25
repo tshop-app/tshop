@@ -101,7 +101,7 @@ export function mapAppToDesignPreview(input: {
     app.capabilities.length > 0
       ? app.capabilities.map((tag) => ({
           label: capabilityLabels.get(tag) ?? tag,
-          met: true,
+          met: tag !== "deprecated",
         }))
       : undefined;
 

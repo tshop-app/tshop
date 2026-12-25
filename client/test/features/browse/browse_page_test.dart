@@ -1059,6 +1059,107 @@ void main() {
     );
 
     test(
+      'keeps deprecated entries in browse sorted last with a Deprecated chip and detail badge',
+      () {
+        final sample = _buildSampleCatalog();
+        final base = sample.entries.first;
+        final deprecatedEntry = CatalogEntry(
+          packageName: 'app.legacy.emu',
+          slug: 'legacy-emu',
+          rank: 1,
+          name: LocalizedText(const <String, String>{'en': 'Legacy Emu'}),
+          publisher: base.publisher,
+          category: 'emulators',
+          searchTags: const <String>[],
+          summary: base.summary,
+          description: base.description,
+          homepageUrl: base.homepageUrl,
+          rehostMode: base.rehostMode,
+          allowedSigningCerts: base.allowedSigningCerts,
+          capabilities: const <String>[deprecatedCapabilityTag, 'camera'],
+          tile: base.tile,
+          featureUrl: base.featureUrl,
+          screenshots: base.screenshots,
+          release: base.release,
+          changelogs: base.changelogs,
+        );
+        final activeEntry = CatalogEntry(
+          packageName: 'app.modern.emu',
+          slug: 'modern-emu',
+          rank: 2,
+          name: LocalizedText(const <String, String>{'en': 'Modern Emu'}),
+          publisher: base.publisher,
+          category: 'emulators',
+          searchTags: const <String>[],
+          summary: base.summary,
+          description: base.description,
+          homepageUrl: base.homepageUrl,
+          rehostMode: base.rehostMode,
+          allowedSigningCerts: base.allowedSigningCerts,
+          capabilities: const <String>[],
+          tile: base.tile,
+          featureUrl: base.featureUrl,
+          screenshots: base.screenshots,
+          release: base.release,
+          changelogs: base.changelogs,
+        );
+        final catalog = CatalogDocument(
+          schemaVersion: sample.schemaVersion,
+          generatedAt: sample.generatedAt,
+          apkBaseUrl: sample.apkBaseUrl,
+          capabilityTags: <CatalogCapabilityTag>[
+            ...sample.capabilityTags,
+            CatalogCapabilityTag(
+              tag: deprecatedCapabilityTag,
+              label: LocalizedText(const <String, String>{'en': 'Deprecated'}),
+            ),
+          ],
+          categories: <CatalogCategoryFrame>[
+            CatalogCategoryFrame(
+              id: 'emulators',
+              name: LocalizedText(const <String, String>{'en': 'Emulators'}),
+              entries: <String>[
+                deprecatedEntry.packageName,
+                activeEntry.packageName,
+              ],
+            ),
+          ],
+          entries: <CatalogEntry>[deprecatedEntry, activeEntry],
+        );
+
+        final shelves = buildBrowseShelves(
+          catalog,
+          metCapabilities: const <String>{deprecatedCapabilityTag, 'camera'},
+        );
+        expect(
+          shelves.single.entries.map((entry) => entry.packageName).toList(),
+          <String>['app.modern.emu', 'app.legacy.emu'],
+        );
+
+        final resolved = resolveAppInstallState(
+          entry: deprecatedEntry,
+          installedPackages: const <String, InstalledPackage>{},
+        );
+        final chip = appStatusChip(
+          resolved,
+          unmetCapabilityLabels: resolveBrowseCapabilityLabels(
+            resolved.unmetHardwareCapabilities,
+            catalog,
+          ),
+          deprecatedLabel: resolveDeprecatedCapabilityLabel(catalog),
+        );
+        expect(chip?.label, 'Deprecated');
+        expect(chip?.tone, TshopChipTone.bad);
+
+        final badge = buildBrowseDetailBadge(resolved, catalog);
+        expect(
+          badge,
+          const TshopDetailBadge('Deprecated', tone: TshopChipTone.bad),
+        );
+      },
+    );
+
+    test(
       'shows failure messages in the info strip and download summary',
       () {
         final catalog = _buildSampleCatalog();

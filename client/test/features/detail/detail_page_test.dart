@@ -742,6 +742,90 @@ void main() {
     );
 
     testWidgets(
+      'shows deprecated warning and Status fact while keeping Install enabled',
+      (tester) async {
+        final entry = buildWayfinderEntry(
+          capabilities: const <String>[deprecatedCapabilityTag],
+        );
+        final harness = await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          capabilityTags: <CatalogCapabilityTag>[
+            CatalogCapabilityTag(
+              tag: deprecatedCapabilityTag,
+              label: LocalizedText(const <String, String>{'en': 'Deprecated'}),
+            ),
+          ],
+        );
+
+        expect(find.text('Install'), findsOneWidget);
+        expect(
+          find.text('This app is deprecated. Check the description for a replacement.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Needs Deprecated'), findsNothing);
+        expect(find.text('Status'), findsOneWidget);
+        expect(find.text('✕ Deprecated'), findsOneWidget);
+        expect(find.text('✓ Nothing special'), findsNothing);
+
+        final statusText = tester.widget<Text>(find.text('✕ Deprecated'));
+        expect(statusText.style?.color, TshopTokens.day.badInk);
+
+        // Users can still install a deprecated app.
+        await tester.tap(find.text('Install'));
+        await tester.pump();
+        expect(harness.downloader.requests, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'shows deprecated warning when installed alongside hardware requirements',
+      (tester) async {
+        final entry = buildWayfinderEntry(
+          capabilities: const <String>[deprecatedCapabilityTag, 'dual-screen'],
+        );
+        await pumpDetailApp(
+          tester,
+          entries: <CatalogEntry>[entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: FakeAppServices(
+            capabilities: const <String>{'dual-screen'},
+            installedPackages: <InstalledPackage>[
+              InstalledPackage(
+                packageName: entry.packageName,
+                versionCode: 320,
+                signingSha256: 'aabbccdd',
+              ),
+            ],
+          ),
+          capabilityTags: <CatalogCapabilityTag>[
+            CatalogCapabilityTag(
+              tag: deprecatedCapabilityTag,
+              label: LocalizedText(const <String, String>{'en': 'Deprecated'}),
+            ),
+            CatalogCapabilityTag(
+              tag: 'dual-screen',
+              label: LocalizedText(const <String, String>{'en': 'Dual screen'}),
+            ),
+          ],
+        );
+
+        expect(find.text('Open'), findsOneWidget);
+        expect(
+          find.text('This app is deprecated. Check the description for a replacement.'),
+          findsOneWidget,
+        );
+        expect(find.text('Status'), findsOneWidget);
+        expect(find.text('✕ Deprecated'), findsOneWidget);
+        expect(find.text('Needs'), findsOneWidget);
+        expect(find.text('✓ Dual screen'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
       'shows offline state and landing publisher CTA cleanly',
       (tester) async {
         final entry = buildWayfinderEntry();

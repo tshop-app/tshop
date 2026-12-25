@@ -16,6 +16,7 @@ const String _otherSourceExplainer =
     'Installed from another source (like the Play Store). Uninstall it first so tShop can install and update it.';
 const String _privacyModeNonApkExplainer = "Can't install in Privacy Mode: upstream download is not an APK.";
 const String _privacyModeNonApkUpdateExplainer = "Can't update in Privacy Mode: upstream download is not an APK.";
+const String _deprecatedExplainer = 'This app is deprecated. Check the description for a replacement.';
 const double _wideMaxWidth = 300;
 const double _compactExpandedButtonMaxWidth = 260;
 const double _explainerCollapseCutoff = 0.45;
@@ -399,6 +400,7 @@ class DetailPrimaryAction extends HookWidget {
     final entry = appState.entry;
     final task = appState.activeTask;
     final blockedByPrivacyMode = appState.isBlockedByPrivacyMode(privacyMode: privacyMode);
+    final deprecatedWarning = appState.isDeprecated ? _deprecatedExplainer : null;
     final unmetWarning = unmetCapabilityLabels.isEmpty
         ? null
         : "Needs ${unmetCapabilityLabels.join(', ')}. "
@@ -406,6 +408,9 @@ class DetailPrimaryAction extends HookWidget {
 
     switch (appState.status) {
       case AppCatalogStatus.landing:
+        if (deprecatedWarning != null) {
+          return _Explainer(text: deprecatedWarning, isWarning: true);
+        }
         final reason = entry.landing?.reason.resolve().trim();
         if (reason == null || reason.isEmpty) {
           return null;
@@ -418,6 +423,9 @@ class DetailPrimaryAction extends HookWidget {
         if (blockedByPrivacyMode) {
           return const _Explainer(text: _privacyModeNonApkExplainer);
         }
+        if (deprecatedWarning != null) {
+          return _Explainer(text: deprecatedWarning, isWarning: true);
+        }
         if (unmetWarning != null) {
           return _Explainer(text: unmetWarning, isWarning: true);
         }
@@ -428,6 +436,9 @@ class DetailPrimaryAction extends HookWidget {
         }
         if (blockedByPrivacyMode) {
           return const _Explainer(text: _privacyModeNonApkUpdateExplainer);
+        }
+        if (deprecatedWarning != null) {
+          return _Explainer(text: deprecatedWarning, isWarning: true);
         }
         if (unmetWarning != null) {
           return _Explainer(text: unmetWarning, isWarning: true);
@@ -442,6 +453,10 @@ class DetailPrimaryAction extends HookWidget {
         );
         return _Explainer(text: 'Installed $installedLabel');
       case AppCatalogStatus.installed:
+        if (deprecatedWarning != null) {
+          return _Explainer(text: deprecatedWarning, isWarning: true);
+        }
+        return null;
       case AppCatalogStatus.queued:
       case AppCatalogStatus.downloading:
       case AppCatalogStatus.verifying:
@@ -460,6 +475,9 @@ class DetailPrimaryAction extends HookWidget {
           isWarning: true,
         );
       case AppCatalogStatus.otherSource:
+        if (deprecatedWarning != null) {
+          return _Explainer(text: deprecatedWarning, isWarning: true);
+        }
         return const _Explainer(text: _otherSourceExplainer);
     }
   }

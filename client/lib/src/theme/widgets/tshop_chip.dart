@@ -65,12 +65,21 @@ class TshopChip extends StatelessWidget {
   }
 }
 
-/// The focused app's unmet-hardware warning, download size, or install status.
+/// The focused app's deprecation or unmet-hardware warning, download size, or
+/// install status.
 TshopChip? appStatusChip(
   ResolvedAppState state, {
   List<String> unmetCapabilityLabels = const [],
+  String? deprecatedLabel,
 }) {
-  final unmet = unmetCapabilityLabels.isNotEmpty ? unmetCapabilityLabels : state.unmetCapabilities;
+  if (state.isDeprecated) {
+    final trimmed = deprecatedLabel?.trim();
+    return TshopChip(
+      trimmed != null && trimmed.isNotEmpty ? trimmed : 'Deprecated',
+      tone: TshopChipTone.bad,
+    );
+  }
+  final unmet = unmetCapabilityLabels.isNotEmpty ? unmetCapabilityLabels : state.unmetHardwareCapabilities;
   if (unmet.isNotEmpty) {
     return TshopChip('Needs ${unmet.join(', ')}', tone: TshopChipTone.bad);
   }

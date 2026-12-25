@@ -1387,6 +1387,87 @@ void main() {
         );
       },
     );
+
+    test(
+      'marks deprecated installed apps as disabled with Deprecated chip label',
+      () {
+        final deprecatedApp = _makeEntry(
+          packageName: 'org.example.deprecated',
+          name: 'Old App',
+          category: 'Utilities',
+          iconAsset: '',
+          versionCode: 2,
+          sha256: 'a' * 64,
+          capabilities: const <String>[deprecatedCapabilityTag],
+        );
+        final activeApp = _makeEntry(
+          packageName: 'org.example.active',
+          name: 'New App',
+          category: 'Utilities',
+          iconAsset: '',
+          versionCode: 2,
+          sha256: 'b' * 64,
+        );
+        final doc = CatalogDocument(
+          schemaVersion: 1,
+          generatedAt: DateTime.utc(2026, 11, 27),
+          apkBaseUrl: '/apk',
+          capabilityTags: <CatalogCapabilityTag>[
+            CatalogCapabilityTag(
+              tag: deprecatedCapabilityTag,
+              label: LocalizedText(const <String, String>{'en': 'Deprecated'}),
+            ),
+          ],
+          categories: const <CatalogCategoryFrame>[],
+          entries: <CatalogEntry>[deprecatedApp, activeApp],
+        );
+
+        final vm = buildLibraryViewModel(
+          catalog: doc,
+          installedPackages: const <String, InstalledPackage>{
+            'org.example.deprecated': InstalledPackage(
+              packageName: 'org.example.deprecated',
+              versionCode: 2,
+              signingSha256: _trustedCert,
+            ),
+            'org.example.active': InstalledPackage(
+              packageName: 'org.example.active',
+              versionCode: 2,
+              signingSha256: _trustedCert,
+            ),
+          },
+          queue: InstallQueueState(),
+          metCapabilities: const <String>{},
+          deviceInfo: const DeviceInfo(
+            supportedAbis: <String>['arm64-v8a'],
+            sdkInt: 34,
+            hasPServiceBridge: false,
+          ),
+        );
+
+        final upToDateShelf = vm.shelves.firstWhere(
+          (shelf) => shelf.shelfId == LibraryShelfId.upToDate,
+        );
+        expect(
+          upToDateShelf.items.map((item) => item.entry.packageName).toList(),
+          <String>['org.example.active', 'org.example.deprecated'],
+        );
+
+        final deprecatedItem = vm.itemsByPackageName['org.example.deprecated']!;
+        expect(deprecatedItem.state.isDeprecated, isTrue);
+        expect(deprecatedItem.state.hasUnmetCapabilities, isTrue);
+        expect(deprecatedItem.unmetCapabilityLabels, isEmpty);
+        expect(deprecatedItem.deprecatedLabel, 'Deprecated');
+
+        final chip = appStatusChip(
+          deprecatedItem.state,
+          unmetCapabilityLabels: deprecatedItem.unmetCapabilityLabels,
+          deprecatedLabel: deprecatedItem.deprecatedLabel,
+        );
+        expect(chip?.label, 'Deprecated');
+        expect(chip?.tone, TshopChipTone.bad);
+      },
+    );
   });
 }
 

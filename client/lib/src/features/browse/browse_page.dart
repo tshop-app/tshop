@@ -1114,10 +1114,11 @@ TshopInfoStrip _buildInfoStrip({
       ?appStatusChip(
         focusedResolved,
         unmetCapabilityLabels: resolveBrowseCapabilityLabels(
-          focusedResolved.unmetCapabilities,
+          focusedResolved.unmetHardwareCapabilities,
           catalog,
           locale: locale,
         ),
+        deprecatedLabel: focusedResolved.isDeprecated ? resolveDeprecatedCapabilityLabel(catalog, locale: locale) : null,
       ),
     ],
   );
