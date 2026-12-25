@@ -207,6 +207,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
       }
       final installedPkg = installed[packageName];
       final isSelf = _isSelfPackage(packageName, deviceInfo);
+      final isFreshInstall = installedPkg == null && !isSelf;
       final isOtherSource = installedPkg != null && !isSelf && !matchesAllowedSigningCert(installedPkg, entry.allowedSigningCerts);
       final intent =
           isSelf ||
@@ -260,7 +261,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         return;
       }
 
-      if (!deviceInfo.hasPServiceBridge) {
+      if (!deviceInfo.hasRootPowers && !deviceInfo.hasPServiceBridge) {
         final canRequest = await services.canRequestPackageInstalls();
         if (_disposed) {
           return;
@@ -366,6 +367,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         variant: variant,
         uri: downloadUri,
         privacyMode: effectivePrivacyMode,
+        isFreshInstall: isFreshInstall,
       );
 
       _upsertTask(
@@ -803,7 +805,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         return;
       }
 
-      if (!deviceInfo.hasPServiceBridge) {
+      if (!deviceInfo.hasRootPowers && !deviceInfo.hasPServiceBridge) {
         final canRequest = await services.canRequestPackageInstalls();
         if (_disposed || _activeInstallPackage != packageName) {
           return;
@@ -829,6 +831,12 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         return;
       }
 
+      final request = _pendingRequests[packageName];
+      final autoConfig = await ref.read(autoConfigSettingsProvider.notifier).readEffective();
+      if (_disposed || _activeInstallPackage != packageName) {
+        return;
+      }
+
       _upsertTask(
         current.copyWith(
           stage: InstallTaskStage.installing,
@@ -839,9 +847,17 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         ),
       );
 
+      final autoConfigRequest = AutoConfigRequest(
+        enabled: deviceInfo.hasRootPowers && autoConfig.autoConfigEnabled,
+        isFreshInstall: request?.isFreshInstall ?? false,
+        romsRootPath: autoConfig.romsRootPath,
+        romsVolumeId: autoConfig.romsVolumeId,
+      );
+
       await services.installApkFile(
         packageName: packageName,
         filePath: localApkPath,
+        autoConfig: autoConfigRequest,
       );
     } on Object catch (error, stackTrace) {
       if (_disposed) {
@@ -1330,12 +1346,14 @@ final class _DownloadRequest {
     required this.variant,
     required this.uri,
     required this.privacyMode,
+    required this.isFreshInstall,
   });
 
   final CatalogEntry entry;
   final CatalogVariant variant;
   final Uri uri;
   final bool privacyMode;
+  final bool isFreshInstall;
 }
 
 bool _isSelfPackage(String packageName, DeviceInfo deviceInfo) {

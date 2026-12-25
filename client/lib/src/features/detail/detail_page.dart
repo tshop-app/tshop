@@ -16,6 +16,8 @@ import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/features/detail/detail_primary_action.dart';
 import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
+import 'package:tshop/src/features/settings/first_use_roms_prompt_dialog.dart';
+import 'package:tshop/src/features/settings/roms_folder_picker_dialog.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
 import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
@@ -24,6 +26,7 @@ import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -170,6 +173,7 @@ class DetailPage extends HookConsumerWidget {
     final online = !(catalogState?.isOffline ?? false);
     final focus = useState<DetailFocusZone>(const DetailFocusPrimaryAction());
     final choosingVariant = useState(false);
+    final promptingRoms = useRef(false);
     final demoInstallHint = useState<String?>(null);
     final shotsScrollController = useScrollController();
     final pageScrollController = useScrollController();
@@ -314,6 +318,73 @@ class DetailPage extends HookConsumerWidget {
       demoInstallHint.value = launched ? 'Downloading tShop…' : url;
     }
 
+    Future<void> promptAndInstall({CatalogVariant? variantOverride}) async {
+      if (promptingRoms.value) {
+        return;
+      }
+      promptingRoms.value = true;
+      try {
+        final autoConfig = await ref.read(autoConfigSettingsProvider.notifier).readEffective();
+        if (!context.mounted) {
+          return;
+        }
+        if (autoConfig.autoConfigEnabled && autoConfig.romsRootPath == null) {
+          var supportsAutoConfig = false;
+          try {
+            supportsAutoConfig = await ref.read(appServicesProvider).canAutoConfigure(packageName: entry.packageName);
+          } on Object catch (error, stackTrace) {
+            ref.read(talkerProvider).warning('canAutoConfigure failed for ${entry.packageName}', error, stackTrace);
+          }
+          if (!context.mounted) {
+            return;
+          }
+          if (supportsAutoConfig) {
+            final choice = await showFirstUseRomsPromptDialog(context, appName: appName);
+            if (!context.mounted) {
+              return;
+            }
+            switch (choice) {
+              case FirstUseRomsPromptChoice.pickFolder:
+                final selected = await showRomsFolderPickerDialog(context, ref);
+                if (!context.mounted || selected == null) {
+                  return;
+                }
+                await ref
+                    .read(autoConfigSettingsProvider.notifier)
+                    .setRomsFolder(
+                      rootPath: selected.rootPath,
+                      volumeId: selected.volumeId,
+                    );
+              case FirstUseRomsPromptChoice.skip:
+                break;
+              case FirstUseRomsPromptChoice.cancel:
+                return;
+            }
+          }
+        }
+        if (!context.mounted) {
+          return;
+        }
+        unawaited(
+          ref.read(installQueueProvider.notifier).enqueueInstall(entry, variantOverride: variantOverride),
+        );
+      } finally {
+        promptingRoms.value = false;
+      }
+    }
+
+    void startInstall({CatalogVariant? variantOverride}) {
+      final isFreshInstall = appState.status == AppCatalogStatus.available;
+      final deviceInfo = ref.read(deviceInfoProvider).value;
+      if (!isFreshInstall || !(deviceInfo?.hasRootPowers ?? false)) {
+        unawaited(
+          ref.read(installQueueProvider.notifier).enqueueInstall(entry, variantOverride: variantOverride),
+        );
+        return;
+      }
+      unawaited(promptAndInstall(variantOverride: variantOverride));
+    }
+
     void handleInstallOrUpdate() {
       if (!online || blockedByPrivacyMode) {
         return;
@@ -337,7 +408,7 @@ class DetailPage extends HookConsumerWidget {
         choosingVariant.value = true;
         return;
       }
-      unawaited(ref.read(installQueueProvider.notifier).enqueueInstall(entry));
+      startInstall();
     }
 
     void handleOpenApp() {
@@ -676,9 +747,7 @@ class DetailPage extends HookConsumerWidget {
                     privacyMode: privacyMode,
                     onSelected: (variant) {
                       choosingVariant.value = false;
-                      unawaited(
-                        ref.read(installQueueProvider.notifier).enqueueInstall(entry, variantOverride: variant),
-                      );
+                      startInstall(variantOverride: variant);
                     },
                     onCancel: () => choosingVariant.value = false,
                   ),
