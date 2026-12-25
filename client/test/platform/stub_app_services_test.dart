@@ -42,14 +42,17 @@ void main() {
   });
 
   test('deviceInfo, scanInstalled, capabilities, and install grant', () async {
+    final deviceInfo = await services.deviceInfo();
     expect(
-      await services.deviceInfo(),
+      deviceInfo,
       const DeviceInfo(
         supportedAbis: [],
         sdkInt: 0,
         hasPServiceBridge: false,
       ),
     );
+    expect(deviceInfo.hasRootPowers, isFalse);
+    expect(deviceInfo.rootBackend, 'none');
     expect(await services.scanInstalled(), isEmpty);
     expect(
       await services.metCapabilities(),

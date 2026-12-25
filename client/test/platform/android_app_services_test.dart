@@ -81,7 +81,7 @@ void main() {
   });
 
   test(
-    'deviceInfo parses ABIs, sdkInt, PServiceBridge, and running app metadata',
+    'deviceInfo parses ABIs, sdkInt, root backend fields, and running app metadata',
     () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
         call,
@@ -94,6 +94,8 @@ void main() {
             'androidRelease': '15',
             'buildInfo': 'AYN Thor (Thor_V1.0.3)',
             'hasPServiceBridge': true,
+            'hasRootPowers': true,
+            'rootBackend': 'pservice',
             'appPackageName': 'dev.anais.tshop.staging',
             'appVersionCode': 128,
             'appVersionName': '0.1.0-staging',
@@ -114,6 +116,8 @@ void main() {
           androidRelease: '15',
           buildInfo: 'AYN Thor (Thor_V1.0.3)',
           hasPServiceBridge: true,
+          hasRootPowers: true,
+          rootBackend: 'pservice',
           appPackageName: 'dev.anais.tshop.staging',
           appVersionCode: 128,
           appVersionName: '0.1.0-staging',
@@ -123,6 +127,50 @@ void main() {
         ),
       );
       expect(recordedCalls.map((c) => c.method), ['deviceInfo']);
+    },
+  );
+
+  test(
+    'deviceInfo supports su root backend and falls back from legacy hasPServiceBridge',
+    () async {
+      var payload = <String, Object?>{
+        'supportedAbis': <String>['arm64-v8a'],
+        'sdkInt': 34,
+        'hasPServiceBridge': false,
+        'hasRootPowers': true,
+        'rootBackend': 'su',
+      };
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
+        call,
+      ) async {
+        recordedCalls.add(call);
+        return call.method == 'deviceInfo' ? payload : null;
+      });
+
+      final suInfo = await services.deviceInfo();
+      expect(suInfo.hasPServiceBridge, isFalse);
+      expect(suInfo.hasRootPowers, isTrue);
+      expect(suInfo.rootBackend, 'su');
+
+      payload = <String, Object?>{
+        'supportedAbis': <String>['arm64-v8a'],
+        'sdkInt': 33,
+        'hasPServiceBridge': true,
+      };
+      final legacyPService = await services.deviceInfo();
+      expect(legacyPService.hasPServiceBridge, isTrue);
+      expect(legacyPService.hasRootPowers, isTrue);
+      expect(legacyPService.rootBackend, 'pservice');
+
+      payload = <String, Object?>{
+        'supportedAbis': <String>['arm64-v8a'],
+        'sdkInt': 33,
+        'hasPServiceBridge': false,
+      };
+      final legacyNone = await services.deviceInfo();
+      expect(legacyNone.hasPServiceBridge, isFalse);
+      expect(legacyNone.hasRootPowers, isFalse);
+      expect(legacyNone.rootBackend, 'none');
     },
   );
 

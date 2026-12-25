@@ -419,6 +419,10 @@ DeviceInfo _parseDeviceInfo(Map<String, Object?> raw) {
   final androidRelease = raw['androidRelease'] is String ? raw['androidRelease']! as String : '';
   final buildInfo = raw['buildInfo'] is String ? raw['buildInfo']! as String : '';
   final hasPServiceBridge = raw['hasPServiceBridge'] == true;
+  final hasRootPowersRaw = raw['hasRootPowers'];
+  final hasRootPowers = hasRootPowersRaw is bool ? hasRootPowersRaw : hasPServiceBridge;
+  final rootBackendRaw = raw['rootBackend'];
+  final rootBackend = rootBackendRaw is String && rootBackendRaw.isNotEmpty ? rootBackendRaw : (hasPServiceBridge ? 'pservice' : 'none');
   final appPackageName = raw['appPackageName'] is String ? raw['appPackageName']! as String : '';
   final appVersionCode = (raw['appVersionCode'] as num?)?.toInt() ?? 0;
   final appVersionName = raw['appVersionName'] is String ? raw['appVersionName']! as String : '';
@@ -431,6 +435,8 @@ DeviceInfo _parseDeviceInfo(Map<String, Object?> raw) {
     androidRelease: androidRelease,
     buildInfo: buildInfo,
     hasPServiceBridge: hasPServiceBridge,
+    hasRootPowers: hasRootPowers,
+    rootBackend: rootBackend,
     appPackageName: appPackageName,
     appVersionCode: appVersionCode,
     appVersionName: appVersionName,

@@ -50,6 +50,8 @@ final class DeviceInfo {
     required this.supportedAbis,
     required this.sdkInt,
     required this.hasPServiceBridge,
+    this.hasRootPowers = false,
+    this.rootBackend = 'none',
     this.androidRelease = '',
     this.buildInfo = '',
     this.appPackageName = '',
@@ -68,6 +70,12 @@ final class DeviceInfo {
 
   /// Whether AYN Thor's `PServerBinder` root bridge is reachable.
   final bool hasPServiceBridge;
+
+  /// Whether any root execution backend (`pservice` or `su`) is available.
+  final bool hasRootPowers;
+
+  /// Active root execution backend (`pservice`, `su`, or `none`).
+  final String rootBackend;
 
   /// Android OS release version (`Build.VERSION.RELEASE`), empty on non-Android.
   final String androidRelease;
@@ -101,6 +109,8 @@ final class DeviceInfo {
             listEquals(supportedAbis, other.supportedAbis) &&
             sdkInt == other.sdkInt &&
             hasPServiceBridge == other.hasPServiceBridge &&
+            hasRootPowers == other.hasRootPowers &&
+            rootBackend == other.rootBackend &&
             androidRelease == other.androidRelease &&
             buildInfo == other.buildInfo &&
             appPackageName == other.appPackageName &&
@@ -116,6 +126,8 @@ final class DeviceInfo {
     Object.hashAll(supportedAbis),
     sdkInt,
     hasPServiceBridge,
+    hasRootPowers,
+    rootBackend,
     androidRelease,
     buildInfo,
     appPackageName,
@@ -131,6 +143,7 @@ final class DeviceInfo {
       'DeviceInfo(supportedAbis: $supportedAbis, sdkInt: $sdkInt, '
       'androidRelease: $androidRelease, buildInfo: $buildInfo, '
       'hasPServiceBridge: $hasPServiceBridge, '
+      'hasRootPowers: $hasRootPowers, rootBackend: $rootBackend, '
       'appPackageName: $appPackageName, appVersionCode: $appVersionCode, '
       'appVersionName: $appVersionName, '
       'deviceManufacturer: $deviceManufacturer, deviceModel: $deviceModel, '
