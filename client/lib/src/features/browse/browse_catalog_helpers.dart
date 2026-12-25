@@ -198,7 +198,7 @@ List<CatalogEntry> _orderDisabledLast(
   final disabled = <CatalogEntry>[];
   for (final entry in entries) {
     final hasUnmet = entry.capabilities.any(
-      (cap) => !metCapabilities.contains(cap),
+      (cap) => cap == deprecatedCapabilityTag || !metCapabilities.contains(cap),
     );
     if (hasUnmet) {
       disabled.add(entry);
@@ -324,9 +324,15 @@ TshopDetailBadge? buildBrowseDetailBadge(
   CatalogDocument catalog, {
   String locale = defaultCatalogLocale,
 }) {
-  if (state.unmetCapabilities.isNotEmpty) {
+  if (state.isDeprecated) {
+    return TshopDetailBadge(
+      resolveDeprecatedCapabilityLabel(catalog, locale: locale),
+      tone: TshopChipTone.bad,
+    );
+  }
+  if (state.unmetHardwareCapabilities.isNotEmpty) {
     final labels = <String>[
-      for (final tag in state.unmetCapabilities) _resolveCapabilityLabel(tag, catalog, locale: locale),
+      for (final tag in state.unmetHardwareCapabilities) _resolveCapabilityLabel(tag, catalog, locale: locale),
     ];
     return TshopDetailBadge('Needs ${labels.join(', ')}', tone: TshopChipTone.bad);
   }
@@ -514,6 +520,25 @@ String _formatDetailUpdateLabel(ResolvedAppState state) {
     return '→ $latestVersion';
   }
   return 'Update';
+}
+
+/// Resolves the localized display label for [deprecatedCapabilityTag] against
+/// [catalog], falling back to `'Deprecated'`.
+String resolveDeprecatedCapabilityLabel(
+  CatalogDocument? catalog, {
+  String locale = defaultCatalogLocale,
+}) {
+  if (catalog != null) {
+    for (final def in catalog.capabilityTags) {
+      if (def.tag == deprecatedCapabilityTag) {
+        final resolved = def.label.resolve(locale).trim();
+        if (resolved.isNotEmpty) {
+          return resolved;
+        }
+      }
+    }
+  }
+  return 'Deprecated';
 }
 
 /// Resolves localized display labels for capability [tags] against [catalog].

@@ -6,6 +6,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/images/resilient_image_provider.dart';
+import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 
 const Color _fallbackBackdropColor = Color(0xFF3A4152);
@@ -266,14 +267,35 @@ List<String> resolveCapabilityLabels(
   ]);
 }
 
-/// Resolves every required capability in [requiredTags] against catalog
-/// [definitions], marking each as met or unmet relative to [unmetTags].
+/// Resolves the localized display label for [deprecatedCapabilityTag] against
+/// catalog [definitions], falling back to `'Deprecated'`.
+String resolveDeprecatedLabel(List<CatalogCapabilityTag> definitions) {
+  for (final def in definitions) {
+    if (def.tag == deprecatedCapabilityTag) {
+      final resolved = def.label.resolve().trim();
+      if (resolved.isNotEmpty) {
+        return resolved;
+      }
+    }
+  }
+  return 'Deprecated';
+}
+
+/// Resolves every required hardware capability in [requiredTags] against
+/// catalog [definitions], marking each as met or unmet relative to [unmetTags].
+///
+/// Excludes [deprecatedCapabilityTag], which is rendered separately as app
+/// deprecation status rather than a hardware requirement.
 List<DetailCapabilityRequirement> resolveCapabilityRequirements({
   required List<String> requiredTags,
   required List<String> unmetTags,
   required List<CatalogCapabilityTag> definitions,
 }) {
-  if (requiredTags.isEmpty) {
+  final hardwareTags = <String>[
+    for (final tag in requiredTags)
+      if (tag != deprecatedCapabilityTag) tag,
+  ];
+  if (hardwareTags.isEmpty) {
     return const <DetailCapabilityRequirement>[];
   }
   final unmetSet = unmetTags.toSet();
@@ -281,7 +303,7 @@ List<DetailCapabilityRequirement> resolveCapabilityRequirements({
     for (final def in definitions) def.tag: def.label.resolve(),
   };
   return List<DetailCapabilityRequirement>.unmodifiable(<DetailCapabilityRequirement>[
-    for (final tag in requiredTags)
+    for (final tag in hardwareTags)
       DetailCapabilityRequirement(
         tag: tag,
         label: byTag[tag] ?? tag,

@@ -241,8 +241,25 @@ void main() {
         installedPackages: const <String, InstalledPackage>{},
         metCapabilities: const <String>{'gpu:adreno'},
       );
+      expect(resolved.isDeprecated, isFalse);
       expect(resolved.hasUnmetCapabilities, isTrue);
       expect(resolved.unmetCapabilities, ['dual-screen']);
+      expect(resolved.unmetHardwareCapabilities, ['dual-screen']);
+    });
+
+    test('treats deprecated capability as always unmet and separate from hardware capabilities', () {
+      final entry = makeEntry(
+        capabilities: const <String>[deprecatedCapabilityTag, 'dual-screen'],
+      );
+      final resolved = resolveAppInstallState(
+        entry: entry,
+        installedPackages: const <String, InstalledPackage>{},
+        metCapabilities: const <String>{deprecatedCapabilityTag, 'dual-screen'},
+      );
+      expect(resolved.isDeprecated, isTrue);
+      expect(resolved.hasUnmetCapabilities, isTrue);
+      expect(resolved.unmetCapabilities, [deprecatedCapabilityTag]);
+      expect(resolved.unmetHardwareCapabilities, isEmpty);
     });
 
     test('formatByteSize formats B, KB, MB, and GB cleanly', () {

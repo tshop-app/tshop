@@ -13,6 +13,10 @@ const String installIntentInstall = 'install';
 /// Download intent value for updates to an existing matching installation.
 const String installIntentUpdate = 'update';
 
+/// Capability tag marking a catalog entry that has been deprecated (for example
+/// after a rebrand or package ID change). No device ever satisfies this tag.
+const String deprecatedCapabilityTag = 'deprecated';
+
 const int _bytesPerKilobyte = 1024;
 const int _bytesPerMegabyte = 1024 * 1024;
 const int _bytesPerGigabyte = 1024 * 1024 * 1024;
@@ -295,6 +299,15 @@ final class ResolvedAppState {
   /// Capability tags required by [entry] that the current device does not meet.
   final List<String> unmetCapabilities;
 
+  /// Whether this catalog entry carries the [deprecatedCapabilityTag] tag.
+  bool get isDeprecated => entry.capabilities.contains(deprecatedCapabilityTag);
+
+  /// Unmet hardware capability tags, excluding [deprecatedCapabilityTag].
+  List<String> get unmetHardwareCapabilities => List<String>.unmodifiable(<String>[
+    for (final cap in unmetCapabilities)
+      if (cap != deprecatedCapabilityTag) cap,
+  ]);
+
   /// Whether the device is missing one or more required capabilities.
   bool get hasUnmetCapabilities => unmetCapabilities.isNotEmpty;
 
@@ -376,7 +389,7 @@ ResolvedAppState resolveAppInstallState({
   final selection = release == null ? null : resolveVariantSelection(release, deviceInfo);
   final unmet = <String>[
     for (final cap in entry.capabilities)
-      if (!metCapabilities.contains(cap)) cap,
+      if (cap == deprecatedCapabilityTag || !metCapabilities.contains(cap)) cap,
   ];
   final status = computeAppCatalogStatus(
     entry: entry,

@@ -40,6 +40,7 @@ final class LibraryEntryItem {
     required this.state,
     required this.categoryLabel,
     required this.unmetCapabilityLabels,
+    this.deprecatedLabel,
     this.isSelfUpdate = false,
   });
 
@@ -49,8 +50,11 @@ final class LibraryEntryItem {
   /// Localized display label for the entry's category.
   final String categoryLabel;
 
-  /// Localized labels for unmet required capabilities.
+  /// Localized labels for unmet required hardware capabilities.
   final List<String> unmetCapabilityLabels;
+
+  /// Localized display label when [state] is deprecated, or `null`.
+  final String? deprecatedLabel;
 
   /// Whether this tile represents a Library-only tShop client self-update.
   final bool isSelfUpdate;
@@ -70,6 +74,7 @@ final class LibraryEntryItem {
         other is LibraryEntryItem &&
             other.state == state &&
             other.categoryLabel == categoryLabel &&
+            other.deprecatedLabel == deprecatedLabel &&
             other.isSelfUpdate == isSelfUpdate &&
             listEquals(other.unmetCapabilityLabels, unmetCapabilityLabels);
   }
@@ -78,6 +83,7 @@ final class LibraryEntryItem {
   int get hashCode => Object.hash(
     state,
     categoryLabel,
+    deprecatedLabel,
     isSelfUpdate,
     Object.hashAll(unmetCapabilityLabels),
   );
@@ -411,12 +417,14 @@ LibraryEntryItem _resolveLibraryItem({
     metCapabilities: metCapabilities,
     deviceInfo: deviceInfo,
   );
+  final deprecatedRaw = capabilityLabels[deprecatedCapabilityTag]?.trim();
   return LibraryEntryItem(
     state: resolved,
     categoryLabel: categoryLabels[entry.category] ?? entry.category,
     unmetCapabilityLabels: <String>[
-      for (final tag in resolved.unmetCapabilities) capabilityLabels[tag] ?? tag,
+      for (final tag in resolved.unmetHardwareCapabilities) capabilityLabels[tag] ?? tag,
     ],
+    deprecatedLabel: resolved.isDeprecated ? (deprecatedRaw != null && deprecatedRaw.isNotEmpty ? deprecatedRaw : 'Deprecated') : null,
     isSelfUpdate: isSelfUpdate,
   );
 }

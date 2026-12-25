@@ -887,6 +887,7 @@ TshopInfoStrip _buildInfoStrip({
   final statusChip = appStatusChip(
     focusedItem.state,
     unmetCapabilityLabels: focusedItem.unmetCapabilityLabels,
+    deprecatedLabel: focusedItem.deprecatedLabel,
   );
   return TshopInfoStrip(
     title: entry.name.resolve(locale),

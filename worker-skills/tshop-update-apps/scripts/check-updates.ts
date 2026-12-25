@@ -2,7 +2,8 @@
 /**
  * Check every rehosted listing in a tShop store against upstream GitHub releases.
  *
- * Landing-page entries (`rehostMode === "landing"`) are excluded.
+ * Landing-page entries (`rehostMode === "landing"`) and deprecated entries
+ * (`capabilities` containing `"deprecated"`) are excluded.
  *
  * Uses the tShop Admin API (with the same `--url` / credentials resolution as
  * `./tshop`) to list rehosted apps and their approved releases, queries each
@@ -1053,7 +1054,10 @@ async function main(): Promise<number> {
       ? { rehostMode: "rehost" }
       : { status: opts.status, rehostMode: "rehost" },
   );
-  const apps = listResponse.apps.filter((app) => app.rehostMode === "rehost");
+  const apps = listResponse.apps.filter(
+    (app) =>
+      app.rehostMode === "rehost" && !app.capabilities.includes("deprecated"),
+  );
 
   // Fetch release details for every app in parallel so we have versionName,
   // releasedAt, and variant upstreamUrls (which carry the exact GitHub tag).

@@ -280,7 +280,7 @@ class DetailPage extends HookConsumerWidget {
     );
     final capabilityDefs = catalogState?.catalog.capabilityTags ?? const <CatalogCapabilityTag>[];
     final unmetCapabilityLabels = resolveCapabilityLabels(
-      appState.unmetCapabilities,
+      appState.unmetHardwareCapabilities,
       capabilityDefs,
     );
     final capabilityRequirements = resolveCapabilityRequirements(
@@ -288,6 +288,7 @@ class DetailPage extends HookConsumerWidget {
       unmetTags: appState.unmetCapabilities,
       definitions: capabilityDefs,
     );
+    final deprecatedLabel = appState.isDeprecated ? resolveDeprecatedLabel(capabilityDefs) : null;
     final canUninstall =
         _isInstalledStatus(appState.status) ||
         (appState.status == AppCatalogStatus.failed && (appState.activeTask?.isOtherSourceFailure ?? false));
@@ -632,6 +633,7 @@ class DetailPage extends HookConsumerWidget {
                                   child: _DetailCardsGrid(
                                     appState: appState,
                                     capabilityRequirements: capabilityRequirements,
+                                    deprecatedLabel: deprecatedLabel,
                                     compact: compact,
                                   ),
                                 ),
@@ -1478,10 +1480,12 @@ class _DetailCardsGrid extends StatelessWidget {
     required this.appState,
     required this.capabilityRequirements,
     required this.compact,
+    this.deprecatedLabel,
   });
 
   final ResolvedAppState appState;
   final List<DetailCapabilityRequirement> capabilityRequirements;
+  final String? deprecatedLabel;
   final bool compact;
 
   @override
@@ -1561,6 +1565,7 @@ class _DetailCardsGrid extends StatelessWidget {
         sizeText: sizeText,
         installedText: installedText,
         capabilityRequirements: capabilityRequirements,
+        deprecatedLabel: deprecatedLabel,
       ),
     );
 
@@ -1600,16 +1605,18 @@ class _DetailFactsSection extends StatelessWidget {
     required this.sizeText,
     required this.capabilityRequirements,
     this.installedText,
+    this.deprecatedLabel,
   });
 
   final String releasedText;
   final String sizeText;
   final String? installedText;
   final List<DetailCapabilityRequirement> capabilityRequirements;
+  final String? deprecatedLabel;
 
   @override
   Widget build(BuildContext context) {
-    if (capabilityRequirements.isEmpty) {
+    if (deprecatedLabel == null && capabilityRequirements.isEmpty) {
       return TshopFacts(<(String, String)>[
         ('Released', releasedText),
         ('Size', sizeText),
@@ -1634,23 +1641,32 @@ class _DetailFactsSection extends StatelessWidget {
           'Installed',
           Text(installedText!, style: style?.copyWith(color: tokens.ink)),
         ),
-      (
-        'Needs',
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 2,
-          children: [
-            for (final requirement in capabilityRequirements)
-              Text(
-                '${requirement.met ? '✓' : '✕'} ${requirement.label}',
-                style: style?.copyWith(
-                  color: requirement.met ? tokens.goodInk : tokens.badInk,
-                ),
-              ),
-          ],
+      if (deprecatedLabel != null)
+        (
+          'Status',
+          Text(
+            '✕ $deprecatedLabel',
+            style: style?.copyWith(color: tokens.badInk),
+          ),
         ),
-      ),
+      if (capabilityRequirements.isNotEmpty)
+        (
+          'Needs',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 2,
+            children: [
+              for (final requirement in capabilityRequirements)
+                Text(
+                  '${requirement.met ? '✓' : '✕'} ${requirement.label}',
+                  style: style?.copyWith(
+                    color: requirement.met ? tokens.goodInk : tokens.badInk,
+                  ),
+                ),
+            ],
+          ),
+        ),
     ];
 
     return Table(
