@@ -1,11 +1,14 @@
 package dev.anais.tshop.autoconfig
 
 import android.util.Log
+import dev.anais.tshop.autoconfig.emulators.Armsx2Configurator
 import dev.anais.tshop.autoconfig.emulators.AzaharConfigurator
 import dev.anais.tshop.autoconfig.emulators.CemuConfigurator
 import dev.anais.tshop.autoconfig.emulators.DolphinConfigurator
 import dev.anais.tshop.autoconfig.emulators.EdenConfigurator
+import dev.anais.tshop.autoconfig.emulators.FlycastConfigurator
 import dev.anais.tshop.autoconfig.emulators.MelonDsConfigurator
+import dev.anais.tshop.autoconfig.emulators.PpssppConfigurator
 import dev.anais.tshop.autoconfig.emulators.RetroArchConfigurator
 import java.io.File
 
@@ -102,6 +105,9 @@ class AutoConfigRegistry(
                     EdenConfigurator(),
                     CemuConfigurator(),
                     RetroArchConfigurator(),
+                    PpssppConfigurator(),
+                    Armsx2Configurator(),
+                    FlycastConfigurator(),
                 ),
             )
     }
