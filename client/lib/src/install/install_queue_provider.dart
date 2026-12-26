@@ -362,7 +362,6 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
       }
 
       _pendingRequests[packageName] = _DownloadRequest(
-        entry: entry,
         variant: variant,
         uri: downloadUri,
         privacyMode: effectivePrivacyMode,
@@ -1326,13 +1325,11 @@ final ProviderFamily<ResolvedAppState?, String> resolvedAppStateProvider = Provi
 
 final class _DownloadRequest {
   const _DownloadRequest({
-    required this.entry,
     required this.variant,
     required this.uri,
     required this.privacyMode,
   });
 
-  final CatalogEntry entry;
   final CatalogVariant variant;
   final Uri uri;
   final bool privacyMode;

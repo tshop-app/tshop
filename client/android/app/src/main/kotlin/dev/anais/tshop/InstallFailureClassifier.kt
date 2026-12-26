@@ -284,14 +284,8 @@ private fun classifyConflict(
     )
 }
 
-private fun cleanFallbackDetail(detail: String?): String? {
-    val cleaned = detail
-        ?.replace(Regex("[\\u0000-\\u001f\\u007f]+"), " ")
-        ?.replace(Regex("\\s+"), " ")
-        ?.trim()
-        .orEmpty()
-    return cleaned.takeIf { it.isNotEmpty() }
-}
+private fun cleanFallbackDetail(detail: String?): String? =
+    sanitizeBuildToken(detail).takeIf { it.isNotEmpty() }
 
 private fun sanitizeBuildToken(raw: String?): String {
     return raw

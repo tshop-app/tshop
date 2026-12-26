@@ -57,18 +57,6 @@ final class GridGroupSection {
     return math.min(safeColumns, remaining);
   }
 
-  /// Returns the item id at [row] and [column], clamping both within bounds,
-  /// or `null` if this section is empty.
-  String? itemAt({required int row, required int column}) {
-    if (itemIds.isEmpty) {
-      return null;
-    }
-    final clampedRow = row.clamp(0, lastRow);
-    final rowWidth = columnsInRow(clampedRow);
-    final clampedCol = column.clamp(0, rowWidth - 1);
-    return itemIds[clampedRow * safeColumns + clampedCol];
-  }
-
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||

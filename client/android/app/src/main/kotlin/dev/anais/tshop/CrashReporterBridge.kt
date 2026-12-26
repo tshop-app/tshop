@@ -350,9 +350,6 @@ object CrashReporterBridge {
         thread: Thread,
         throwable: Throwable,
     ) {
-        val hasPService = PServiceBridge.isAvailable()
-        val logcatCapture = captureLogcat(context)
-        val deviceInfo = PackageScanner.deviceInfo(context, hasPService)
         val stackTrace = Log.getStackTraceString(throwable)
         val rawMessage = buildString {
             append(throwable.javaClass.name)
@@ -362,25 +359,10 @@ object CrashReporterBridge {
             }
             append(" (thread=").append(thread.name).append(')')
         }
-
-        val record = PendingCrashRecord(
-            crashKind = "android",
-            errorSummary = buildCrashSummary(rawMessage),
+        val record = buildAndroidCrashRecord(
+            context = context,
             errorMessage = rawMessage,
             stackTrace = stackTrace.ifBlank { null },
-            logcat = logcatCapture.output.ifBlank { null },
-            logcatSource = logcatCapture.source,
-            appVersionName = (deviceInfo["appVersionName"] as? String)?.ifBlank { null },
-            appVersionCode = (deviceInfo["appVersionCode"] as? Number)?.toInt(),
-            appPackageName = (deviceInfo["appPackageName"] as? String)?.ifBlank { null },
-            channel = configuredChannel(context),
-            platform = "android",
-            androidSdkInt = Build.VERSION.SDK_INT,
-            deviceManufacturer = Build.MANUFACTURER.orEmpty().ifBlank { null },
-            deviceModel = Build.MODEL.orEmpty().ifBlank { null },
-            deviceBoard = Build.BOARD.orEmpty().ifBlank { null },
-            supportedAbis = Build.SUPPORTED_ABIS.toList(),
-            hasPServiceBridge = hasPService,
             occurredAt = nowUtcIso(),
         )
         writePendingCrashRecord(context, record)
@@ -441,9 +423,6 @@ object CrashReporterBridge {
             }
         }.getOrNull()?.ifBlank { null }
 
-        val hasPService = PServiceBridge.isAvailable()
-        val logcatCapture = captureLogcat(context)
-        val deviceInfo = PackageScanner.deviceInfo(context, hasPService)
         val reasonName = if (crashExit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
             "Native process crash"
         } else {
@@ -452,11 +431,28 @@ object CrashReporterBridge {
         val detail = crashExit.description?.trim().orEmpty()
         val errorMessage = if (detail.isNotEmpty()) "$reasonName: $detail" else reasonName
 
+        return buildAndroidCrashRecord(
+            context = context,
+            errorMessage = errorMessage,
+            stackTrace = traceText,
+            occurredAt = formatUtcIso(crashExit.timestamp),
+        )
+    }
+
+    private fun buildAndroidCrashRecord(
+        context: Context,
+        errorMessage: String,
+        stackTrace: String?,
+        occurredAt: String,
+    ): PendingCrashRecord {
+        val hasPService = PServiceBridge.isAvailable()
+        val logcatCapture = captureLogcat(context)
+        val deviceInfo = PackageScanner.deviceInfo(context, hasPService)
         return PendingCrashRecord(
             crashKind = "android",
             errorSummary = buildCrashSummary(errorMessage),
             errorMessage = errorMessage,
-            stackTrace = traceText,
+            stackTrace = stackTrace,
             logcat = logcatCapture.output.ifBlank { null },
             logcatSource = logcatCapture.source,
             appVersionName = (deviceInfo["appVersionName"] as? String)?.ifBlank { null },
@@ -470,7 +466,7 @@ object CrashReporterBridge {
             deviceBoard = Build.BOARD.orEmpty().ifBlank { null },
             supportedAbis = Build.SUPPORTED_ABIS.toList(),
             hasPServiceBridge = hasPService,
-            occurredAt = formatUtcIso(crashExit.timestamp),
+            occurredAt = occurredAt,
         )
     }
 

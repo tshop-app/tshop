@@ -131,9 +131,6 @@ final class GamepadActionMapper {
   /// Physical keys currently tracked as held down.
   Set<PhysicalKeyboardKey> get pressedPhysicalKeys => Set<PhysicalKeyboardKey>.unmodifiable(_pressedPhysicalKeys);
 
-  /// Currently held directional hat action, if any.
-  GamepadAction? get activeHatAction => _activeHatAction;
-
   /// Maps a single [KeyEvent] to a [GamepadAction], or `null` when ignored,
   /// released, or suppressed by cooldown / non-repeat rules.
   GamepadAction? handleKeyEvent(KeyEvent event) => processKeyEvent(event).action;

@@ -160,17 +160,6 @@ class CatalogRepository {
     }
   }
 
-  /// Clears both the in-memory and persisted catalog caches.
-  Future<void> clearCache() async {
-    _lastPointer = null;
-    _lastCatalog = null;
-    _lastCatalogBytes = null;
-    _lastEtag = null;
-    _lastCheckedAt = null;
-    _cacheHydrated = true;
-    await _cacheStore.clear();
-  }
-
   Future<CatalogFetchResult> _fetchUnconditional(DateTime checkedAt) async {
     final pointerResponse = await _dio.get<List<int>>(
       _config.pointerUri.toString(),
@@ -240,28 +229,7 @@ class CatalogRepository {
       );
     }
 
-    final catalogUri = _config.resolveUrl(pointer.catalogUrl);
-    final catalogResponse = await _dio.get<List<int>>(
-      catalogUri.toString(),
-      options: Options(
-        responseType: ResponseType.bytes,
-        headers: _buildHeaders(),
-      ),
-    );
-    final catalogBytes = Uint8List.fromList(
-      catalogResponse.data ?? const <int>[],
-    );
-
-    _verifier.verifyCatalogBytes(
-      catalogBytes,
-      pointer.catalogSha256,
-      expectedSize: pointer.catalogSize,
-    );
-
-    final catalogMap = _decodeJsonObject(
-      utf8.decode(catalogBytes),
-      label: pointer.catalogUrl,
-    );
+    final (catalogBytes, catalogMap) = await _downloadVerifiedCatalog(pointer);
     final catalog = CatalogDocument.fromJson(
       catalogMap,
     ).resolveUrls(_config.catalogBaseUrl);
@@ -290,22 +258,7 @@ class CatalogRepository {
     );
   }
 
-  Future<bool> _isBelowMinClientVersion(CatalogPointer pointer) async {
-    if (!_config.selfUpdateEnabled || pointer.minClientVersionCode <= 0) {
-      return false;
-    }
-    final reader = _readAppVersionCode;
-    if (reader == null) {
-      return false;
-    }
-    final appVersionCode = await reader();
-    return appVersionCode > 0 && appVersionCode < pointer.minClientVersionCode;
-  }
-
-  Future<CatalogFetchResult> _handleBelowMinClientVersion(
-    CatalogPointer pointer, {
-    required DateTime checkedAt,
-  }) async {
+  Future<(Uint8List, Map<String, dynamic>)> _downloadVerifiedCatalog(CatalogPointer pointer) async {
     final catalogUri = _config.resolveUrl(pointer.catalogUrl);
     final catalogResponse = await _dio.get<List<int>>(
       catalogUri.toString(),
@@ -328,6 +281,26 @@ class CatalogRepository {
       utf8.decode(catalogBytes),
       label: pointer.catalogUrl,
     );
+    return (catalogBytes, catalogMap);
+  }
+
+  Future<bool> _isBelowMinClientVersion(CatalogPointer pointer) async {
+    if (!_config.selfUpdateEnabled || pointer.minClientVersionCode <= 0) {
+      return false;
+    }
+    final reader = _readAppVersionCode;
+    if (reader == null) {
+      return false;
+    }
+    final appVersionCode = await reader();
+    return appVersionCode > 0 && appVersionCode < pointer.minClientVersionCode;
+  }
+
+  Future<CatalogFetchResult> _handleBelowMinClientVersion(
+    CatalogPointer pointer, {
+    required DateTime checkedAt,
+  }) async {
+    final (_, catalogMap) = await _downloadVerifiedCatalog(pointer);
     final clientRelease = _parseClientRelease(catalogMap);
 
     _talker?.warning(
