@@ -28,24 +28,26 @@ class TshopChip extends StatelessWidget {
   /// Colour role.
   final TshopChipTone tone;
 
+  /// Resolves the `(fill, ink)` color pair for [tone] under [tokens].
+  static (Color fill, Color ink) colorsForTone(TshopChipTone tone, TshopTokens tokens) => switch (tone) {
+    TshopChipTone.plain => (tokens.chip, tokens.ink2),
+    TshopChipTone.good => (
+      TshopBrand.good.withValues(alpha: 0.14),
+      tokens.goodInk,
+    ),
+    TshopChipTone.accent => (
+      TshopBrand.accent.withValues(alpha: 0.16),
+      tokens.accentInk,
+    ),
+    TshopChipTone.bad => (
+      TshopBrand.bad.withValues(alpha: 0.14),
+      tokens.badInk,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tshop;
-    final (fill, ink) = switch (tone) {
-      TshopChipTone.plain => (tokens.chip, tokens.ink2),
-      TshopChipTone.good => (
-        TshopBrand.good.withValues(alpha: 0.14),
-        tokens.goodInk,
-      ),
-      TshopChipTone.accent => (
-        TshopBrand.accent.withValues(alpha: 0.16),
-        tokens.accentInk,
-      ),
-      TshopChipTone.bad => (
-        TshopBrand.bad.withValues(alpha: 0.14),
-        tokens.badInk,
-      ),
-    };
+    final (fill, ink) = colorsForTone(tone, context.tshop);
     return Container(
       height: 22,
       padding: const EdgeInsets.symmetric(horizontal: 10),

@@ -21,23 +21,38 @@ class TshopSettingsPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(TshopMetrics.shelfRadius),
         boxShadow: tokens.shelfShadow,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 2,
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 14,
-                endIndent: 14,
-                color: rows[i].focused || rows[i - 1].focused ? Colors.transparent : tokens.hairline,
-              ),
-            rows[i],
-          ],
+      child: TshopSettingsRowList(rows: rows),
+    );
+  }
+}
+
+/// Column of [TshopSettingsRow]s separated by focus-aware hairlines.
+class TshopSettingsRowList extends StatelessWidget {
+  /// Creates a row list.
+  const TshopSettingsRowList({required this.rows, super.key});
+
+  /// Rows, top to bottom.
+  final List<TshopSettingsRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tshop;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 2,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              indent: 14,
+              endIndent: 14,
+              color: rows[i].focused || rows[i - 1].focused ? Colors.transparent : tokens.hairline,
+            ),
+          rows[i],
         ],
-      ),
+      ],
     );
   }
 }

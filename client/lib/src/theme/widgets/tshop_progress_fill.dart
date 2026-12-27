@@ -30,3 +30,54 @@ class TshopProgressFill extends StatelessWidget {
     ),
   );
 }
+
+/// Framed bottom-edge progress bar overlaid on a downloading or ready tile.
+class TshopTileProgressOverlay extends StatelessWidget {
+  /// Creates a tile progress overlay positioned [inset] dp from the left,
+  /// right, and bottom edges with [height] dp thickness.
+  const TshopTileProgressOverlay({
+    required this.value,
+    required this.inset,
+    required this.height,
+    super.key,
+    this.done = false,
+  });
+
+  /// Fraction of bytes received (`0.0` to `1.0`).
+  final double value;
+
+  /// Whether this download is ready to confirm.
+  final bool done;
+
+  /// Left, right, and bottom inset inside the tile stack.
+  final double inset;
+
+  /// Height of the progress track.
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final pillRadius = BorderRadius.circular(TshopMetrics.pillRadius);
+    return Positioned(
+      left: inset,
+      right: inset,
+      bottom: inset,
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0x8C0A0E18),
+          borderRadius: pillRadius,
+          border: Border.all(
+            color: const Color(0xD9FFFFFF),
+            width: 1.5,
+            strokeAlign: BorderSide.strokeAlignOutside,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: pillRadius,
+          child: TshopProgressFill(value: value, done: done),
+        ),
+      ),
+    );
+  }
+}

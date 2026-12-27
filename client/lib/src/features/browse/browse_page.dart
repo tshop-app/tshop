@@ -153,7 +153,7 @@ class BrowsePage extends HookConsumerWidget {
     useListenable(focusController);
     useListenable(detailFocusController);
 
-    final clockText = _useClockText(enabled: !embedded);
+    final clockText = useTshopClockText(enabled: !embedded);
     final locale = _localeTagOf(context);
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final compact = viewportWidth < browseCompactWidthBreakpoint;
@@ -1284,27 +1284,4 @@ String _detailSectionsSignature(List<GridGroupSection> sections) {
 String _localeTagOf(BuildContext context) {
   final locale = Localizations.maybeLocaleOf(context);
   return locale?.toLanguageTag() ?? defaultCatalogLocale;
-}
-
-String _useClockText({bool enabled = true}) {
-  final formatted = useState<String>(_formatClock(DateTime.now()));
-  useEffect(() {
-    if (!enabled) {
-      return null;
-    }
-    final timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final next = _formatClock(DateTime.now());
-      if (next != formatted.value) {
-        formatted.value = next;
-      }
-    });
-    return timer.cancel;
-  }, <Object?>[enabled]);
-  return formatted.value;
-}
-
-String _formatClock(DateTime now) {
-  final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
-  final minute = now.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
 }

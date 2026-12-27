@@ -545,23 +545,7 @@ class _SettingsSectionCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 2,
-                children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        indent: 14,
-                        endIndent: 14,
-                        color: rows[i].focused || rows[i - 1].focused ? Colors.transparent : tokens.hairline,
-                      ),
-                    rows[i],
-                  ],
-                ],
-              ),
+              child: TshopSettingsRowList(rows: rows),
             ),
           ],
         ],
@@ -754,23 +738,7 @@ class _PrivacyPolicyCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 2,
-                children: [
-                  for (var i = 0; i < trailingRows.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        indent: 14,
-                        endIndent: 14,
-                        color: trailingRows[i].focused || trailingRows[i - 1].focused ? Colors.transparent : tokens.hairline,
-                      ),
-                    trailingRows[i],
-                  ],
-                ],
-              ),
+              child: TshopSettingsRowList(rows: trailingRows),
             ),
           ],
         ],

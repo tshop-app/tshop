@@ -43,7 +43,7 @@ class TshopHomeShell extends HookConsumerWidget {
     final isSearchOpen = useState(false);
     final browseTint = useState<Color?>(null);
     final libraryTint = useState<Color?>(null);
-    final clockText = _useShellClockText();
+    final clockText = useTshopClockText();
 
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final compact = MediaQuery.sizeOf(context).width < browseCompactWidthBreakpoint;
@@ -251,24 +251,4 @@ class TshopHomeShell extends HookConsumerWidget {
       ),
     );
   }
-}
-
-String _useShellClockText() {
-  final formatted = useState<String>(_formatClock(DateTime.now()));
-  useEffect(() {
-    final timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final next = _formatClock(DateTime.now());
-      if (next != formatted.value) {
-        formatted.value = next;
-      }
-    });
-    return timer.cancel;
-  }, const <Object?>[]);
-  return formatted.value;
-}
-
-String _formatClock(DateTime now) {
-  final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
-  final minute = now.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
 }

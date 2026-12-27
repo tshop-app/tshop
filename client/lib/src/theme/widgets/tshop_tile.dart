@@ -143,7 +143,7 @@ class TshopTile extends StatelessWidget {
       ],
     );
     if (!dim && busy) {
-      art = ColorFiltered(colorFilter: _saturate(0.7, 0.82), child: art);
+      art = ColorFiltered(colorFilter: tileSaturationFilter(0.7, 0.82), child: art);
     }
 
     var tileArt = tileHero(
@@ -156,7 +156,7 @@ class TshopTile extends StatelessWidget {
         decoration: BoxDecoration(color: tokens.card, borderRadius: borderRadius),
         child: Opacity(
           opacity: 0.48,
-          child: ColorFiltered(colorFilter: _saturate(0), child: tileArt),
+          child: ColorFiltered(colorFilter: tileSaturationFilter(0), child: tileArt),
         ),
       );
     }
@@ -191,9 +191,9 @@ class TshopTile extends StatelessWidget {
       case TileStatus.update:
         return [_mark(tokens, _Mark.update)];
       case TileStatus.downloading:
-        return [_TileProgress(value: progress)];
+        return [TshopTileProgressOverlay(value: progress, inset: 8, height: 7)];
       case TileStatus.confirm:
-        return const [_TileProgress(value: 1, done: true)];
+        return const [TshopTileProgressOverlay(value: 1, done: true, inset: 8, height: 7)];
       case TileStatus.failed:
         return [_mark(tokens, _Mark.failed)];
       case TileStatus.otherSource:
@@ -307,40 +307,8 @@ class TshopActionTile extends StatelessWidget {
   }
 }
 
-class _TileProgress extends StatelessWidget {
-  const _TileProgress({required this.value, this.done = false});
-
-  final double value;
-  final bool done;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: 8,
-      right: 8,
-      bottom: 8,
-      height: 7,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0x8C0A0E18),
-          borderRadius: BorderRadius.circular(TshopMetrics.pillRadius),
-          border: Border.all(
-            color: const Color(0xD9FFFFFF),
-            width: 1.5,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(TshopMetrics.pillRadius),
-          child: TshopProgressFill(value: value, done: done),
-        ),
-      ),
-    );
-  }
-}
-
 /// CSS `saturate(s) brightness(b)` as a colour matrix.
-ColorFilter _saturate(double s, [double b = 1]) {
+ColorFilter tileSaturationFilter(double s, [double b = 1]) {
   return ColorFilter.matrix([
     (0.213 + 0.787 * s) * b,
     (0.715 - 0.715 * s) * b,
