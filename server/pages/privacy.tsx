@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <MarkdownPageView
       activePage="privacy"
       title="Privacy Policy"
-      subtitle="What data tShop captures, how Cloudflare Observability is configured, and your privacy rights."
+      subtitle="What data tShop collects, how it is used, and your privacy rights."
       markdown={privacyMarkdown}
       relatedLink={{
         label: "Security FAQ →",

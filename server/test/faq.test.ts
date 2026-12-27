@@ -146,13 +146,16 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).not.toContain("fonts.googleapis.com");
   });
 
-  it("renders /privacy with imported privacy.md, shared header/footer chrome, and Cloudflare Observability disclosures", () => {
+  it("renders /privacy with imported privacy.md, shared header/footer chrome, and data handling disclosures", () => {
     const html = renderToStaticMarkup(createElement(PrivacyPage));
 
     expect(html).toContain("Privacy Policy");
-    expect(html).toContain("Cloudflare Workers Observability");
-    expect(html).toContain("10% head-based sampling rate");
-    expect(html).toContain("flare-redact");
+    expect(html).toContain("Hosting and Operational Logs");
+    expect(html).toContain(
+      "These logs can include IP addresses, user-agent strings",
+    );
+    expect(html).toContain("Reports are uploaded only with your approval.");
+    expect(html).toContain("first successful daily cleanup");
     expect(html).toContain("30 days");
     expect(html).toContain("Anais Betts");
     expect(html).toContain('href="mailto:support@tshop.dev"');

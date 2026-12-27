@@ -491,6 +491,22 @@ overlapping executions):
 7. **Persist state:** Atomically write `contentHash` to
    `<state-dir>/last-synced-content-sha256` only after verification and GC succeed.
 
+#### Crash-report and backup retention
+
+Privacy retention does not depend on this catalog sync. Both Worker deployments
+configure the daily `0 0 * * *` trigger (midnight UTC) for
+`server/crons/retention.ts`, which
+deletes crash reports received at least 30 days ago and generated backups uploaded
+at least 30 days ago. Crash deletion runs before any R2 work, so an unavailable
+bucket cannot block it. The job also removes diagnostic content left in
+`crash_report.delete` audit records by older versions, including restored records.
+
+The schedule takes effect when the Worker is deployed; it does not require the
+operator's catalog-sync timer. Check Cloudflare's Cron Trigger execution history
+for failures. Failed runs surface as errors and cleanup is safe to repeat on the
+next daily invocation. Existing backup copies expire by upload age; Cloudflare
+recovery snapshots and operator-downloaded copies have separate lifecycles.
+
 #### Concurrency with Plane 2 (`release-client.yml`)
 
 - Because `--catalog-only` never touches `client_releases`, D1 writes from the

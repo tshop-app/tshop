@@ -5,6 +5,9 @@
   "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
+  "triggers": {
+    "crons": ["0 0 * * *"],
+  },
   "routes": [
     {
       "pattern": "staging.tshop.dev",
@@ -65,6 +68,7 @@
       "!/app/",
       "!/app/assets/*",
       "!/app/canvaskit/*",
+      "!/app/fallback-fonts/*",
       "!/app/icons/*",
       "!/app/main.dart.js",
       "!/app/flutter_bootstrap.js",

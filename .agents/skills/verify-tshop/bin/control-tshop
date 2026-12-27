@@ -112,7 +112,7 @@ cmd_launch() {
 
   [[ -x "$client_dir/flutterw" ]] || die "missing $client_dir/flutterw"
   if [[ "${TSHOP_VERIFY_SKIP_BUILD:-}" != "1" ]]; then
-    (cd "$client_dir" && ./flutterw build web)
+    (cd "$client_dir" && bash ./scripts/build-web.sh)
   fi
   [[ -f "$web_dir/index.html" ]] || die "missing $web_dir/index.html; run without TSHOP_VERIFY_SKIP_BUILD"
 
