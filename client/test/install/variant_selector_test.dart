@@ -173,11 +173,7 @@ void main() {
       );
       final release = _release(variants: <CatalogVariant>[v1, v2]);
 
-      const webStubDevice = DeviceInfo(
-        supportedAbis: <String>[],
-        sdkInt: 0,
-        hasPServiceBridge: false,
-      );
+      const webStubDevice = DeviceInfo.empty;
 
       expect(selectCompatibleVariants(release, webStubDevice), [v1, v2]);
       expect(pickBestVariant(release, webStubDevice), v1);

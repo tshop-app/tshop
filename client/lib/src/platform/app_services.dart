@@ -8,12 +8,6 @@ import 'package:tshop/src/platform/app_services_binding_stub.dart'
 
 const _demoRefuse = 'tShop demo cannot change packages on this host.';
 
-const _stubDeviceInfo = DeviceInfo(
-  supportedAbis: [],
-  sdkInt: 0,
-  hasPServiceBridge: false,
-);
-
 const _stubControllerLayout = ControllerLayoutInfo(
   glyphMode: PadFaceGlyphMode.direct,
   source: 'demo',
@@ -59,6 +53,14 @@ final class DeviceInfo {
     this.deviceModel = '',
     this.deviceBoard = '',
   });
+
+  /// Placeholder snapshot used before host device capabilities are loaded or
+  /// on non-Android demo hosts.
+  static const DeviceInfo empty = DeviceInfo(
+    supportedAbis: <String>[],
+    sdkInt: 0,
+    hasPServiceBridge: false,
+  );
 
   /// Supported Android ABIs in preference order (for example `arm64-v8a`).
   final List<String> supportedAbis;
@@ -575,7 +577,7 @@ final class StubAppServices implements AppServices {
   @override
   Future<DeviceInfo> deviceInfo() async {
     talker.info('demo: returning stub device info');
-    return _stubDeviceInfo;
+    return DeviceInfo.empty;
   }
 
   @override

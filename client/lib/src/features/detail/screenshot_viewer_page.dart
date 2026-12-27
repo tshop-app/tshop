@@ -15,6 +15,7 @@ import 'package:tshop/src/images/app_image_cache.dart';
 import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
+import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
@@ -113,7 +114,7 @@ class ScreenshotViewerPage extends HookConsumerWidget {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/app/$packageName');
+        context.go(AppRoutes.detailByPackage(packageName));
       }
     }
 

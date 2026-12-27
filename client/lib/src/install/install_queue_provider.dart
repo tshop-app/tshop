@@ -39,12 +39,6 @@ const Set<String> _selfPackageNames = <String>{
   'dev.anais.tshop.dev',
 };
 
-const DeviceInfo _fallbackDeviceInfo = DeviceInfo(
-  supportedAbis: <String>[],
-  sdkInt: 0,
-  hasPServiceBridge: false,
-);
-
 /// Immutable snapshot of all active, awaiting-confirmation, and failed tasks
 /// managed by [InstallQueueNotifier].
 @immutable
@@ -773,7 +767,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
   }
 
   bool _isSelfPackageName(String packageName) {
-    final deviceInfo = ref.read(deviceInfoProvider).value ?? _lastDeviceInfo ?? _fallbackDeviceInfo;
+    final deviceInfo = ref.read(deviceInfoProvider).value ?? _lastDeviceInfo ?? DeviceInfo.empty;
     return _isSelfPackage(packageName, deviceInfo);
   }
 
@@ -967,7 +961,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
       _lastDeviceInfo = info;
       return info;
     } on Object {
-      return _fallbackDeviceInfo;
+      return DeviceInfo.empty;
     }
   }
 
@@ -1011,7 +1005,7 @@ class InstallQueueNotifier extends Notifier<InstallQueueState> {
         needsInstallPermission: needsInstallPermission,
       ),
     );
-    final deviceInfo = ref.read(deviceInfoProvider).value ?? _lastDeviceInfo ?? _fallbackDeviceInfo;
+    final deviceInfo = ref.read(deviceInfoProvider).value ?? _lastDeviceInfo ?? DeviceInfo.empty;
     final effectivePrivacyMode = (privacyMode ?? false) || ref.read(privacyModeProvider);
     _reportInstallFailure(
       packageName: current.packageName,
@@ -1228,7 +1222,7 @@ final selfUpdateEntryProvider = Provider<CatalogEntry?>((ref) {
   final config = ref.watch(tshopConfigProvider);
   final deviceInfo = ref.watch(
     deviceInfoProvider.select(
-      (asyncState) => asyncState.value ?? _fallbackDeviceInfo,
+      (asyncState) => asyncState.value ?? DeviceInfo.empty,
     ),
   );
   final catalogState = ref.watch(
@@ -1305,7 +1299,7 @@ final ProviderFamily<ResolvedAppState?, String> resolvedAppStateProvider = Provi
   );
   final deviceInfo = ref.watch(
     deviceInfoProvider.select(
-      (asyncState) => asyncState.value ?? _fallbackDeviceInfo,
+      (asyncState) => asyncState.value ?? DeviceInfo.empty,
     ),
   );
   final metCapabilities = ref.watch(

@@ -58,11 +58,7 @@ final class AndroidAppServices implements AppServices {
       );
       if (raw == null) {
         talker.warning('android: deviceInfo returned null');
-        return const DeviceInfo(
-          supportedAbis: [],
-          sdkInt: 0,
-          hasPServiceBridge: false,
-        );
+        return DeviceInfo.empty;
       }
       return _parseDeviceInfo(raw);
     } on PlatformException catch (error, stackTrace) {

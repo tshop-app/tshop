@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
@@ -23,8 +22,6 @@ import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
 
-const String _libraryPath = '/library';
-const String _settingsPath = '/settings';
 const double _settingsMaxWidth = 760;
 const double _policyColumnsBreakpoint = 520;
 const double _focusScrollRevealPadding = 16;
@@ -175,7 +172,7 @@ class SettingsPage extends HookConsumerWidget {
         onDestination!(destination);
         return;
       }
-      _navigateToDestination(context, destination);
+      AppRoutes.goToDestination(context, destination);
     }
 
     void setPrivacyMode(bool enabled) {
@@ -837,18 +834,4 @@ String _formatCatalogTimestamp(DateTime? generatedAt) {
   final hour = utc.hour.toString().padLeft(2, '0');
   final minute = utc.minute.toString().padLeft(2, '0');
   return '${utc.day} $month ${utc.year}, $hour:$minute UTC';
-}
-
-void _navigateToDestination(
-  BuildContext context,
-  TshopDestination destination,
-) {
-  switch (destination) {
-    case TshopDestination.browse:
-      context.go(AppRoutes.home);
-    case TshopDestination.library:
-      context.go(_libraryPath);
-    case TshopDestination.settings:
-      context.go(_settingsPath);
-  }
 }

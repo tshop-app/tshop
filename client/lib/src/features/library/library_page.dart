@@ -31,10 +31,6 @@ import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
 
-const String _browseRoute = '/';
-const String _libraryRoute = '/library';
-const String _settingsRoute = '/settings';
-
 const int _emptyGridColumns = 9;
 const double _minTileSize = 40;
 
@@ -46,12 +42,6 @@ const String _emptySummary =
 const String _emptyGridMessage = 'Library fills in as you install.';
 const String _updateAllSummary = 'Downloads start now. The rest of the queue keeps going if one fails.';
 const String _genericFailureMessage = 'Download or installation failed.';
-
-const DeviceInfo _fallbackDeviceInfo = DeviceInfo(
-  supportedAbis: <String>[],
-  sdkInt: 0,
-  hasPServiceBridge: false,
-);
 
 /// Optional builder supplying the [ImageProvider] for a catalog tile icon.
 typedef LibraryTileIconBuilder = ImageProvider Function(CatalogEntry entry);
@@ -128,7 +118,7 @@ class LibraryPage extends HookConsumerWidget {
       installedPackages: installedAsync.value ?? const <String, InstalledPackage>{},
       queue: queue,
       metCapabilities: metCapabilitiesAsync.value ?? const <String>{},
-      deviceInfo: deviceInfoAsync.value ?? _fallbackDeviceInfo,
+      deviceInfo: deviceInfoAsync.value ?? DeviceInfo.empty,
       selfUpdateEntry: selfUpdateEntry,
       locale: locale,
     );
@@ -258,14 +248,7 @@ class LibraryPage extends HookConsumerWidget {
         onDestination!(destination);
         return;
       }
-      switch (destination) {
-        case TshopDestination.browse:
-          context.go(_browseRoute);
-        case TshopDestination.library:
-          context.go(_libraryRoute);
-        case TshopDestination.settings:
-          context.go(_settingsRoute);
-      }
+      AppRoutes.goToDestination(context, destination);
     }
 
     Future<void> activateUpdateAll() async {
@@ -395,7 +378,7 @@ class LibraryPage extends HookConsumerWidget {
               focusController.focus(initial);
             }
           }
-          final direction = _libraryDirectionForAction(action);
+          final direction = action.directionalOffset;
           if (focusController.move(action)) {
             slideDirection.value = direction;
             unawaited(HapticFeedback.selectionClick());
@@ -899,14 +882,6 @@ TshopInfoStrip _buildInfoStrip({
     ],
   );
 }
-
-Offset _libraryDirectionForAction(GamepadAction action) => switch (action) {
-  GamepadAction.left => const Offset(-1, 0),
-  GamepadAction.right => const Offset(1, 0),
-  GamepadAction.up => const Offset(0, -1),
-  GamepadAction.down => const Offset(0, 1),
-  _ => Offset.zero,
-};
 
 String _summaryLineForItem(LibraryEntryItem item, String locale) {
   if (item.status == AppCatalogStatus.failed) {

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
@@ -16,8 +15,6 @@ import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
 
-const String _libraryPath = '/library';
-const String _settingsPath = '/settings';
 const double _shellHorizontalPadding = 14;
 const Duration _tabSwipeDuration = Duration(milliseconds: 250);
 
@@ -111,7 +108,7 @@ class TshopHomeShell extends HookConsumerWidget {
         animateToTab(target);
         return;
       }
-      _goToDestination(context, target);
+      AppRoutes.goToDestination(context, target);
     }
 
     void handlePageChanged(int index) {
@@ -128,7 +125,7 @@ class TshopHomeShell extends HookConsumerWidget {
       }
       if (target != destination) {
         lastSwipedDestination.value = target;
-        _goToDestination(context, target);
+        AppRoutes.goToDestination(context, target);
       }
     }
 
@@ -253,17 +250,6 @@ class TshopHomeShell extends HookConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-void _goToDestination(BuildContext context, TshopDestination destination) {
-  switch (destination) {
-    case TshopDestination.browse:
-      context.go(AppRoutes.home);
-    case TshopDestination.library:
-      context.go(_libraryPath);
-    case TshopDestination.settings:
-      context.go(_settingsPath);
   }
 }
 

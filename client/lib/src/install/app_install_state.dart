@@ -21,12 +21,6 @@ const int _bytesPerKilobyte = 1024;
 const int _bytesPerMegabyte = 1024 * 1024;
 const int _bytesPerGigabyte = 1024 * 1024 * 1024;
 
-const DeviceInfo _stubDeviceInfo = DeviceInfo(
-  supportedAbis: <String>[],
-  sdkInt: 0,
-  hasPServiceBridge: false,
-);
-
 /// Lifecycle stage of an active or failed [InstallTask] in the install queue.
 enum InstallTaskStage {
   /// Waiting for a download slot.
@@ -382,7 +376,7 @@ ResolvedAppState resolveAppInstallState({
   required Map<String, InstalledPackage> installedPackages,
   InstallTask? activeTask,
   Set<String> metCapabilities = const <String>{},
-  DeviceInfo deviceInfo = _stubDeviceInfo,
+  DeviceInfo deviceInfo = DeviceInfo.empty,
 }) {
   final installed = installedPackages[entry.packageName];
   final release = entry.release;

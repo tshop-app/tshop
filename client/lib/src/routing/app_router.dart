@@ -9,8 +9,6 @@ import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/routing/tshop_home_shell.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 
-const String _libraryPath = '/library';
-const String _settingsPath = '/settings';
 const String _detailPath = '/app/:packageName';
 const String _screenshotsPath = '/app/:packageName/screenshots/:index';
 const ValueKey<String> _homeShellPageKey = ValueKey<String>('tshop-home-shell');
@@ -50,12 +48,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildShellPage(state, TshopDestination.browse),
       ),
       GoRoute(
-        path: _libraryPath,
+        path: AppRoutes.library,
         name: 'library',
         pageBuilder: (context, state) => buildShellPage(state, TshopDestination.library),
       ),
       GoRoute(
-        path: _settingsPath,
+        path: AppRoutes.settings,
         name: 'settings',
         pageBuilder: (context, state) => buildShellPage(state, TshopDestination.settings),
       ),

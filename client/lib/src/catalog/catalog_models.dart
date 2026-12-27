@@ -387,22 +387,7 @@ class CatalogEntry {
     bool privacyMode = false,
   }) {
     if (privacyMode) {
-      final rawUpstream = variant.upstreamUrl.trim();
-      final parsed = Uri.tryParse(rawUpstream);
-      final isHttp = parsed != null && (parsed.scheme == 'https' || parsed.scheme == 'http') && parsed.host.isNotEmpty;
-      if (!isHttp) {
-        throw FormatException(
-          'Upstream URL is missing or invalid for Privacy Mode.',
-          variant.upstreamUrl,
-        );
-      }
-      if (!parsed.path.toLowerCase().endsWith('.apk')) {
-        throw FormatException(
-          'Upstream download is not a direct APK.',
-          variant.upstreamUrl,
-        );
-      }
-      return parsed;
+      return _parseDirectApkUri(variant.upstreamUrl, throwOnInvalid: true)!;
     }
     final resolvedBase = catalogBaseUrl.resolve(apkBaseUrl);
     final basePath = resolvedBase.path.endsWith('/') ? resolvedBase.path : '${resolvedBase.path}/';
@@ -902,13 +887,7 @@ class CatalogVariant {
 
   /// Whether [upstreamUrl] is an absolute `http(s)` URL ending in `.apk`
   /// (case-insensitive) and can be installed directly in Privacy Mode.
-  bool get supportsPrivacyModeDownload {
-    final parsed = Uri.tryParse(upstreamUrl.trim());
-    if (parsed == null || (parsed.scheme != 'https' && parsed.scheme != 'http') || parsed.host.isEmpty) {
-      return false;
-    }
-    return parsed.path.toLowerCase().endsWith('.apk');
-  }
+  bool get supportsPrivacyModeDownload => _parseDirectApkUri(upstreamUrl) != null;
 
   @override
   bool operator ==(Object other) {
@@ -1019,21 +998,7 @@ class LocalizedText {
 
   /// Resolves the localized string for [locale], falling back to its base
   /// language tag, then `'en'`, then the first available value.
-  String resolve([String locale = defaultCatalogLocale]) {
-    final exact = values[locale];
-    if (exact != null) {
-      return exact;
-    }
-    final base = _baseLanguageTag(locale);
-    if (base != null && values.containsKey(base)) {
-      return values[base]!;
-    }
-    final english = values[defaultCatalogLocale];
-    if (english != null) {
-      return english;
-    }
-    return values.isEmpty ? '' : values.values.first;
-  }
+  String resolve([String locale = defaultCatalogLocale]) => _resolveLocalizedValue(values, locale) ?? '';
 
   @override
   bool operator ==(Object other) {
@@ -1079,21 +1044,7 @@ class LocalizedStringList {
 
   /// Resolves the localized list for [locale], falling back to its base
   /// language tag, then `'en'`, then the first available value.
-  List<String> resolve([String locale = defaultCatalogLocale]) {
-    final exact = values[locale];
-    if (exact != null) {
-      return exact;
-    }
-    final base = _baseLanguageTag(locale);
-    if (base != null && values.containsKey(base)) {
-      return values[base]!;
-    }
-    final english = values[defaultCatalogLocale];
-    if (english != null) {
-      return english;
-    }
-    return values.isEmpty ? const <String>[] : values.values.first;
-  }
+  List<String> resolve([String locale = defaultCatalogLocale]) => _resolveLocalizedValue(values, locale) ?? const <String>[];
 
   @override
   bool operator ==(Object other) {
@@ -1161,6 +1112,46 @@ bool _requireBool(Map<String, dynamic> json, String key) {
     return value;
   }
   throw FormatException('Missing or invalid bool field "$key".');
+}
+
+Uri? _parseDirectApkUri(String rawUrl, {bool throwOnInvalid = false}) {
+  final parsed = Uri.tryParse(rawUrl.trim());
+  final isHttp = parsed != null && (parsed.scheme == 'https' || parsed.scheme == 'http') && parsed.host.isNotEmpty;
+  if (!isHttp) {
+    if (throwOnInvalid) {
+      throw FormatException(
+        'Upstream URL is missing or invalid for Privacy Mode.',
+        rawUrl,
+      );
+    }
+    return null;
+  }
+  if (!parsed.path.toLowerCase().endsWith('.apk')) {
+    if (throwOnInvalid) {
+      throw FormatException(
+        'Upstream download is not a direct APK.',
+        rawUrl,
+      );
+    }
+    return null;
+  }
+  return parsed;
+}
+
+T? _resolveLocalizedValue<T>(Map<String, T> values, String locale) {
+  final exact = values[locale];
+  if (exact != null) {
+    return exact;
+  }
+  final base = _baseLanguageTag(locale);
+  if (base != null && values.containsKey(base)) {
+    return values[base];
+  }
+  final english = values[defaultCatalogLocale];
+  if (english != null) {
+    return english;
+  }
+  return values.isEmpty ? null : values.values.first;
 }
 
 Map<String, dynamic> _requireMap(Map<String, dynamic> json, String key) {

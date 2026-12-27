@@ -1089,11 +1089,7 @@ void main() {
       () async {
         final fakeServices = _FakeAppServices(
           canInstall: false,
-          device: const DeviceInfo(
-            supportedAbis: <String>[],
-            sdkInt: 0,
-            hasPServiceBridge: false,
-          ),
+          device: DeviceInfo.empty,
         );
         final fakeDownloader = _FakeApkDownloader(
           onDownload: (request) async => '/tmp/unused.apk',
