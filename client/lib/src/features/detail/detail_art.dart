@@ -1,33 +1,20 @@
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart' as catalog_presentation;
 import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
+
+export 'package:tshop/src/catalog/catalog_presentation.dart' show resolveCapabilityLabels, resolveDeprecatedLabel;
 
 const Color _fallbackBackdropColor = Color(0xFF3A4152);
 const double _washBlurSigma = 40;
 const double _washIconOpacity = 0.85;
 const double _washIconWidthFraction = 0.7;
-
-const List<String> _monthAbbreviations = <String>[
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 /// Resolved capability requirement for display on the app detail screen.
 @immutable
@@ -227,58 +214,17 @@ LinearGradient parseBackdropGradient(
   List<String> hexColors,
   double angleDegrees,
 ) {
-  final parsed = <Color>[
-    for (final raw in hexColors) ?_parseHexColor(raw),
-  ];
-  final colors = switch (parsed.length) {
-    0 => const <Color>[_fallbackBackdropColor, _fallbackBackdropColor],
-    1 => <Color>[parsed.first, parsed.first],
-    _ => parsed,
-  };
-
-  final radians = angleDegrees * math.pi / 180;
-  final direction = Alignment(math.sin(radians), -math.cos(radians));
-  return LinearGradient(
-    begin: -direction,
-    end: direction,
-    colors: colors,
+  return catalog_presentation.parseBackdropGradient(
+    hexColors,
+    angleDegrees,
+    fallbackColors: const <Color>[_fallbackBackdropColor, _fallbackBackdropColor],
   );
 }
 
 /// Formats a UTC or local release [date] as `"24 Sep 2026"`.
 String formatReleaseDate(DateTime date) {
-  final month = _monthAbbreviations[date.month - 1];
+  final month = catalog_presentation.shortMonthNames[date.month - 1];
   return '${date.day} $month ${date.year}';
-}
-
-/// Resolves machine-readable capability [tags] against catalog [definitions].
-List<String> resolveCapabilityLabels(
-  List<String> tags,
-  List<CatalogCapabilityTag> definitions,
-) {
-  if (tags.isEmpty) {
-    return const <String>[];
-  }
-  final byTag = <String, String>{
-    for (final def in definitions) def.tag: def.label.resolve(),
-  };
-  return List<String>.unmodifiable(<String>[
-    for (final tag in tags) byTag[tag] ?? tag,
-  ]);
-}
-
-/// Resolves the localized display label for [deprecatedCapabilityTag] against
-/// catalog [definitions], falling back to `'Deprecated'`.
-String resolveDeprecatedLabel(List<CatalogCapabilityTag> definitions) {
-  for (final def in definitions) {
-    if (def.tag == deprecatedCapabilityTag) {
-      final resolved = def.label.resolve().trim();
-      if (resolved.isNotEmpty) {
-        return resolved;
-      }
-    }
-  }
-  return 'Deprecated';
 }
 
 /// Resolves every required hardware capability in [requiredTags] against
@@ -324,22 +270,4 @@ String formatInstalledVersion(
     }
   }
   return 'v$versionCode';
-}
-
-Color? _parseHexColor(String raw) {
-  final cleaned = raw.trim().replaceFirst('#', '');
-  if (cleaned.length == 3) {
-    final expanded = cleaned.split('').map((c) => '$c$c').join();
-    final value = int.tryParse('FF$expanded', radix: 16);
-    return value == null ? null : Color(value);
-  }
-  if (cleaned.length == 6) {
-    final value = int.tryParse('FF$cleaned', radix: 16);
-    return value == null ? null : Color(value);
-  }
-  if (cleaned.length == 8) {
-    final value = int.tryParse(cleaned, radix: 16);
-    return value == null ? null : Color(value);
-  }
-  return null;
 }

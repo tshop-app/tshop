@@ -1,13 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/theme/widgets/tshop_chip.dart';
 import 'package:tshop/src/theme/widgets/tshop_detail_tile.dart';
-import 'package:tshop/src/theme/widgets/tshop_tile.dart';
+
+export 'package:tshop/src/catalog/catalog_presentation.dart'
+    show parseHexColor, parseTileAmbientTint, parseTileBackdrop, tileProgressForState, tileStatusForCatalogStatus;
 
 /// Viewport width below which Browse switches to the 4-row square shelf layout.
 const double browseCompactWidthBreakpoint = 660;
@@ -32,11 +32,6 @@ const double browseCompactTileGap = 7;
 
 /// Tile corner radius in dp on compact / square handheld screens.
 const double browseCompactTileRadius = 16;
-
-const List<Color> _defaultTileBackdropColors = <Color>[
-  Color(0xFF3A4152),
-  Color(0xFF232733),
-];
 
 /// Separators normalized during alias-keyword search matching so queries such
 /// as `"Game Cube"` match `"gamecube"`, `"dual screen"` matches `"dual-screen"`,
@@ -268,40 +263,6 @@ bool matchesBrowseQuery(
   );
 }
 
-/// Maps [AppCatalogStatus] to the visual [TileStatus] used by `TshopTile`.
-TileStatus tileStatusForCatalogStatus(AppCatalogStatus status) {
-  return switch (status) {
-    AppCatalogStatus.available || AppCatalogStatus.landing => TileStatus.available,
-    AppCatalogStatus.installed => TileStatus.installed,
-    AppCatalogStatus.updateAvailable => TileStatus.update,
-    AppCatalogStatus.otherSource => TileStatus.otherSource,
-    AppCatalogStatus.queued ||
-    AppCatalogStatus.downloading ||
-    AppCatalogStatus.verifying ||
-    AppCatalogStatus.installing => TileStatus.downloading,
-    AppCatalogStatus.awaitingConfirm => TileStatus.confirm,
-    AppCatalogStatus.failed => TileStatus.failed,
-  };
-}
-
-/// Computes the `0.0..1.0` progress fill rendered on a busy `TshopTile`.
-double tileProgressForState(ResolvedAppState state) {
-  return switch (state.status) {
-    AppCatalogStatus.downloading => (state.activeTask?.progress ?? 0).clamp(
-      0.0,
-      1.0,
-    ),
-    AppCatalogStatus.verifying || AppCatalogStatus.installing || AppCatalogStatus.awaitingConfirm => 1.0,
-    AppCatalogStatus.available ||
-    AppCatalogStatus.landing ||
-    AppCatalogStatus.installed ||
-    AppCatalogStatus.updateAvailable ||
-    AppCatalogStatus.otherSource ||
-    AppCatalogStatus.queued ||
-    AppCatalogStatus.failed => 0.0,
-  };
-}
-
 /// Builds the one-line summary shown in the Browse info strip for [state].
 String buildBrowseInfoSummary(
   ResolvedAppState state, {
@@ -331,9 +292,11 @@ TshopDetailBadge? buildBrowseDetailBadge(
     );
   }
   if (state.unmetHardwareCapabilities.isNotEmpty) {
-    final labels = <String>[
-      for (final tag in state.unmetHardwareCapabilities) _resolveCapabilityLabel(tag, catalog, locale: locale),
-    ];
+    final labels = resolveBrowseCapabilityLabels(
+      state.unmetHardwareCapabilities,
+      catalog,
+      locale: locale,
+    );
     return TshopDetailBadge('Needs ${labels.join(', ')}', tone: TshopChipTone.bad);
   }
 
@@ -430,55 +393,6 @@ BrowseDownloadSummary? buildDownloadSummary(
   return BrowseDownloadSummary(label: label, progress: progress, go: go);
 }
 
-/// Converts [CatalogTile] backdrop hex colors and CSS angle into a
-/// [LinearGradient] for `TshopTile`.
-LinearGradient parseTileBackdrop(CatalogTile tile) {
-  final parsed = <Color>[
-    for (final raw in tile.backdropColors) ?parseHexColor(raw),
-  ];
-  final colors = switch (parsed.length) {
-    0 => _defaultTileBackdropColors,
-    1 => <Color>[parsed.first, parsed.first],
-    _ => parsed,
-  };
-
-  final radians = tile.backdropAngle * math.pi / 180;
-  final direction = Alignment(math.sin(radians), -math.cos(radians));
-  return LinearGradient(begin: -direction, end: direction, colors: colors);
-}
-
-/// Returns the lead backdrop color from [tile] for subtle ambient wallpaper
-/// tinting, or `null` when no valid hex color is specified.
-Color? parseTileAmbientTint(CatalogTile tile) {
-  for (final raw in tile.backdropColors) {
-    final color = parseHexColor(raw);
-    if (color != null) {
-      return color;
-    }
-  }
-  return null;
-}
-
-/// Safely parses a CSS hex color string (`#RGB`, `#RRGGBB`, or `#AARRGGBB`)
-/// into a [Color], returning `null` when malformed.
-Color? parseHexColor(String value) {
-  var hex = value.trim();
-  if (hex.startsWith('#')) {
-    hex = hex.substring(1);
-  }
-  if (hex.length == 3) {
-    hex = '${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}';
-  }
-  if (hex.length == 6) {
-    hex = 'FF$hex';
-  }
-  if (hex.length != 8) {
-    return null;
-  }
-  final parsed = int.tryParse(hex, radix: 16);
-  return parsed == null ? null : Color(parsed);
-}
-
 TshopDetailBadge? _buildDetailSizeBadge(ResolvedAppState state) {
   final sizeLabel = _resolveVariantSizeLabel(state);
   if (sizeLabel == null) {
@@ -528,17 +442,10 @@ String resolveDeprecatedCapabilityLabel(
   CatalogDocument? catalog, {
   String locale = defaultCatalogLocale,
 }) {
-  if (catalog != null) {
-    for (final def in catalog.capabilityTags) {
-      if (def.tag == deprecatedCapabilityTag) {
-        final resolved = def.label.resolve(locale).trim();
-        if (resolved.isNotEmpty) {
-          return resolved;
-        }
-      }
-    }
-  }
-  return 'Deprecated';
+  return resolveDeprecatedLabel(
+    catalog?.capabilityTags ?? const <CatalogCapabilityTag>[],
+    locale: locale,
+  );
 }
 
 /// Resolves localized display labels for capability [tags] against [catalog].
@@ -547,28 +454,11 @@ List<String> resolveBrowseCapabilityLabels(
   CatalogDocument? catalog, {
   String locale = defaultCatalogLocale,
 }) {
-  if (tags.isEmpty) {
-    return const <String>[];
-  }
-  if (catalog == null) {
-    return tags;
-  }
-  return <String>[
-    for (final tag in tags) _resolveCapabilityLabel(tag, catalog, locale: locale),
-  ];
-}
-
-String _resolveCapabilityLabel(
-  String tag,
-  CatalogDocument catalog, {
-  required String locale,
-}) {
-  for (final def in catalog.capabilityTags) {
-    if (def.tag == tag) {
-      return def.label.resolve(locale);
-    }
-  }
-  return tag;
+  return resolveCapabilityLabels(
+    tags,
+    catalog?.capabilityTags ?? const <CatalogCapabilityTag>[],
+    locale: locale,
+  );
 }
 
 InstallTask _selectLeadTask(List<InstallTask> active) {

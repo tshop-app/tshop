@@ -317,7 +317,7 @@ class _DetailTileIcon extends StatelessWidget {
       ],
     );
     if (!dim && busy) {
-      art = ColorFiltered(colorFilter: _detailSaturate(0.7, 0.82), child: art);
+      art = ColorFiltered(colorFilter: tileSaturationFilter(0.7, 0.82), child: art);
     }
 
     Widget iconBox = SizedBox.square(
@@ -351,7 +351,7 @@ class _DetailTileIcon extends StatelessWidget {
       iconBox = Opacity(
         opacity: 0.48,
         child: ColorFiltered(
-          colorFilter: _detailSaturate(0),
+          colorFilter: tileSaturationFilter(0),
           child: iconBox,
         ),
       );
@@ -369,9 +369,9 @@ class _DetailTileIcon extends StatelessWidget {
       case TileStatus.update:
         return [_mark(tokens, _DetailMarkKind.update)];
       case TileStatus.downloading:
-        return [_DetailProgressBar(value: progress)];
+        return [TshopTileProgressOverlay(value: progress, inset: 5, height: 5)];
       case TileStatus.confirm:
-        return const [_DetailProgressBar(value: 1, done: true)];
+        return const [TshopTileProgressOverlay(value: 1, done: true, inset: 5, height: 5)];
       case TileStatus.failed:
         return [_mark(tokens, _DetailMarkKind.failed)];
       case TileStatus.otherSource:
@@ -407,38 +407,6 @@ class _DetailTileIcon extends StatelessWidget {
   }
 }
 
-class _DetailProgressBar extends StatelessWidget {
-  const _DetailProgressBar({required this.value, this.done = false});
-
-  final double value;
-  final bool done;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: 5,
-      right: 5,
-      bottom: 5,
-      height: 5,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0x8C0A0E18),
-          borderRadius: BorderRadius.circular(TshopMetrics.pillRadius),
-          border: Border.all(
-            color: const Color(0xD9FFFFFF),
-            width: 1.5,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(TshopMetrics.pillRadius),
-          child: TshopProgressFill(value: value, done: done),
-        ),
-      ),
-    );
-  }
-}
-
 class _DetailBadgeView extends StatelessWidget {
   const _DetailBadgeView({required this.badge});
 
@@ -460,21 +428,7 @@ class _DetailBadgeView extends StatelessWidget {
       );
     }
 
-    final (fill, ink) = switch (tone) {
-      TshopChipTone.plain => (tokens.chip, tokens.ink2),
-      TshopChipTone.good => (
-        TshopBrand.good.withValues(alpha: 0.14),
-        tokens.goodInk,
-      ),
-      TshopChipTone.accent => (
-        TshopBrand.accent.withValues(alpha: 0.16),
-        tokens.accentInk,
-      ),
-      TshopChipTone.bad => (
-        TshopBrand.bad.withValues(alpha: 0.14),
-        tokens.badInk,
-      ),
-    };
+    final (fill, ink) = TshopChip.colorsForTone(tone, tokens);
     return Container(
       height: 18,
       padding: const EdgeInsets.symmetric(horizontal: 7),
@@ -496,26 +450,4 @@ class _DetailBadgeView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// CSS `saturate(s) brightness(b)` as a colour matrix.
-ColorFilter _detailSaturate(double s, [double b = 1]) {
-  return ColorFilter.matrix([
-    (0.213 + 0.787 * s) * b,
-    (0.715 - 0.715 * s) * b,
-    (0.072 - 0.072 * s) * b,
-    0,
-    0, //
-    (0.213 - 0.213 * s) * b,
-    (0.715 + 0.285 * s) * b,
-    (0.072 - 0.072 * s) * b,
-    0,
-    0, //
-    (0.213 - 0.213 * s) * b,
-    (0.715 - 0.715 * s) * b,
-    (0.072 + 0.928 * s) * b,
-    0,
-    0, //
-    0, 0, 0, 1, 0,
-  ]);
 }

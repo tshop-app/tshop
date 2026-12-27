@@ -85,9 +85,10 @@ class BrowseTopBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                _InteractiveSearchPill(
+                TshopSearchPill(
                   query: activeQuery,
                   compact: compact,
+                  pillKey: const ValueKey<String>('browse-search-pill'),
                   onTap: isActive ? onClearSearch : onOpenSearch,
                 ),
                 ExcludeSemantics(
@@ -513,70 +514,6 @@ class BrowseSearchOverlay extends HookWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _InteractiveSearchPill extends StatelessWidget {
-  const _InteractiveSearchPill({
-    required this.query,
-    required this.compact,
-    this.onTap,
-  });
-
-  final String query;
-  final bool compact;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tshop;
-    final active = query.isNotEmpty;
-    final ink = active ? tokens.card : tokens.ink2;
-    final style = Theme.of(context).textTheme.labelMedium?.copyWith(color: ink);
-
-    return Semantics(
-      button: true,
-      label: active ? 'Clear search $query' : 'Search catalog',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          key: const ValueKey<String>('browse-search-pill'),
-          onTap: onTap,
-          child: Container(
-            height: 28,
-            padding: EdgeInsets.only(left: 5, right: active ? 4 : 6),
-            decoration: BoxDecoration(
-              color: active ? tokens.ink : tokens.chip,
-              borderRadius: BorderRadius.circular(TshopMetrics.pillRadius),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: active
-                  ? <Widget>[
-                      Icon(Icons.search_rounded, size: 16, color: ink),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: compact ? 96 : 140,
-                        ),
-                        child: Text(
-                          query,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                      ),
-                      const PadGlyph(PadButton.x),
-                    ]
-                  : <Widget>[
-                      const PadGlyph(PadButton.y),
-                      Text('Search', style: style),
-                    ],
-            ),
-          ),
-        ),
       ),
     );
   }

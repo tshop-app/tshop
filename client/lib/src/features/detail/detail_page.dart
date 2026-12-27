@@ -12,6 +12,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
+import 'package:tshop/src/community/community_links.dart';
 import 'package:tshop/src/config/tshop_config.dart';
 import 'package:tshop/src/features/detail/detail_art.dart';
 import 'package:tshop/src/features/detail/detail_primary_action.dart';
@@ -24,6 +25,7 @@ import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -31,7 +33,6 @@ import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_tile.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 const double _compactWidthBreakpoint = 660;
 const double _wideHeaderTopExpanded = 66;
@@ -82,7 +83,7 @@ const BoxShadow _detailTileDropShadow = BoxShadow(
 );
 
 /// Callback invoked when [DetailPage] launches an external URL.
-typedef UrlLauncherCallback = Future<bool> Function(Uri uri);
+typedef UrlLauncherCallback = ExternalUrlLauncher;
 
 /// Returns whether this build is running in a mobile Android web browser.
 bool isMobileAndroidWeb({
@@ -223,7 +224,7 @@ class DetailPage extends HookConsumerWidget {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/');
+        context.go(AppRoutes.home);
       }
     }
 
@@ -232,7 +233,7 @@ class DetailPage extends HookConsumerWidget {
       if (uri == null || !uri.hasScheme) {
         return false;
       }
-      final launcher = onLaunchUrl ?? _defaultLaunchUrl;
+      final launcher = onLaunchUrl ?? ref.read<ExternalUrlLauncher>(externalUrlLauncherProvider);
       try {
         return await launcher(uri);
       } on Object catch (error, stackTrace) {
@@ -248,9 +249,9 @@ class DetailPage extends HookConsumerWidget {
             case GamepadAction.back:
               goBack();
             case GamepadAction.tabPrev:
-              context.go('/settings');
+              context.go(AppRoutes.settings);
             case GamepadAction.tabNext:
-              context.go('/library');
+              context.go(AppRoutes.library);
             case GamepadAction.up:
             case GamepadAction.down:
             case GamepadAction.left:
@@ -266,7 +267,7 @@ class DetailPage extends HookConsumerWidget {
           libraryCount: libraryCount,
           online: online,
           message: catalogAsync.isLoading ? 'Loading app details…' : 'App not found in the catalog.',
-          onDestination: (dest) => _navigateToDestination(context, dest),
+          onDestination: (dest) => AppRoutes.goToDestination(context, dest),
           onBack: goBack,
         ),
       );
@@ -347,7 +348,7 @@ class DetailPage extends HookConsumerWidget {
     }
 
     void handleGoToLibrary() {
-      context.go('/library');
+      context.go(AppRoutes.library);
     }
 
     void handleOpenSettings() {
@@ -484,9 +485,9 @@ class DetailPage extends HookConsumerWidget {
         case GamepadAction.menu:
           break;
         case GamepadAction.tabPrev:
-          context.go('/settings');
+          context.go(AppRoutes.settings);
         case GamepadAction.tabNext:
-          context.go('/library');
+          context.go(AppRoutes.library);
         case GamepadAction.searchOrRetry:
           if (canUninstall) {
             handleUninstall();
@@ -555,7 +556,7 @@ class DetailPage extends HookConsumerWidget {
                         destination: TshopDestination.browse,
                         libraryCount: libraryCount,
                         online: online,
-                        onDestination: (dest) => _navigateToDestination(context, dest),
+                        onDestination: (dest) => AppRoutes.goToDestination(context, dest),
                       ),
                     ),
                     Expanded(
@@ -1750,24 +1751,6 @@ class _DetailStatusScaffold extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-Future<bool> _defaultLaunchUrl(Uri uri) {
-  return launchUrl(uri, mode: LaunchMode.externalApplication);
-}
-
-void _navigateToDestination(
-  BuildContext context,
-  TshopDestination destination,
-) {
-  switch (destination) {
-    case TshopDestination.browse:
-      context.go('/');
-    case TshopDestination.library:
-      context.go('/library');
-    case TshopDestination.settings:
-      context.go('/settings');
   }
 }
 

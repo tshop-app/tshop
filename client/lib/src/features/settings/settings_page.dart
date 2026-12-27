@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/community/community_links.dart';
 import 'package:tshop/src/community/community_widgets.dart';
@@ -23,25 +23,9 @@ import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 import 'package:tshop/src/theme/widgets/tshop_surfaces.dart';
 import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
 
-const String _libraryPath = '/library';
-const String _settingsPath = '/settings';
 const double _settingsMaxWidth = 760;
 const double _policyColumnsBreakpoint = 520;
 const double _focusScrollRevealPadding = 16;
-const List<String> _shortMonths = <String>[
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 /// Callback invoked when [SettingsPage] opens an external URL.
 typedef SettingsUrlLauncher = ExternalUrlLauncher;
@@ -175,7 +159,7 @@ class SettingsPage extends HookConsumerWidget {
         onDestination!(destination);
         return;
       }
-      _navigateToDestination(context, destination);
+      AppRoutes.goToDestination(context, destination);
     }
 
     void setPrivacyMode(bool enabled) {
@@ -548,23 +532,7 @@ class _SettingsSectionCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 2,
-                children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        indent: 14,
-                        endIndent: 14,
-                        color: rows[i].focused || rows[i - 1].focused ? Colors.transparent : tokens.hairline,
-                      ),
-                    rows[i],
-                  ],
-                ],
-              ),
+              child: TshopSettingsRowList(rows: rows),
             ),
           ],
         ],
@@ -757,23 +725,7 @@ class _PrivacyPolicyCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 2,
-                children: [
-                  for (var i = 0; i < trailingRows.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        indent: 14,
-                        endIndent: 14,
-                        color: trailingRows[i].focused || trailingRows[i - 1].focused ? Colors.transparent : tokens.hairline,
-                      ),
-                    trailingRows[i],
-                  ],
-                ],
-              ),
+              child: TshopSettingsRowList(rows: trailingRows),
             ),
           ],
         ],
@@ -833,22 +785,8 @@ String _formatCatalogTimestamp(DateTime? generatedAt) {
     return 'Not loaded';
   }
   final utc = generatedAt.toUtc();
-  final month = _shortMonths[utc.month - 1];
+  final month = shortMonthNames[utc.month - 1];
   final hour = utc.hour.toString().padLeft(2, '0');
   final minute = utc.minute.toString().padLeft(2, '0');
   return '${utc.day} $month ${utc.year}, $hour:$minute UTC';
-}
-
-void _navigateToDestination(
-  BuildContext context,
-  TshopDestination destination,
-) {
-  switch (destination) {
-    case TshopDestination.browse:
-      context.go(AppRoutes.home);
-    case TshopDestination.library:
-      context.go(_libraryPath);
-    case TshopDestination.settings:
-      context.go(_settingsPath);
-  }
 }

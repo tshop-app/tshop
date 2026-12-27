@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -227,26 +230,10 @@ class _TshopTopBarState extends State<TshopTopBar> with TickerProviderStateMixin
           ),
           const PadGlyph(PadButton.r),
           const Spacer(),
-          if (widget.showSearch) _SearchPill(query: widget.query),
+          if (widget.showSearch) TshopSearchPill(query: widget.query),
           Padding(
             padding: const EdgeInsets.only(left: 6, right: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                TshopWifiGlyph(online: widget.online),
-                Text(
-                  widget.time,
-                  style: ui?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                CustomPaint(
-                  size: const Size(22, 12),
-                  painter: _BatteryPainter(tokens.ink2),
-                ),
-              ],
-            ),
+            child: TshopStatusCluster(online: widget.online, time: widget.time),
           ),
         ],
       ),
@@ -454,6 +441,71 @@ class TshopLogo extends StatelessWidget {
   }
 }
 
+/// Compact Wi-Fi, clock, and battery status cluster shared by the top bar and
+/// full-screen overlays.
+class TshopStatusCluster extends StatelessWidget {
+  /// Creates a status cluster.
+  const TshopStatusCluster({
+    required this.online,
+    required this.time,
+    super.key,
+  });
+
+  /// Whether the app is currently online.
+  final bool online;
+
+  /// Formatted clock text.
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tshop;
+    final ui = Theme.of(context).textTheme.labelMedium;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        TshopWifiGlyph(online: online),
+        Text(
+          time,
+          style: ui?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        CustomPaint(
+          size: const Size(22, 12),
+          painter: _BatteryPainter(tokens.ink2),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hook returning a 12-hour formatted local clock string refreshed every 30 s.
+String useTshopClockText({bool enabled = true}) {
+  final formatted = useState<String>(formatTshopClock(DateTime.now()));
+  useEffect(() {
+    if (!enabled) {
+      return null;
+    }
+    final timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final next = formatTshopClock(DateTime.now());
+      if (next != formatted.value) {
+        formatted.value = next;
+      }
+    });
+    return timer.cancel;
+  }, <Object?>[enabled]);
+  return formatted.value;
+}
+
+/// Formats [now] into the 12-hour `h:mm` string displayed in [TshopStatusCluster].
+String formatTshopClock(DateTime now) {
+  final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
+  final minute = now.minute.toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
+
 /// Pixel Wi-Fi fan; greys out and gains a red × when offline.
 class TshopWifiGlyph extends StatelessWidget {
   /// Creates the glyph.
@@ -474,20 +526,39 @@ class TshopWifiGlyph extends StatelessWidget {
   }
 }
 
-class _SearchPill extends StatelessWidget {
-  const _SearchPill({this.query});
+/// Search trigger / active-query pill rendered in the top bar.
+class TshopSearchPill extends StatelessWidget {
+  /// Creates a search pill.
+  const TshopSearchPill({
+    super.key,
+    this.query,
+    this.compact = false,
+    this.pillKey,
+    this.onTap,
+  });
 
+  /// Active search query; when non-empty the pill switches to active ink.
   final String? query;
+
+  /// Uses a narrower max width for compact square viewports.
+  final bool compact;
+
+  /// Optional key attached to the interactive gesture detector.
+  final Key? pillKey;
+
+  /// Called when tapped.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tshop;
-    final active = query != null && query!.isNotEmpty;
+    final trimmed = query?.trim() ?? '';
+    final active = trimmed.isNotEmpty;
     final ink = active ? tokens.card : tokens.ink2;
     final style = Theme.of(context).textTheme.labelMedium?.copyWith(
       color: ink,
     );
-    return Container(
+    final pill = Container(
       height: 28,
       padding: EdgeInsets.only(left: 5, right: active ? 4 : 6),
       decoration: BoxDecoration(
@@ -501,9 +572,9 @@ class _SearchPill extends StatelessWidget {
             ? [
                 Icon(Icons.search_rounded, size: 16, color: ink),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
+                  constraints: BoxConstraints(maxWidth: compact ? 96 : 140),
                   child: Text(
-                    query!,
+                    trimmed,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: style,
@@ -515,6 +586,21 @@ class _SearchPill extends StatelessWidget {
                 const PadGlyph(PadButton.y),
                 Text('Search', style: style),
               ],
+      ),
+    );
+    if (onTap == null && pillKey == null) {
+      return pill;
+    }
+    return Semantics(
+      button: true,
+      label: active ? 'Clear search $trimmed' : 'Search catalog',
+      child: MouseRegion(
+        cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+        child: GestureDetector(
+          key: pillKey,
+          onTap: onTap,
+          child: pill,
+        ),
       ),
     );
   }

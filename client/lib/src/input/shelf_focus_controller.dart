@@ -56,18 +56,6 @@ final class ShelfSection {
     return math.min(safeRows, remaining);
   }
 
-  /// Returns the item id at [column] and [row], clamping both within bounds,
-  /// or `null` if this section is empty.
-  String? itemAt({required int column, required int row}) {
-    if (itemIds.isEmpty) {
-      return null;
-    }
-    final clampedCol = column.clamp(0, lastColumn);
-    final colHeight = rowsInColumn(clampedCol);
-    final clampedRow = row.clamp(0, colHeight - 1);
-    return itemIds[clampedCol * safeRows + clampedRow];
-  }
-
   @override
   bool operator ==(Object other) {
     return identical(this, other) || (other is ShelfSection && other.id == id && other.rows == rows && listEquals(other.itemIds, itemIds));
@@ -511,4 +499,19 @@ _ShelfCursor? _findNearestCursor(
   }
 
   return _firstCursor(sections);
+}
+
+/// Builds a compact structural signature of [sections] for hook dependency keys.
+String shelfSectionsSignature(List<ShelfSection> sections) {
+  final buffer = StringBuffer();
+  for (final section in sections) {
+    buffer
+      ..write(section.id)
+      ..write(':')
+      ..write(section.rows)
+      ..write('=')
+      ..write(section.itemIds.join(','))
+      ..write(';');
+  }
+  return buffer.toString();
 }

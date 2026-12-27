@@ -39,11 +39,6 @@ const double _stripHorizontalPadding = 14;
 const double _scrollRevealPadding = 24;
 const double _detailScrollRevealTopPadding = 48;
 const double _detailScrollRevealBottomPadding = 16;
-const DeviceInfo _fallbackDeviceInfo = DeviceInfo(
-  supportedAbis: <String>[],
-  sdkInt: 0,
-  hasPServiceBridge: false,
-);
 
 /// Active layout presentation for the Browse storefront screen.
 enum BrowseViewMode {
@@ -129,7 +124,7 @@ class BrowsePage extends HookConsumerWidget {
     final installQueue = ref.watch(installQueueProvider);
     final deviceInfo = ref.watch(
       deviceInfoProvider.select(
-        (asyncState) => asyncState.value ?? _fallbackDeviceInfo,
+        (asyncState) => asyncState.value ?? DeviceInfo.empty,
       ),
     );
     final metCapabilities = ref.watch(
@@ -158,7 +153,7 @@ class BrowsePage extends HookConsumerWidget {
     useListenable(focusController);
     useListenable(detailFocusController);
 
-    final clockText = _useClockText(enabled: !embedded);
+    final clockText = useTshopClockText(enabled: !embedded);
     final locale = _localeTagOf(context);
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final compact = viewportWidth < browseCompactWidthBreakpoint;
@@ -232,7 +227,7 @@ class BrowsePage extends HookConsumerWidget {
 
     final latestSections = useRef<List<ShelfSection>>(sections)..value = sections;
     final latestDetailSections = useRef<List<GridGroupSection>>(detailSections)..value = detailSections;
-    final sectionsSignature = _sectionsSignature(sections);
+    final sectionsSignature = shelfSectionsSignature(sections);
     final detailSectionsSignature = _detailSectionsSignature(detailSections);
     useEffect(() {
       if (listEquals(focusController.sections, sections)) {
@@ -326,14 +321,7 @@ class BrowsePage extends HookConsumerWidget {
         onDestination!(destination);
         return;
       }
-      switch (destination) {
-        case TshopDestination.browse:
-          context.go('/');
-        case TshopDestination.library:
-          context.go('/library');
-        case TshopDestination.settings:
-          context.go('/settings');
-      }
+      AppRoutes.goToDestination(context, destination);
     }
 
     void openEntryDetail(CatalogEntry entry) {
@@ -412,7 +400,7 @@ class BrowsePage extends HookConsumerWidget {
         case GamepadAction.down:
         case GamepadAction.left:
         case GamepadAction.right:
-          final direction = _directionForAction(action);
+          final direction = action.directionalOffset;
           final moved = switch (viewMode) {
             BrowseViewMode.grid => () {
               if (!listEquals(focusController.sections, latestSections.value)) {
@@ -1124,14 +1112,6 @@ TshopInfoStrip _buildInfoStrip({
   );
 }
 
-Offset _directionForAction(GamepadAction action) => switch (action) {
-  GamepadAction.left => const Offset(-1, 0),
-  GamepadAction.right => const Offset(1, 0),
-  GamepadAction.up => const Offset(0, -1),
-  GamepadAction.down => const Offset(0, 1),
-  _ => Offset.zero,
-};
-
 List<LegendItem> _buildLegendHints({
   required bool isInitialLoading,
   required bool isOfflineEmpty,
@@ -1231,20 +1211,6 @@ void _ensureTileVisible({
   }
 }
 
-String _sectionsSignature(List<ShelfSection> sections) {
-  final buffer = StringBuffer();
-  for (final section in sections) {
-    buffer
-      ..write(section.id)
-      ..write(':')
-      ..write(section.rows)
-      ..write('=')
-      ..write(section.itemIds.join(','))
-      ..write(';');
-  }
-  return buffer.toString();
-}
-
 void _ensureDetailTileVisible({
   required GlobalKey? tileKey,
   required GlobalKey listKey,
@@ -1304,27 +1270,4 @@ String _detailSectionsSignature(List<GridGroupSection> sections) {
 String _localeTagOf(BuildContext context) {
   final locale = Localizations.maybeLocaleOf(context);
   return locale?.toLanguageTag() ?? defaultCatalogLocale;
-}
-
-String _useClockText({bool enabled = true}) {
-  final formatted = useState<String>(_formatClock(DateTime.now()));
-  useEffect(() {
-    if (!enabled) {
-      return null;
-    }
-    final timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final next = _formatClock(DateTime.now());
-      if (next != formatted.value) {
-        formatted.value = next;
-      }
-    });
-    return timer.cancel;
-  }, <Object?>[enabled]);
-  return formatted.value;
-}
-
-String _formatClock(DateTime now) {
-  final hour = now.hour % 12 == 0 ? 12 : now.hour % 12;
-  final minute = now.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
 }

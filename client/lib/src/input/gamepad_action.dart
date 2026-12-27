@@ -57,6 +57,21 @@ enum GamepadAction {
     GamepadAction.tabNext ||
     GamepadAction.menu => false,
   };
+
+  /// Unit directional vector for D-pad navigation, or [Offset.zero] otherwise.
+  Offset get directionalOffset => switch (this) {
+    GamepadAction.left => const Offset(-1, 0),
+    GamepadAction.right => const Offset(1, 0),
+    GamepadAction.up => const Offset(0, -1),
+    GamepadAction.down => const Offset(0, 1),
+    GamepadAction.confirm ||
+    GamepadAction.back ||
+    GamepadAction.secondary ||
+    GamepadAction.searchOrRetry ||
+    GamepadAction.tabPrev ||
+    GamepadAction.tabNext ||
+    GamepadAction.menu => Offset.zero,
+  };
 }
 
 /// Result of processing a [KeyEvent] through [GamepadActionMapper].
@@ -130,9 +145,6 @@ final class GamepadActionMapper {
 
   /// Physical keys currently tracked as held down.
   Set<PhysicalKeyboardKey> get pressedPhysicalKeys => Set<PhysicalKeyboardKey>.unmodifiable(_pressedPhysicalKeys);
-
-  /// Currently held directional hat action, if any.
-  GamepadAction? get activeHatAction => _activeHatAction;
 
   /// Maps a single [KeyEvent] to a [GamepadAction], or `null` when ignored,
   /// released, or suppressed by cooldown / non-repeat rules.

@@ -15,6 +15,7 @@ import 'package:tshop/src/images/app_image_cache.dart';
 import 'package:tshop/src/images/resilient_image_provider.dart';
 import 'package:tshop/src/input/gamepad_action.dart';
 import 'package:tshop/src/input/gamepad_scope.dart';
+import 'package:tshop/src/routing/app_routes.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
@@ -113,7 +114,7 @@ class ScreenshotViewerPage extends HookConsumerWidget {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/app/$packageName');
+        context.go(AppRoutes.detailByPackage(packageName));
       }
     }
 
@@ -271,7 +272,7 @@ class ScreenshotViewerPage extends HookConsumerWidget {
                           const SizedBox(width: 10),
                           _ViewerFrostedPill(
                             horizontalPadding: 10,
-                            child: _ViewerStatusCluster(
+                            child: TshopStatusCluster(
                               online: !isOffline,
                               time: time,
                             ),
@@ -442,39 +443,6 @@ class _ViewerFrostedPill extends StatelessWidget {
   }
 }
 
-class _ViewerStatusCluster extends StatelessWidget {
-  const _ViewerStatusCluster({
-    required this.online,
-    required this.time,
-  });
-
-  final bool online;
-  final String time;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tshop;
-    final style = Theme.of(context).textTheme.labelMedium;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        TshopWifiGlyph(online: online),
-        Text(
-          time,
-          style: style?.copyWith(
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-          ),
-        ),
-        CustomPaint(
-          size: const Size(22, 12),
-          painter: _ViewerBatteryPainter(tokens.ink2),
-        ),
-      ],
-    );
-  }
-}
-
 class _ViewerArrowButton extends StatelessWidget {
   const _ViewerArrowButton({
     required this.button,
@@ -562,34 +530,4 @@ class _ViewerDotPager extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ViewerBatteryPainter extends CustomPainter {
-  _ViewerBatteryPainter(this.ink);
-
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fill = Paint()..color = ink;
-    canvas
-      ..drawRRect(
-        RRect.fromLTRBR(0.75, 1.25, 18.75, 10.75, const Radius.circular(3)),
-        Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      )
-      ..drawRRect(
-        RRect.fromLTRBR(19.5, 4, 21.5, 8, const Radius.circular(1)),
-        fill,
-      )
-      ..drawRRect(
-        RRect.fromLTRBR(3, 3.5, 14, 8.5, const Radius.circular(1.5)),
-        fill,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_ViewerBatteryPainter oldDelegate) => oldDelegate.ink != ink;
 }
