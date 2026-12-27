@@ -68,6 +68,7 @@
       "!/app/",
       "!/app/assets/*",
       "!/app/canvaskit/*",
+      "!/app/fallback-fonts/*",
       "!/app/icons/*",
       "!/app/main.dart.js",
       "!/app/flutter_bootstrap.js",

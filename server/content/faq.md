@@ -2,13 +2,11 @@
 
 ### Is tShop free? Are there ads or accounts?
 
-Yes - tShop is completely free and open-source software (licensed under AGPL-3.0). Ordinary users do not need an account, and there are no ads or tracking SDKs. You can inspect the [source code on GitHub](https://github.com/tshop-app/tshop) or check out the aggregate download and install-failure counts on [Stats](/stats).
+Yes - tShop is free and open-source software (AGPL-3.0), with no ads or account required. The [source code is on GitHub](https://github.com/tshop-app/tshop).
 
-### Does that mean tShop never keeps personal information?
+### What data does tShop collect?
 
-No. Our application analytics do not explicitly save IP addresses or user-agent strings, but Cloudflare request logs and optional diagnostic text can contain them. Crash reports are sent only if you choose to send them; app suggestions can include an optional reply email, and support messages include what you send us.
-
-The website's Flutter app preview also loads renderer resources from Google's `gstatic.com` CDN, and upstream hosts receive your APK download requests in Privacy Mode. These are not ad trackers. See the [Privacy Policy](/privacy) and [Security FAQ](/security-faq) for the details, including daily cleanup of crash reports once they are 30 days old.
+Aggregate download and install-failure counts, plus information you choose to send in crash reports, suggestions, or support messages. Our analytics do not explicitly save IP addresses or user-agent strings, but logs and diagnostic reports can contain them. See the [Privacy Policy](/privacy).
 
 ### Where are the ROMs / BIOS files / games?
 
@@ -80,7 +78,7 @@ There aren't many requirements in order to be included, but a few are important 
 
 ### I love this! How can I suggest a new app to add?
 
-Use the [Suggest a new app](/suggest) page! You can give us the app's name, homepage or repository URL, and tell us what makes it cool, and we'll have a look. A reply email is optional; the submission is stored and may also be forwarded to our support mailbox, as described in the [Privacy Policy](/privacy).
+Use the [Suggest a new app](/suggest) page! Give us the app's name, URL, and what makes it cool. A reply email is optional.
 
 ### I'm the author of an app and I hate this! How can I get my app removed?
 

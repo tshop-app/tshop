@@ -234,6 +234,11 @@ published Staging APK.
 
 ### Staging pipeline (active — `.github/workflows/client.yml`)
 
+Web builds use `client/scripts/build-web.sh` to bundle the Flutter renderer and
+the pinned SDK's complete fallback-font set, including license notices. Fonts
+are fetched at build time and cached under `client/.dart_tool/web_fonts`; the
+browser loads renderer assets and any needed fonts from the app's own origin.
+
 ```mermaid
 flowchart LR
   prEvent["PR / Push to main"] --> checkBuild["Job: check-and-build\nformat, analyze, test, web,\nbuild staging APK"]
@@ -247,7 +252,7 @@ flowchart LR
 1. **`check-and-build` (runs on PRs, pushes to `main`, and `workflow_dispatch`):**
    - Checks out with `fetch-depth: 0` so `versionCode` equals the git commit count.
    - Runs `./dartw format --set-exit-if-changed .`, `./flutterw analyze --fatal-infos`,
-     `./flutterw test`, and `./flutterw build web --no-wasm-dry-run`.
+     `./flutterw test`, and `bash ./scripts/build-web.sh --no-wasm-dry-run`.
    - Builds `./flutterw build apk --release --dart-define=TSHOP_CHANNEL=staging`
      signed with `ANDROID_KEYSTORE_*` (falling back to debug signing on fork PRs).
    - Uploads `tshop-staging-android-apk` artifact.
