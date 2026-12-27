@@ -43,7 +43,7 @@ const STALE_CANDIDATE_GC_GRACE_DAYS = 7;
 const APP_RELEASES_KEEP_COUNT = 10;
 const CLIENT_RELEASES_KEEP_COUNT = 10;
 const CATALOG_SNAPSHOTS_KEEP_COUNT = 10;
-const BACKUP_DAYS_KEEP_COUNT = 30;
+const BACKUP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const CRASH_REPORTS_GC_PREVIEW_LIMIT = 200;
 
 const SELECT_EXPIRED_CRASH_REPORTS_COUNT_SQL = `SELECT COUNT(*) AS count
@@ -58,6 +58,10 @@ LIMIT ?`;
 
 const DELETE_EXPIRED_CRASH_REPORTS_SQL = `DELETE FROM crash_reports
 WHERE created_at <= ?`;
+
+const SCRUB_CRASH_DELETION_AUDIT_SQL = `UPDATE audit_log
+SET diff_json = '{}'
+WHERE action = 'crash_report.delete' AND diff_json != '{}'`;
 
 const SELECT_GC_CANDIDATES_SQL = `SELECT
   rv.id AS variant_id,
@@ -225,6 +229,23 @@ export async function handleRunGc(
   const nowMs = Date.parse(now);
   const staleCutoff = addDaysIso(now, -STALE_CANDIDATE_GC_GRACE_DAYS);
   const crashReportCutoff = addDaysIso(now, -CRASH_REPORT_RETENTION_DAYS);
+  const [expiredCrashCountRow, expiredCrashRows] = await Promise.all([
+    queryOne<{ count: number }>(
+      env.CATALOG_DB,
+      SELECT_EXPIRED_CRASH_REPORTS_COUNT_SQL,
+      [crashReportCutoff],
+    ),
+    queryAll<CrashReportGcDbRow>(
+      env.CATALOG_DB,
+      SELECT_EXPIRED_CRASH_REPORTS_PREVIEW_SQL,
+      [crashReportCutoff, CRASH_REPORTS_GC_PREVIEW_LIMIT],
+    ),
+  ]);
+  // Retention must not depend on unrelated catalog or object cleanup succeeding.
+  if (!dryRun) {
+    await deleteExpiredCrashReports(env.CATALOG_DB, crashReportCutoff);
+  }
+
   const candidateRows = await queryAll<GcCandidateDbRow>(
     env.CATALOG_DB,
     SELECT_GC_CANDIDATES_SQL,
@@ -283,8 +304,6 @@ export async function handleRunGc(
     prunedCatalogKeys,
     prunedBackupKeys,
     orphanedAssetKeys,
-    expiredCrashCountRow,
-    expiredCrashRows,
   ] = await Promise.all([
     findOrphanedApkKeys(
       env.APKS_BUCKET,
@@ -297,21 +316,11 @@ export async function handleRunGc(
       env.ASSETS_BUCKET,
       nowMs - ORPHAN_APK_GRACE_MS,
     ),
-    findStaleBackupKeys(env.ASSETS_BUCKET),
+    findStaleBackupKeys(env.ASSETS_BUCKET, nowMs),
     findOrphanedAssetKeys(
       env.CATALOG_DB,
       env.ASSETS_BUCKET,
       nowMs - ORPHAN_ASSET_GRACE_MS,
-    ),
-    queryOne<{ count: number }>(
-      env.CATALOG_DB,
-      SELECT_EXPIRED_CRASH_REPORTS_COUNT_SQL,
-      [crashReportCutoff],
-    ),
-    queryAll<CrashReportGcDbRow>(
-      env.CATALOG_DB,
-      SELECT_EXPIRED_CRASH_REPORTS_PREVIEW_SQL,
-      [crashReportCutoff, CRASH_REPORTS_GC_PREVIEW_LIMIT],
     ),
   ]);
   const prunedReleases = selectPrunableReleases(
@@ -398,12 +407,6 @@ export async function handleRunGc(
     await env.ASSETS_BUCKET.delete(assetKey);
   }
 
-  if (prunedCrashReportsCount > 0) {
-    await executeSql(env.CATALOG_DB, DELETE_EXPIRED_CRASH_REPORTS_SQL, [
-      crashReportCutoff,
-    ]);
-  }
-
   await recordAuditLog(env.CATALOG_DB, {
     actor: auth.actor,
     action: "gc.run",
@@ -439,6 +442,24 @@ export async function handleRunGc(
     prunedCrashReports,
   };
   return adminJson(payload, 200);
+}
+
+/** Runs hourly, independently of publishing and catalog garbage collection. */
+export async function runRetentionCleanup(
+  env: AdminEnv,
+  now: string,
+): Promise<void> {
+  await deleteExpiredCrashReports(
+    env.CATALOG_DB,
+    addDaysIso(now, -CRASH_REPORT_RETENTION_DAYS),
+  );
+  const expiredBackups = await findStaleBackupKeys(
+    env.ASSETS_BUCKET,
+    Date.parse(now),
+  );
+  for (const key of expiredBackups) {
+    await env.ASSETS_BUCKET.delete(key);
+  }
 }
 
 export async function deleteUnreferencedApkKeys(
@@ -592,9 +613,10 @@ async function findStaleCatalogKeys(
 
 async function findStaleBackupKeys(
   assetsBucket: R2Bucket,
+  nowMs: number,
 ): Promise<Array<string>> {
   const objects = await listAllR2Objects(assetsBucket, BACKUPS_PREFIX);
-  const keysByDate = new Map<string, Array<string>>();
+  const staleKeys: Array<string> = [];
 
   for (const object of objects) {
     const match = BACKUP_KEY_PATTERN.exec(object.key);
@@ -605,25 +627,20 @@ async function findStaleBackupKeys(
     if (!isValidIsoDate(date)) {
       continue;
     }
-    const list = keysByDate.get(date);
-    if (list) {
-      list.push(object.key);
-    } else {
-      keysByDate.set(date, [object.key]);
-    }
-  }
-
-  const sortedDatesDesc = [...keysByDate.keys()].sort((a, b) =>
-    b.localeCompare(a),
-  );
-  const staleKeys: Array<string> = [];
-  for (const date of sortedDatesDesc.slice(BACKUP_DAYS_KEEP_COUNT)) {
-    const dateKeys = keysByDate.get(date);
-    if (dateKeys) {
-      staleKeys.push(...dateKeys);
+    if (object.uploaded.getTime() <= nowMs - BACKUP_RETENTION_MS) {
+      staleKeys.push(object.key);
     }
   }
   return staleKeys.sort();
+}
+
+async function deleteExpiredCrashReports(
+  db: D1Database,
+  cutoff: string,
+): Promise<void> {
+  await executeSql(db, DELETE_EXPIRED_CRASH_REPORTS_SQL, [cutoff]);
+  // Also remove diagnostic copies left by older versions, including after restore.
+  await executeSql(db, SCRUB_CRASH_DELETION_AUDIT_SQL);
 }
 
 async function findOrphanedAssetKeys(

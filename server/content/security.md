@@ -38,41 +38,47 @@ If an attacker compromises a developer's GitHub account and uploads a malicious 
 
 ### What data does tShop collect?
 
-As little as we can get away with. There are no accounts, no ads, no third-party analytics SDKs, and no hidden dashboard - the entire aggregated analytics dataset is public on the [Stats](/stats) page.
+As little as we can get away with. Ordinary users do not need an account, and there are no ads or third-party analytics SDKs. Our application analytics keep daily aggregate counts, published on [Stats](/stats):
 
-| Kept (aggregated daily totals only)                                                                          | Never kept                                             |
-| :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
-| Completed APK download count (by APK SHA-256, UTC day, and install vs. update)                               | IP addresses or user-agents                            |
-| On failed installs only: failure reason, tShop version, Android OS version, SDK level, and coarse build info | Device IDs, serial numbers, or advertising IDs         |
-| -                                                                                                            | Accounts, emails, or anything that identifies you      |
-| -                                                                                                            | Your installed app list, searches, or browsing history |
-| -                                                                                                            | Successful install confirmations                       |
+- Completed APK downloads, grouped by APK SHA-256, UTC day, and install/update/unknown intent.
+- Failed installs, grouped by app, optional APK SHA-256, day, intent, failure reason, tShop version, Android OS version, SDK level, and coarse build info.
+
+We do not explicitly save IP addresses or user-agent strings in these analytics, add advertising or cross-app tracking identifiers, or collect successful-install confirmations. Search and installed-app matching happen locally; the app does not upload your search history or installed-app list.
+
+That is not a blanket "we never keep personal information" promise. Cloudflare request logs and optional diagnostic text can contain IP addresses, user-agents, or other personal information. Reports you choose to send, an optional reply email on an app suggestion, and support correspondence are separate from aggregate analytics. See the [Privacy Policy](/privacy) for details.
 
 ### What third-party services does tShop send my data to?
 
-tShop does not use any third-party services other than our server host CloudFlare. There are no third-party analytics tools or error reporters.
+Cloudflare hosts tShop and provides database, storage, email delivery, and operational logging services. The website's Flutter app preview is configured to load renderer resources from Google's `gstatic.com` CDN, which receives normal request metadata such as your IP address. Upstream hosts such as GitHub receive requests when you follow their links or download in Privacy Mode. Email providers process suggestion emails and support correspondence.
+
+There are no third-party analytics or automatic crash-reporting SDKs. These hosting, rendering, download, and email services are not advertising integrations.
 
 ### What is Privacy Mode, and what are its trade-offs?
 
-Flip on **Privacy Mode** in Settings and tShop stops downloading APKs from tShop's servers altogether. Instead, it fetches APKs directly from the upstream publisher's URL, never falls back to tShop if upstream is unavailable, and skips download counting and install-failure reporting. Your downloads are still SHA-256 verified against the signed catalog.
+Flip on **Privacy Mode** in Settings and newly queued APK downloads go directly to the upstream publisher's URL, bypassing tShop's download counting. There is no fallback to tShop if upstream is unavailable, and install-failure reporting is suppressed while the mode is enabled. Your downloads are still SHA-256 verified against the signed catalog.
 
 A few practical trade-offs to keep in mind:
 
-- **Upstream hosts see your request:** GitHub (or whichever host the developer uses) will see your IP address instead of Cloudflare/tShop, and downloads may be slower or break if an upstream release asset gets moved or renamed.
+- **Upstream hosts see your download request:** GitHub (or whichever host the developer uses) receives your IP address and normal HTTP metadata, and downloads may be slower or break if an upstream release asset gets moved or renamed.
 - **Non-APK upstream releases can't install in Privacy Mode:** If an upstream release only ships an archive (like a `.zip`) that tShop normally unpacks and rehosts as a clean `.apk`, Privacy Mode won't fall back to our copy.
 - **Catalog & artwork still come from tShop:** Fetching `pointer.json`, `catalog.json`, and app icons stays on tShop's static hosting (those fetches aren't analytics events).
+- **Existing downloads and optional reports are separate:** Downloads already queued keep their original URL. You can still choose to send a crash report.
 
 ### What about crash reports?
 
 tShop does _not_ bundle an automatic crash reporting SDK (no Sentry, Crashlytics, or anything silently phoning home).
 
-If tShop crashes, it captures the error locally and pops up a prompt asking **"App crashed, send this to developer?"** - with gamepad focus intentionally defaulted to **No** so button mashing during a crash never accidentally uploads anything.
+If tShop crashes, it captures the error locally and pops up a prompt asking **"App crashed, send this to developer?"** - with gamepad focus intentionally defaulted to **No**.
 
-If you explicitly choose **Yes**, the report sends the error summary and stack trace, recent app logcat lines, tShop's version and release channel, and basic hardware info (Android SDK level, manufacturer, model, board, and supported ABIs). Crash reports are pruned after 30 days.
+If you explicitly choose **Yes**, the report sends the error summary and stack trace, recent app logcat lines, tShop's version and release channel, and basic hardware info (Android SDK level, manufacturer, model, board, and supported ABIs). We filter diagnostic text for sensitive information before storage, but redaction cannot guarantee that every personal detail, IP address, or user-agent string is removed.
+
+Hourly cleanup removes reports from the live database once they are 30 days old, measured from receipt. This runs independently of catalog publishing; deletion happens on a successful cleanup run, not at an exact second. Deletion audits do not preserve diagnostic text, and cleanup also removes legacy error summaries from those audits. Generated backups exclude raw crash reports, but older backups may contain historical audit text until they expire. Cloudflare recovery history and operator-downloaded exports are separate copies; see [Data Retention](/privacy#7-data-retention).
 
 ### What about the website and Cloudflare?
 
-Like any site behind Cloudflare, Cloudflare terminates TLS and routes normal HTTP requests for the website, static catalog, artwork, and APK downloads. The site itself runs zero third-party analytics scripts, zero ad trackers, and self-hosts its fonts locally (so it doesn't even ping Google Fonts).
+Like any site behind Cloudflare, Cloudflare terminates TLS and routes normal HTTP requests for the website, static catalog, artwork, and APK downloads. We enable sampled Cloudflare request logs and traces for operations and debugging; request logs can include IP addresses, user-agents, and URLs. We do not use them for advertising or cross-site tracking.
+
+The site has no third-party analytics scripts or ad trackers. Fonts are self-hosted, but the Flutter renderer can contact Google's CDN as described above.
 
 ## Android Permissions & Silent Installs
 

@@ -279,11 +279,6 @@ async function deleteCrashReportItem(
     action: "crash_report.delete",
     targetType: "crash_report",
     targetId: String(crashReportId),
-    diff: {
-      crashKind: existing.crash_kind,
-      errorSummary: existing.error_summary,
-      appVersionCode: existing.app_version_code,
-    },
     createdAt: nowIso(),
   });
 

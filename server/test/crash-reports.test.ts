@@ -287,6 +287,22 @@ describe("voluntary crash reporting API (/api/crash-reports & /api/admin/crash-r
     const deleted = await deleteRes.json<DeleteCrashReportResponse>();
     expect(deleted).toEqual({ deleted: true, id: ids[1] });
 
+    // Keep evidence of the action, not a second copy of deleted diagnostics.
+    const audit = harness.catalogDb.queryRows<{
+      actor: string;
+      target_id: string;
+      diff_json: string;
+    }>(
+      "SELECT actor, target_id, diff_json FROM audit_log WHERE action = 'crash_report.delete'",
+    );
+    expect(audit).toEqual([
+      {
+        actor: "dev@tshop.example",
+        target_id: String(ids[1]),
+        diff_json: "{}",
+      },
+    ]);
+
     // Confirm 404 after deletion.
     const missingRes = await authedRequest(
       harness,

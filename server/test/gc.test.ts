@@ -517,7 +517,7 @@ describe("GC & deletion cleanup", () => {
     expect(await harness.apksBucket.head(`${apks[12].sha}.apk`)).not.toBeNull();
   });
 
-  it("prunes stale catalog snapshots, old backups (>30 dates), and orphaned art/raw assets in ASSETS_BUCKET", async () => {
+  it("prunes stale catalog snapshots, backups at least 30 days old, and orphaned art/raw assets in ASSETS_BUCKET", async () => {
     const harness = createAuthedHarness();
     await seedApp(harness, "org.example.media", "media");
 
@@ -571,13 +571,27 @@ describe("GC & deletion cleanup", () => {
       new Date(),
     );
 
-    // Seed 32 distinct daily backup dates -> newest 30 kept, oldest 2 (2026-01-01, 2026-01-02) pruned.
-    for (let day = 1; day <= 32; day++) {
-      const month = day <= 31 ? "01" : "02";
-      const d = day <= 31 ? day : day - 31;
-      const dateStr = `2026-${month}-${String(d).padStart(2, "0")}`;
-      harness.assetsBucket.seed(`backups/${dateStr}/catalog.json`, "{}");
-      harness.assetsBucket.seed(`backups/${dateStr}/analytics.json`, "{}");
+    // Calendar age, not how many snapshots have been created, determines expiry.
+    const nowMs = Date.now();
+    const backupDates: Array<string> = [];
+    for (let daysAgo = 0; daysAgo < 32; daysAgo++) {
+      const uploaded = new Date(nowMs - daysAgo * 86_400_000);
+      const dateStr = uploaded.toISOString().slice(0, 10);
+      backupDates.push(dateStr);
+      harness.assetsBucket.seed(
+        `backups/${dateStr}/catalog.json`,
+        "{}",
+        undefined,
+        {},
+        uploaded,
+      );
+      harness.assetsBucket.seed(
+        `backups/${dateStr}/analytics.json`,
+        "{}",
+        undefined,
+        {},
+        uploaded,
+      );
     }
 
     // Seed referenced, stale orphaned, and fresh orphaned art/raw assets.
@@ -634,12 +648,13 @@ describe("GC & deletion cleanup", () => {
       `public/catalog/catalog-${catalogShas[1]}.json`,
       `public/catalog/catalog-${orphanCatalogSha}.json`,
     ].sort();
-    const expectedPrunedBackups = [
-      "backups/2026-01-01/analytics.json",
-      "backups/2026-01-01/catalog.json",
-      "backups/2026-01-02/analytics.json",
-      "backups/2026-01-02/catalog.json",
-    ];
+    const expectedPrunedBackups = backupDates
+      .slice(30)
+      .flatMap((date) => [
+        `backups/${date}/analytics.json`,
+        `backups/${date}/catalog.json`,
+      ])
+      .sort();
     const expectedOrphanedAssets = [
       `public/art/${staleArtSha}.webp`,
       "raw/org.example.media/stale.png",
@@ -657,7 +672,9 @@ describe("GC & deletion cleanup", () => {
     expect(dryRun.body.prunedBackupKeys).toEqual(expectedPrunedBackups);
     expect(dryRun.body.orphanedAssetKeys).toEqual(expectedOrphanedAssets);
     expect(
-      await harness.assetsBucket.head("backups/2026-01-01/catalog.json"),
+      await harness.assetsBucket.head(
+        `backups/${backupDates[31]}/catalog.json`,
+      ),
     ).not.toBeNull();
 
     // Execution deletes the stale objects and preserves live/recent/referenced ones.
@@ -703,10 +720,12 @@ describe("GC & deletion cleanup", () => {
       ),
     ).not.toBeNull();
     expect(
-      await harness.assetsBucket.head("backups/2026-01-03/catalog.json"),
+      await harness.assetsBucket.head(
+        `backups/${backupDates[29]}/catalog.json`,
+      ),
     ).not.toBeNull();
     expect(
-      await harness.assetsBucket.head("backups/2026-02-01/catalog.json"),
+      await harness.assetsBucket.head(`backups/${backupDates[0]}/catalog.json`),
     ).not.toBeNull();
     expect(
       await harness.assetsBucket.head(`public/art/${refSha}.webp`),

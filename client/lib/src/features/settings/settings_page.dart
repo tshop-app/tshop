@@ -39,6 +39,7 @@ enum _SettingsRowId {
   suggestApp,
   privacyMode,
   publicStats,
+  privacyPolicy,
   sourceCode,
   licenses,
 }
@@ -82,6 +83,7 @@ class SettingsPage extends HookConsumerWidget {
     final isOnline = catalogState != null ? !catalogState.isOffline : !catalogAsync.hasError;
     final isRefreshing = catalogState?.isRefreshing ?? false;
     final statsUri = config.statsUri;
+    final privacyPolicyUri = config.resolveUrl('/privacy');
 
     const rowIds = _SettingsRowId.values;
 
@@ -228,6 +230,8 @@ class SettingsPage extends HookConsumerWidget {
           unawaited(openExternal(tshopSuggestAppUri, _SettingsRowId.suggestApp));
         case _SettingsRowId.publicStats:
           unawaited(openExternal(statsUri, _SettingsRowId.publicStats));
+        case _SettingsRowId.privacyPolicy:
+          unawaited(openExternal(privacyPolicyUri, _SettingsRowId.privacyPolicy));
         case _SettingsRowId.sourceCode:
           unawaited(openExternal(tshopGithubRepoUri, _SettingsRowId.sourceCode));
         case _SettingsRowId.licenses:
@@ -285,6 +289,7 @@ class SettingsPage extends HookConsumerWidget {
       _SettingsRowId.githubIssues ||
       _SettingsRowId.suggestApp ||
       _SettingsRowId.publicStats ||
+      _SettingsRowId.privacyPolicy ||
       _SettingsRowId.sourceCode ||
       _SettingsRowId.licenses => 'Open',
     };
@@ -334,7 +339,7 @@ class SettingsPage extends HookConsumerWidget {
         key: rowKeys[_SettingsRowId.privacyMode],
         title: 'Privacy Mode',
         description:
-            'Do not send any anonymized information to the shop. APKs download directly from the publisher '
+            'Skip tShop download and install-failure counters for new installs. APKs download directly from the publisher '
             '(such as GitHub) and never fall back to tShop on failure. Downloads will likely be slower '
             'and could hit rate limits.',
         focused: effectiveFocus == _SettingsRowId.privacyMode,
@@ -350,6 +355,14 @@ class SettingsPage extends HookConsumerWidget {
         description: 'Every download number tShop has - opens in your browser.',
         focused: effectiveFocus == _SettingsRowId.publicStats,
         onTap: () => unawaited(openExternal(statsUri, _SettingsRowId.publicStats)),
+        trailing: const TshopRowValue('Open ↗'),
+      ),
+      TshopSettingsRow(
+        key: rowKeys[_SettingsRowId.privacyPolicy],
+        title: 'Full privacy policy',
+        description: 'Read about data handling, retention, and your privacy rights in your browser.',
+        focused: effectiveFocus == _SettingsRowId.privacyPolicy,
+        onTap: () => unawaited(openExternal(privacyPolicyUri, _SettingsRowId.privacyPolicy)),
         trailing: const TshopRowValue('Open ↗'),
       ),
     ];
@@ -607,8 +620,8 @@ class _PrivacyPolicyCard extends StatelessWidget {
       height: 1.35,
     );
 
-    final keptColumn = _PolicyBulletList(
-      heading: 'Kept, per day',
+    final countersColumn = _PolicyBulletList(
+      heading: 'Aggregate counters, per day',
       headingStyle: headingStyle,
       bulletStyle: bulletStyle,
       items: const <String>[
@@ -618,8 +631,8 @@ class _PrivacyPolicyCard extends StatelessWidget {
         'UTC day and a count',
       ],
     );
-    final neverKeptColumn = _PolicyBulletList(
-      heading: 'Never kept',
+    final excludedFromAnalyticsColumn = _PolicyBulletList(
+      heading: 'Not in app analytics',
       headingStyle: headingStyle,
       bulletStyle: bulletStyle,
       items: const <String>[
@@ -681,10 +694,9 @@ class _PrivacyPolicyCard extends StatelessWidget {
                 spacing: 10,
                 children: [
                   Text(
-                    'tShop counts completed APK downloads. On failed installs, it also records '
-                    'the failure reason with Android OS version and coarse build info. '
-                    'No account, no device identifier, no automatic crash reporter, no SDK phoning home. '
-                    'If tShop crashes, it asks before sending anything - crash reports are only sent when you choose Yes.',
+                    'tShop counts completed APK downloads. Failed-install counters also include '
+                    'the failure reason, Android OS version, and coarse build info. '
+                    'These aggregate counters are separate from optional crash reports.',
                     style: text.bodyMedium?.copyWith(color: tokens.ink, height: 1.35),
                   ),
                   LayoutBuilder(
@@ -694,22 +706,34 @@ class _PrivacyPolicyCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 20,
                           children: [
-                            Expanded(child: keptColumn),
-                            Expanded(child: neverKeptColumn),
+                            Expanded(child: countersColumn),
+                            Expanded(child: excludedFromAnalyticsColumn),
                           ],
                         );
                       }
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 10,
-                        children: [keptColumn, neverKeptColumn],
+                        children: [countersColumn, excludedFromAnalyticsColumn],
                       );
                     },
                   ),
                   Text(
-                    'Everyone sees the same public stats page. Privacy Mode fetches APKs directly from '
-                    'the publisher instead, so downloads are not counted at all and never fall back to tShop. '
-                    'Catalog and artwork fetches stay on tShop static hosting and are not analytics events.',
+                    'tShop does not explicitly collect or store IP addresses or user-agent headers in its app analytics. '
+                    'Infrastructure logs and diagnostic logs you choose to submit can incidentally contain IP addresses '
+                    'or request headers.',
+                    style: bulletStyle,
+                  ),
+                  Text(
+                    'Crash reports are only sent when you choose Yes. They include error details, logs, and device/app '
+                    'information, which may contain personal content such as file paths or URLs.',
+                    style: bulletStyle,
+                  ),
+                  Text(
+                    'Everyone sees the same public stats page. Privacy Mode fetches new APK downloads directly from '
+                    'the publisher instead, so those downloads are not counted by tShop and never fall back to tShop. '
+                    'Catalog and artwork fetches stay on tShop static hosting and are not analytics events. '
+                    'Privacy Mode does not stop these requests or separately approved crash reports.',
                     style: bulletStyle,
                   ),
                 ],

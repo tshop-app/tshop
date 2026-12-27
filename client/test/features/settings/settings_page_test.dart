@@ -18,26 +18,6 @@ import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 
 const Size _testViewport = Size(837, 471);
 
-final class _RecordingCatalogNotifier extends CatalogNotifier {
-  _RecordingCatalogNotifier(this._state);
-
-  final CatalogState _state;
-  final List<bool> forceRefreshCalls = <bool>[];
-
-  @override
-  Future<CatalogState> build() async => _state;
-
-  @override
-  Future<void> refresh({bool forceRefresh = false, bool silent = false}) async {
-    forceRefreshCalls.add(forceRefresh);
-  }
-}
-
-final class _FixedInstalledPackagesNotifier extends InstalledPackagesNotifier {
-  @override
-  Future<Map<String, InstalledPackage>> build() async => const <String, InstalledPackage>{};
-}
-
 void main() {
   testWidgets('renders Privacy Mode default off with slow/rate-limit note, policy card, and no Theme Gallery', (
     tester,
@@ -46,7 +26,7 @@ void main() {
     await _pumpSettingsPage(tester, store: store);
 
     expect(find.text('Privacy Mode'), findsOneWidget);
-    expect(find.textContaining('Do not send any anonymized information to the shop.'), findsOneWidget);
+    expect(find.textContaining('Skip tShop download and install-failure counters for new installs.'), findsOneWidget);
     expect(find.textContaining('slower'), findsOneWidget);
     expect(find.textContaining('rate limits'), findsOneWidget);
     expect(find.textContaining('never fall back to tShop'), findsWidgets);
@@ -66,6 +46,7 @@ void main() {
     expect(find.byType(GitHubIcon), findsOneWidget);
     expect(find.text('Suggest a new app for tShop'), findsOneWidget);
     expect(find.text('Public stats'), findsOneWidget);
+    expect(find.text('Full privacy policy'), findsOneWidget);
     expect(find.text('Source code'), findsOneWidget);
     expect(find.text('Open-source licenses'), findsOneWidget);
 
@@ -76,7 +57,7 @@ void main() {
     expect(find.text('1.2.0 (12)'), findsOneWidget);
 
     // Verify section ordering top-to-bottom:
-    // General settings -> Community -> What tShop knows about you -> Privacy Mode -> Explainer -> Public stats -> About tShop -> Source code + Licenses.
+    // General settings -> Community -> What tShop knows about you -> Privacy Mode -> Explainer -> Public stats -> Full privacy policy -> About tShop.
     final yButtonLabels = tester.getTopLeft(find.text('Button labels')).dy;
     final yCatalog = tester.getTopLeft(find.text('Catalog')).dy;
     final yCommunityHeading = tester.getTopLeft(find.text('COMMUNITY')).dy;
@@ -87,6 +68,7 @@ void main() {
     final yPrivacyExplainer = tester.getTopLeft(find.textContaining('tShop counts completed APK downloads.')).dy;
     final yPrivacyClosing = tester.getTopLeft(find.textContaining('Everyone sees the same public stats page.')).dy;
     final yPublicStats = tester.getTopLeft(find.text('Public stats')).dy;
+    final yPrivacyPolicy = tester.getTopLeft(find.text('Full privacy policy')).dy;
     final yAboutHeading = tester.getTopLeft(find.text('ABOUT TSHOP')).dy;
     final ySourceCode = tester.getTopLeft(find.text('Source code')).dy;
     final yLicenses = tester.getTopLeft(find.text('Open-source licenses')).dy;
@@ -99,7 +81,8 @@ void main() {
     expect(yPrivacyMode, lessThan(yPrivacyExplainer));
     expect(yPrivacyExplainer, lessThan(yPrivacyClosing));
     expect(yPrivacyClosing, lessThan(yPublicStats));
-    expect(yPublicStats, lessThan(yAboutHeading));
+    expect(yPublicStats, lessThan(yPrivacyPolicy));
+    expect(yPrivacyPolicy, lessThan(yAboutHeading));
     expect(yAboutHeading, lessThan(ySourceCode));
     expect(ySourceCode, lessThan(yLicenses));
 
@@ -107,6 +90,55 @@ void main() {
     expect(toggle.value, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  for (final viewport in <Size>[_testViewport, const Size(540, 844)]) {
+    testWidgets('privacy summary separates aggregate analytics from logs and voluntary reports at $viewport', (tester) async {
+      await _pumpSettingsPage(tester, store: InMemorySettingsStore(), viewport: viewport, embedded: true);
+
+      expect(find.text('Never kept'), findsNothing);
+      expect(find.text('Aggregate counters, per day'), findsOneWidget);
+      expect(find.text('Not in app analytics'), findsOneWidget);
+      expect(find.textContaining('These aggregate counters are separate from optional crash reports.'), findsOneWidget);
+      expect(
+        find.textContaining('tShop does not explicitly collect or store IP addresses or user-agent headers in its app analytics.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          'Infrastructure logs and diagnostic logs you choose to submit can incidentally contain IP addresses or request headers.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Crash reports are only sent when you choose Yes.'), findsOneWidget);
+      expect(find.textContaining('may contain personal content such as file paths or URLs.'), findsOneWidget);
+      expect(find.textContaining('Privacy Mode does not stop these requests or separately approved crash reports.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final catalogBaseUrl in <String>['https://tshop.dev', 'https://preview.example/catalog/']) {
+    testWidgets('full privacy policy opens on tap using configured base $catalogBaseUrl', (tester) async {
+      final launchedUris = <Uri>[];
+      await _pumpSettingsPage(
+        tester,
+        store: InMemorySettingsStore(),
+        catalogBaseUrl: catalogBaseUrl,
+        urlLauncher: (uri) async {
+          launchedUris.add(uri);
+          return true;
+        },
+      );
+
+      await tester.ensureVisible(find.text('Full privacy policy'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Full privacy policy'));
+      await tester.pumpAndSettle();
+
+      expect(launchedUris, <Uri>[Uri.parse(catalogBaseUrl).resolve('/privacy')]);
+      expect(tester.widget<TshopSettingsRow>(find.widgetWithText(TshopSettingsRow, 'Full privacy policy')).focused, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('toggling Privacy Mode via tap updates provider and persists to SettingsStore', (tester) async {
     final store = InMemorySettingsStore();
@@ -209,6 +241,14 @@ void main() {
     await _pressKey(tester, LogicalKeyboardKey.enter);
     expect(launchedUris.last, Uri.parse('https://tshop.dev/stats'));
 
+    // Down -> Full privacy policy -> Enter opens /privacy even with Privacy Mode enabled.
+    await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TshopSettingsRow>(find.widgetWithText(TshopSettingsRow, 'Full privacy policy')).focused, isTrue);
+    expect(find.text('Full privacy policy').hitTestable(), findsOneWidget);
+    await _pressKey(tester, LogicalKeyboardKey.enter);
+    expect(launchedUris.last, Uri.parse('https://tshop.dev/privacy'));
+
     // Down -> Source code -> Enter opens GitHub repo.
     await _pressKey(tester, LogicalKeyboardKey.arrowDown);
     await _pressKey(tester, LogicalKeyboardKey.enter);
@@ -273,7 +313,7 @@ void main() {
     expect(scrollableState.position.maxScrollExtent, greaterThan(0));
 
     // Move down to the last row (Open-source licenses) — page should scroll down to the bottom.
-    for (var i = 0; i < 9; i++) {
+    for (var i = 0; i < 10; i++) {
       await _pressKey(tester, LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
     }
@@ -288,6 +328,7 @@ void main() {
     // Move back up through the items — page should scroll back up as earlier items regain focus.
     const upwardItemLabels = <String>[
       'Source code',
+      'Full privacy policy',
       'Public stats',
       'Privacy Mode',
       'Suggest a new app for tShop',
@@ -334,26 +375,50 @@ void main() {
   });
 }
 
+final class _RecordingCatalogNotifier extends CatalogNotifier {
+  _RecordingCatalogNotifier(this._state);
+
+  final CatalogState _state;
+  final List<bool> forceRefreshCalls = <bool>[];
+
+  @override
+  Future<CatalogState> build() async => _state;
+
+  @override
+  Future<void> refresh({bool forceRefresh = false, bool silent = false}) async {
+    forceRefreshCalls.add(forceRefresh);
+  }
+}
+
+final class _FixedInstalledPackagesNotifier extends InstalledPackagesNotifier {
+  @override
+  Future<Map<String, InstalledPackage>> build() async => const <String, InstalledPackage>{};
+}
+
 Future<ProviderContainer> _pumpSettingsPage(
   WidgetTester tester, {
   required InMemorySettingsStore store,
   UserSettings initialSettings = const UserSettings(),
   TshopChannel channel = TshopChannel.dev,
+  String catalogBaseUrl = 'https://tshop.dev',
+  Size viewport = _testViewport,
+  bool embedded = false,
   _RecordingCatalogNotifier? catalogNotifier,
   SettingsUrlLauncher? urlLauncher,
   ValueChanged<TshopDestination>? onDestination,
 }) async {
-  tester.view.physicalSize = _testViewport;
+  tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
   final notifier = catalogNotifier ?? _RecordingCatalogNotifier(_buildCatalogState());
+  final page = SettingsPage(embedded: embedded, urlLauncher: urlLauncher, onDestination: onDestination);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         tshopConfigProvider.overrideWithValue(
           TshopConfig(
-            catalogBaseUrl: Uri.parse('https://tshop.dev'),
+            catalogBaseUrl: Uri.parse(catalogBaseUrl),
             channel: channel,
           ),
         ),
@@ -374,10 +439,7 @@ Future<ProviderContainer> _pumpSettingsPage(
       ],
       child: MaterialApp(
         theme: buildTshopTheme(Brightness.light),
-        home: SettingsPage(
-          urlLauncher: urlLauncher,
-          onDestination: onDestination,
-        ),
+        home: embedded ? Scaffold(body: page) : page,
       ),
     ),
   );
