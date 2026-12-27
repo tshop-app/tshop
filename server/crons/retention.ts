@@ -1,7 +1,7 @@
 import { runRetentionCleanup } from "../src/admin/routes/gc";
 import type { Env } from "../src/types";
 
-export const cron = "0 * * * *";
+export const cron = "0 0 * * *";
 
 export default async function retention(
   controller: ScheduledController,

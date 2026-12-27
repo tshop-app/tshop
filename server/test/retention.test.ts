@@ -5,8 +5,8 @@ import { handleRunGc } from "../src/admin/routes/gc";
 import { createTestHarness } from "./mocks";
 import type { TestHarness } from "./mocks";
 
-const NOW = new Date("2026-12-27T13:00:00.000Z");
-const CUTOFF = new Date("2026-11-27T13:00:00.000Z");
+const NOW = new Date("2026-12-27T00:00:00.000Z");
+const CUTOFF = new Date("2026-11-27T00:00:00.000Z");
 const CONTROLLER: ScheduledController = {
   cron,
   scheduledTime: NOW.getTime(),
@@ -18,7 +18,7 @@ describe("scheduled data retention", () => {
     const harness = createTestHarness();
     seedCrash(harness, "expired", "2026-11-01T00:00:00.000Z");
     seedCrash(harness, "boundary", CUTOFF.toISOString());
-    seedCrash(harness, "recent", "2026-11-27T13:00:00.001Z");
+    seedCrash(harness, "recent", "2026-11-27T00:00:00.001Z");
     seedCrash(harness, "received today", NOW.toISOString());
     const apkListing = vi.spyOn(harness.apksBucket, "list");
 
@@ -177,8 +177,8 @@ describe("scheduled data retention", () => {
     listing.mockRestore();
   });
 
-  it("configures the same hourly schedule in both deploy targets", () => {
-    expect(cron).toBe("0 * * * *");
+  it("configures the same daily midnight UTC schedule in both deploy targets", () => {
+    expect(cron).toBe("0 0 * * *");
     for (const config of ["wrangler.prod.jsonc", "wrangler.staging.jsonc"]) {
       const source = readFileSync(
         new URL(`../${config}`, import.meta.url),

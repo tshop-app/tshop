@@ -72,7 +72,7 @@ If tShop crashes, it captures the error locally and pops up a prompt asking **"A
 
 If you explicitly choose **Yes**, the report sends the error summary and stack trace, recent app logcat lines, tShop's version and release channel, and basic hardware info (Android SDK level, manufacturer, model, board, and supported ABIs). We filter diagnostic text for sensitive information before storage, but redaction cannot guarantee that every personal detail, IP address, or user-agent string is removed.
 
-Hourly cleanup removes reports from the live database once they are 30 days old, measured from receipt. This runs independently of catalog publishing; deletion happens on a successful cleanup run, not at an exact second. Deletion audits do not preserve diagnostic text, and cleanup also removes legacy error summaries from those audits. Generated backups exclude raw crash reports, but older backups may contain historical audit text until they expire. Cloudflare recovery history and operator-downloaded exports are separate copies; see [Data Retention](/privacy#7-data-retention).
+Daily cleanup removes reports from the live database once they are 30 days old, measured from receipt. This runs independently of catalog publishing; deletion happens on a successful cleanup run, not at an exact second. Deletion audits do not preserve diagnostic text, and cleanup also removes legacy error summaries from those audits. Generated backups exclude raw crash reports, but older backups may contain historical audit text until they expire. Cloudflare recovery history and operator-downloaded exports are separate copies; see [Data Retention](/privacy#7-data-retention).
 
 ### What about the website and Cloudflare?
 

@@ -444,7 +444,7 @@ export async function handleRunGc(
   return adminJson(payload, 200);
 }
 
-/** Runs hourly, independently of publishing and catalog garbage collection. */
+/** Runs daily, independently of publishing and catalog garbage collection. */
 export async function runRetentionCleanup(
   env: AdminEnv,
   now: string,

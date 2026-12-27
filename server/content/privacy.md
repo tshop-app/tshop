@@ -127,15 +127,15 @@ We retain data only for as long as necessary for the purposes described in this 
 | Data Category                                    | Retention Period                                                                                     |
 | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
 | Aggregated download & install-failure counters   | Retained indefinitely as aggregate public statistics without direct user identifiers                 |
-| Voluntary crash reports in the live database     | Scheduled hourly cleanup removes reports once **30 days** have passed since receipt                  |
-| Generated database backups in object storage     | Scheduled hourly cleanup removes backups once **30 days** have passed since upload                   |
+| Voluntary crash reports in the live database     | Scheduled daily cleanup removes reports once **30 days** have passed since receipt                   |
+| Generated database backups in object storage     | Scheduled daily cleanup removes backups once **30 days** have passed since upload                    |
 | App suggestions & optional reply email addresses | Retained as long as needed to evaluate the suggestion or until deletion is requested                 |
 | Direct email correspondence                      | Retained as long as needed to resolve your inquiry or satisfy legal obligations                      |
 | Cloudflare Workers Observability logs & traces   | Retained by Cloudflare in accordance with Cloudflare Workers Observability platform retention limits |
 
 Crash cleanup runs independently of catalog publishing. Deletion happens during cleanup, not at the exact second a report turns 30 days old; a failed run can delay it until a later successful run.
 
-Crash-deletion audit records retain administrative metadata, not diagnostic text. Hourly cleanup also removes legacy error summaries from the live deletion-audit history. Generated database backups exclude raw crash reports, but older backups can contain historical deletion-audit text until those backups expire.
+Crash-deletion audit records retain administrative metadata, not diagnostic text. Daily cleanup also removes legacy error summaries from the live deletion-audit history. Generated database backups exclude raw crash reports, but older backups can contain historical deletion-audit text until those backups expire.
 
 These cleanup periods cover the live database and generated backups, not every possible copy. Cloudflare's managed database recovery history has its own recovery window. Operators can export crash reports for debugging; server cleanup does not automatically erase downloaded copies. Contact [support@tshop.dev](mailto:support@tshop.dev) about deletion requests, including any associated exports or correspondence.
 

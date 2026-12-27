@@ -8,7 +8,7 @@ Yes - tShop is completely free and open-source software (licensed under AGPL-3.0
 
 No. Our application analytics do not explicitly save IP addresses or user-agent strings, but Cloudflare request logs and optional diagnostic text can contain them. Crash reports are sent only if you choose to send them; app suggestions can include an optional reply email, and support messages include what you send us.
 
-The website's Flutter app preview also loads renderer resources from Google's `gstatic.com` CDN, and upstream hosts receive your APK download requests in Privacy Mode. These are not ad trackers. See the [Privacy Policy](/privacy) and [Security FAQ](/security-faq) for the details, including hourly cleanup of crash reports once they are 30 days old.
+The website's Flutter app preview also loads renderer resources from Google's `gstatic.com` CDN, and upstream hosts receive your APK download requests in Privacy Mode. These are not ad trackers. See the [Privacy Policy](/privacy) and [Security FAQ](/security-faq) for the details, including daily cleanup of crash reports once they are 30 days old.
 
 ### Where are the ROMs / BIOS files / games?
 
