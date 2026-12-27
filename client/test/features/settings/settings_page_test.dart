@@ -26,7 +26,12 @@ void main() {
     await _pumpSettingsPage(tester, store: store);
 
     expect(find.text('Privacy Mode'), findsOneWidget);
-    expect(find.textContaining('Skip tShop download and install-failure counters for new installs.'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Skip tShop download counters for newly queued installs and updates, and suppress install-failure reporting.',
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('slower'), findsOneWidget);
     expect(find.textContaining('rate limits'), findsOneWidget);
     expect(find.textContaining('never fall back to tShop'), findsWidgets);

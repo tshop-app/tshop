@@ -339,7 +339,8 @@ class SettingsPage extends HookConsumerWidget {
         key: rowKeys[_SettingsRowId.privacyMode],
         title: 'Privacy Mode',
         description:
-            'Skip tShop download and install-failure counters for new installs. APKs download directly from the publisher '
+            'Skip tShop download counters for newly queued installs and updates, and suppress install-failure reporting. '
+            'APKs download directly from the publisher '
             '(such as GitHub) and never fall back to tShop on failure. Downloads will likely be slower '
             'and could hit rate limits.',
         focused: effectiveFocus == _SettingsRowId.privacyMode,
