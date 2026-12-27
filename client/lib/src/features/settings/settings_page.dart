@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/community/community_links.dart';
 import 'package:tshop/src/community/community_widgets.dart';
@@ -25,20 +26,6 @@ import 'package:tshop/src/theme/widgets/tshop_wallpaper.dart';
 const double _settingsMaxWidth = 760;
 const double _policyColumnsBreakpoint = 520;
 const double _focusScrollRevealPadding = 16;
-const List<String> _shortMonths = <String>[
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 /// Callback invoked when [SettingsPage] opens an external URL.
 typedef SettingsUrlLauncher = ExternalUrlLauncher;
@@ -798,7 +785,7 @@ String _formatCatalogTimestamp(DateTime? generatedAt) {
     return 'Not loaded';
   }
   final utc = generatedAt.toUtc();
-  final month = _shortMonths[utc.month - 1];
+  final month = shortMonthNames[utc.month - 1];
   final hour = utc.hour.toString().padLeft(2, '0');
   final minute = utc.minute.toString().padLeft(2, '0');
   return '${utc.day} $month ${utc.year}, $hour:$minute UTC';

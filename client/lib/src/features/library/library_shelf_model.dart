@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart';
 import 'package:tshop/src/input/shelf_focus_controller.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
@@ -370,35 +371,11 @@ List<LibraryEntryItem> _orderDisabledLast(List<LibraryEntryItem> items) {
 }
 
 /// Maps an [AppCatalogStatus] to its corresponding [TileStatus].
-TileStatus libraryTileStatus(AppCatalogStatus status) {
-  return switch (status) {
-    AppCatalogStatus.available || AppCatalogStatus.landing => TileStatus.available,
-    AppCatalogStatus.installed => TileStatus.installed,
-    AppCatalogStatus.updateAvailable => TileStatus.update,
-    AppCatalogStatus.otherSource => TileStatus.otherSource,
-    AppCatalogStatus.queued ||
-    AppCatalogStatus.downloading ||
-    AppCatalogStatus.verifying ||
-    AppCatalogStatus.installing => TileStatus.downloading,
-    AppCatalogStatus.awaitingConfirm => TileStatus.confirm,
-    AppCatalogStatus.failed => TileStatus.failed,
-  };
-}
+TileStatus libraryTileStatus(AppCatalogStatus status) => tileStatusForCatalogStatus(status);
 
 /// Computes the normalized progress value (`0.0..1.0`) shown on a tile's
 /// bottom bar.
-double libraryTileProgress(LibraryEntryItem item) {
-  final task = item.activeTask;
-  if (task == null) {
-    return 0;
-  }
-  return switch (task.stage) {
-    InstallTaskStage.queued => 0,
-    InstallTaskStage.downloading => task.progress.clamp(0.0, 1.0),
-    InstallTaskStage.verifying || InstallTaskStage.installing || InstallTaskStage.awaitingConfirm => 1,
-    InstallTaskStage.failed => 0,
-  };
-}
+double libraryTileProgress(LibraryEntryItem item) => tileProgressForState(item.state);
 
 LibraryEntryItem _resolveLibraryItem({
   required CatalogEntry entry,

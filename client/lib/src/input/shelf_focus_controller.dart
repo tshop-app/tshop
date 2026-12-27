@@ -500,3 +500,18 @@ _ShelfCursor? _findNearestCursor(
 
   return _firstCursor(sections);
 }
+
+/// Builds a compact structural signature of [sections] for hook dependency keys.
+String shelfSectionsSignature(List<ShelfSection> sections) {
+  final buffer = StringBuffer();
+  for (final section in sections) {
+    buffer
+      ..write(section.id)
+      ..write(':')
+      ..write(section.rows)
+      ..write('=')
+      ..write(section.itemIds.join(','))
+      ..write(';');
+  }
+  return buffer.toString();
+}

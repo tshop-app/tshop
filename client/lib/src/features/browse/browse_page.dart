@@ -227,7 +227,7 @@ class BrowsePage extends HookConsumerWidget {
 
     final latestSections = useRef<List<ShelfSection>>(sections)..value = sections;
     final latestDetailSections = useRef<List<GridGroupSection>>(detailSections)..value = detailSections;
-    final sectionsSignature = _sectionsSignature(sections);
+    final sectionsSignature = shelfSectionsSignature(sections);
     final detailSectionsSignature = _detailSectionsSignature(detailSections);
     useEffect(() {
       if (listEquals(focusController.sections, sections)) {
@@ -1209,20 +1209,6 @@ void _ensureTileVisible({
       curve: Curves.easeOutCubic,
     );
   }
-}
-
-String _sectionsSignature(List<ShelfSection> sections) {
-  final buffer = StringBuffer();
-  for (final section in sections) {
-    buffer
-      ..write(section.id)
-      ..write(':')
-      ..write(section.rows)
-      ..write('=')
-      ..write(section.itemIds.join(','))
-      ..write(';');
-  }
-  return buffer.toString();
 }
 
 void _ensureDetailTileVisible({

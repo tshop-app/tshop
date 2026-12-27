@@ -9,9 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
+import 'package:tshop/src/catalog/catalog_presentation.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/config/tshop_config.dart';
-import 'package:tshop/src/features/browse/browse_catalog_helpers.dart' show parseTileAmbientTint;
 import 'package:tshop/src/features/library/library_shelf_model.dart';
 import 'package:tshop/src/images/app_image_cache.dart';
 import 'package:tshop/src/images/resilient_image_provider.dart';
@@ -147,7 +147,7 @@ class LibraryPage extends HookConsumerWidget {
       initialFocusedId == null || (sections.isNotEmpty && focusController.focusedId == initialFocusedId),
     );
 
-    final sectionsSignature = _sectionsSignature(sections);
+    final sectionsSignature = shelfSectionsSignature(sections);
     useEffect(() {
       if (listEquals(focusController.sections, sections)) {
         return null;
@@ -627,9 +627,9 @@ class _LibraryShelvesStrip extends StatelessWidget {
                       child: TshopTile(
                         packageName: item.entry.packageName,
                         icon: resolveIcon(item.entry),
-                        backdrop: _tileBackdropGradient(
+                        backdrop: parseTileBackdrop(
                           item.entry.tile,
-                          tokens,
+                          fallbackColors: <Color>[tokens.chip, tokens.chip],
                         ),
                         iconScale: item.entry.tile.iconScale,
                         status: libraryTileStatus(item.status),
@@ -1026,44 +1026,6 @@ double _fitTileSize({
   return math.min(metrics.tileSize, maxForHeight).clamp(_minTileSize, metrics.tileSize);
 }
 
-LinearGradient _tileBackdropGradient(CatalogTile tile, TshopTokens tokens) {
-  final parsed = <Color>[
-    for (final hex in tile.backdropColors) ?_parseHexColor(hex),
-  ];
-  final colors = switch (parsed.length) {
-    0 => <Color>[tokens.chip, tokens.chip],
-    1 => <Color>[parsed.first, parsed.first],
-    _ => parsed,
-  };
-  final radians = tile.backdropAngle * math.pi / 180;
-  final direction = Alignment(math.sin(radians), -math.cos(radians));
-  return LinearGradient(
-    begin: -direction,
-    end: direction,
-    colors: colors,
-  );
-}
-
-Color? _parseHexColor(String raw) {
-  var value = raw.trim();
-  if (value.startsWith('#')) {
-    value = value.substring(1);
-  } else if (value.startsWith('0x') || value.startsWith('0X')) {
-    value = value.substring(2);
-  }
-  if (value.length == 3) {
-    value = '${value[0]}${value[0]}${value[1]}${value[1]}${value[2]}${value[2]}';
-  }
-  if (value.length == 6) {
-    value = 'FF$value';
-  }
-  if (value.length != 8) {
-    return null;
-  }
-  final parsed = int.tryParse(value, radix: 16);
-  return parsed == null ? null : Color(parsed);
-}
-
 ImageProvider _resolveTileIcon({
   required CatalogEntry entry,
   required Uri catalogBaseUrl,
@@ -1085,18 +1047,4 @@ ImageProvider _resolveTileIcon({
 
 String _confirmationKey(InstallTask task) {
   return '${task.packageName}:${task.sessionId ?? 0}';
-}
-
-String _sectionsSignature(List<ShelfSection> sections) {
-  final buffer = StringBuffer();
-  for (final section in sections) {
-    buffer
-      ..write(section.id)
-      ..write(':')
-      ..write(section.rows)
-      ..write(':')
-      ..write(section.itemIds.join(','))
-      ..write('|');
-  }
-  return buffer.toString();
 }
