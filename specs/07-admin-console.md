@@ -30,7 +30,7 @@ runs a **local Admin Webserver** (`tshop admin`) directly inside `cli/` on
 3. **Local-first deterministic admin server (`tshop admin` inside `cli/`):**
    Running `tshop admin` natively in Bun gives direct, zero-indirection access
    to `cli/src/` library modules (`Bun.Image` artwork transcoding, `aapt2` /
-   `apksigner` 11-gate APK validation, 25 MB multipart R2 APK uploads,
+   `apksigner` local validation and VirusTotal on ingest, 25 MB multipart R2 APK uploads,
    catalog preflight/compilation/signing/publish, and 1Password `op` signing).
    `tshop admin` is **100% deterministic** — AI-assisted onboarding and adapter
    repair stay in coding-agent skills
@@ -245,7 +245,7 @@ React SPA from `cli/dist-admin/` alongside `/local-api/*`:
   anything.
 - `POST /local-api/apps/:packageName/releases/rehost` — starts an in-memory
   local task (`{ taskId }`) accepting 1+ variants (each either a local `.apk`
-  file upload or an `upstreamUrl` to download), runs all 11 gates, optionally
+  file upload or an `upstreamUrl` to download), runs all 12 gates, optionally
   registers cert(s) (`allowAddCert`), streams 25 MB multipart R2 uploads, and
   registers/promotes the release.
 - `POST /local-api/client-releases/add` — starts a local task (`{ taskId }`)
@@ -319,7 +319,7 @@ and real storefront preview components from `design/src/tshop/` isolated inside
      local `.apk` drop OR upstream URL + **Inspect First** preview (showing all
      11 gates & v3.1 multi-cert fingerprints) + live SSE progress bar; **Add
      Landing Release** modal; **Rollback to Previous**; Releases table with
-     11-gate report, Promote, Override Quarantine & Promote, Reject, Delete.
+     12-gate report, Promote, Override Quarantine & Promote, Reject, Delete.
    - **Tab D — Signing Certificates (`app_certs`):** Active/revoked cert table,
      Add Certificate modal (supports adding multiple certs for v3.1 rotation),
      and Revoke modal.
@@ -331,7 +331,7 @@ and real storefront preview components from `design/src/tshop/` isolated inside
 5. **Capability Tags (`/capability-tags`):** Create, edit (`label` +
    `minClientVersionCode`), and delete capability tags.
 6. **Quarantine Inbox (`/quarantine`):** Cross-app triage queue of quarantined
-   releases with 11-gate reports and inline Approve & Promote / Approve & Add
+   releases with 12-gate reports and inline Approve & Promote / Approve & Add
    Cert / Reject actions.
 7. **Publish & Layout (`/publish`) & Preflight Modal:** Zero-side-effect local
    preflight (6-invariant checklist, unpublished diff, browse shelf order

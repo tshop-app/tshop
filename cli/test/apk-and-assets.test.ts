@@ -284,7 +284,28 @@ describe("Android build-tools strict discovery and non-APK command independence"
   });
 });
 
-describe("11-gate APK validation and single-shot vs multipart upload", () => {
+function fileReport(url: string, malicious = 1, suspicious = 1) {
+  return Response.json({
+    data: {
+      id: url.split("/").at(-1),
+      attributes: {
+        last_analysis_stats: {
+          malicious,
+          suspicious,
+          harmless: 0,
+          undetected: 63,
+        },
+      },
+    },
+  });
+}
+
+const virusTotal = {
+  apiKey: "test",
+  fetchFn: async (url: string) => fileReport(url),
+};
+
+describe("12-gate APK validation and single-shot vs multipart upload", () => {
   it("passes a clean 16KB-aligned arm64-v8a APK and strips HTML from changelog", async () => {
     const apkPath = join(tempDir, "clean.apk");
     const elf16k = buildMinimalElf64(16_384);
@@ -294,7 +315,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     });
     await writeFile(apkPath, apkBytes);
 
-    const res = await validateReleaseApks({
+    const input = {
       packageName: "org.example.emu",
       candidates: [
         { filePath: apkPath, upstreamUrl: "https://example.org/clean.apk" },
@@ -316,12 +337,35 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
         abis: ["arm64-v8a"],
         certSha256: TRUSTED_CERT,
       }),
+    };
+    const res = await validateReleaseApks({ ...input, virusTotal });
+    const flagged = await validateReleaseApks({
+      ...input,
+      virusTotal: {
+        apiKey: "test",
+        fetchFn: async (url) => fileReport(url, 2, 1),
+      },
     });
+    expect(flagged.outcome).toBe("quarantine");
+    expect(flagged.quarantineReasons).toEqual(["virustotal_detections"]);
+    const missing = await validateReleaseApks({
+      ...input,
+      virusTotal: { ...virusTotal, apiKey: undefined },
+    });
+    expect(missing.quarantineReasons).toEqual(["virustotal_unavailable"]);
 
     expect(res.outcome).toBe("pass");
     expect(res.hardFailures).toEqual([]);
     expect(res.quarantineReasons).toEqual([]);
-    expect(res.gates).toHaveLength(11);
+    expect(res.gates).toHaveLength(12);
+    expect(res.gates[11]?.details?.files).toEqual([
+      expect.objectContaining({
+        sha256: sha256Hex(apkBytes),
+        malicious: 1,
+        suspicious: 1,
+        total: 65,
+      }),
+    ]);
     expect(res.variants[0]?.elfAlignment.status).toBe("aligned_16kb");
     expect(res.sanitizedChangelog).toEqual({ en: ["Fixed audio sync"] });
   });
@@ -343,6 +387,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     expect(sigBlk.unknownBlockIds).toEqual([]);
 
     const res = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: apkPath, upstreamUrl: "https://example.org/play.apk" },
@@ -392,6 +437,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       }),
     );
     const okRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: withAsset, upstreamUrl: "https://example.org/asset.apk" },
@@ -419,6 +465,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
       }),
     );
     const badRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: withBundle, upstreamUrl: "https://example.org/bundle.apk" },
@@ -440,6 +487,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     const xapkPath = join(tempDir, "bundle.xapk");
     await writeFile(xapkPath, buildMinimalApkZip());
     const xapkRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: xapkPath, upstreamUrl: "https://example.org/b.xapk" },
@@ -467,6 +515,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     const badApk = join(tempDir, "bad.apk");
     await writeFile(badApk, buildMinimalApkZip());
     const badRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: badApk, upstreamUrl: "https://example.org/bad.apk" },
@@ -500,6 +549,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     await writeFile(debugSignedApk, buildMinimalApkZip());
 
     const uniqueDebugRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         {
@@ -533,6 +583,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     expect(uniqueDebugRes.hardFailures).toHaveLength(0);
 
     const knownPublicDebugRes = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         {
@@ -596,6 +647,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     );
 
     const res = await validateReleaseApks({
+      virusTotal,
       packageName: "org.example.emu",
       candidates: [
         { filePath: apkPath, upstreamUrl: "https://example.org/q.apk" },
@@ -697,7 +749,18 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
   });
 
   it("drives releases (rehost + landing + promote + rollback + delete) and client-releases CLI commands end-to-end", async () => {
-    const { fetchFn, state } = createMockAdminHarness({ cliToken: TEST_TOKEN });
+    const { fetchFn: adminFetch, state } = createMockAdminHarness({
+      cliToken: TEST_TOKEN,
+    });
+    const fetchFn = (async (input, init) => {
+      if (
+        typeof input === "string" &&
+        input.startsWith("https://www.virustotal.com/api/v3/files/")
+      ) {
+        return fileReport(input);
+      }
+      return adminFetch(input, init);
+    }) as typeof fetch;
     state.apps.set("org.example.emu", {
       packageName: "org.example.emu",
       slug: "emu",
@@ -754,6 +817,7 @@ describe("11-gate APK validation and single-shot vs multipart upload", () => {
     );
 
     const toolEnv = {
+      VIRUSTOTAL_API_KEY: "test",
       TSHOP_URL: ADMIN_URL,
       TSHOP_TOKEN: TEST_TOKEN,
       TSHOP_AAPT2_PATH: "/sdk/build-tools/35.0.0/aapt2",

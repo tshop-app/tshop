@@ -306,6 +306,7 @@ async function handleReleasesAdd(
   );
 
   const validation = await validateReleaseApks({
+    virusTotal: { apiKey: ctx.env.VIRUSTOTAL_API_KEY, fetchFn: ctx.fetchFn },
     packageName,
     candidates,
     activeCerts: appDetail.certs,
@@ -438,7 +439,7 @@ async function handleReleasesAdd(
       }
       if (res.validation.quarantineReasons.length > 0 && isQuarantined) {
         lines.push(
-          `Quarantined (APKs not uploaded): ${res.validation.quarantineReasons.join(", ")}`,
+          `Quarantined (APKs not uploaded to R2): ${res.validation.quarantineReasons.join(", ")}`,
         );
       }
       if (res.validation.quarantineReasons.includes("debug_signing_key")) {

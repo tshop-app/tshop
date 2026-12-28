@@ -1756,8 +1756,12 @@ function ReleasesTab({
             value={rehostChangelog}
             onChange={(e) => setRehostChangelog(e.currentTarget.value)}
           />
+          <Text size="sm">
+            VirusTotal checks each SHA-256. Unknown APKs are submitted for
+            scanning and may be shared with security partners.
+          </Text>
           <Checkbox
-            label="Promote immediately if all 11 gates pass"
+            label="Promote immediately if all 12 gates pass"
             checked={rehostPromote}
             onChange={(e) => setRehostPromote(e.currentTarget.checked)}
           />

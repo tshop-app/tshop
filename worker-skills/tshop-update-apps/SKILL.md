@@ -150,12 +150,14 @@ Confirm from the inspection output:
 
 ## Step 4: Handle validation gates and quarantines
 
-`apps releases add` runs 11 validation gates before uploading. Treat every
+`apps releases add` runs 12 validation gates before uploading to R2. Treat every
 non-`pass` outcome deliberately — never override a quarantine just to get
 unblocked:
 
 | Outcome / Quarantine reason | Meaning | What to do |
 |---|---|---|
+| `virustotal_detections` | At least three malicious or suspicious detections on one APK | Stop and ask the operator to review the SHA-256 report. |
+| `virustotal_unavailable` | No usable report | Check VIRUSTOTAL_API_KEY and quota, retry later; do not override automatically. |
 | `noop` | Identical `versionCode` and identical APK SHA-256(s) already approved | Nothing to do; skip. |
 | `version_retag` | `versionCode == approved.versionCode` with a different SHA-256 (common when upstream bumps `versionName` or rebuilds a rolling release without bumping `versionCode`) | Verify the APK is authentic (matches upstream URL/digest, signed by the existing trusted cert, clean permissions/signing block). If confirmed, override with `--override-quarantine --reason "..."` noting that upstream kept `versionCode N`, checksum + cert were verified, and new installs get the update while existing installs on `versionCode N` will not auto-prompt in tShop until upstream bumps `versionCode`. |
 | `version_regression` | `versionCode < approved.versionCode` | **Stop and ask the operator.** Android rejects in-place downgrades. |

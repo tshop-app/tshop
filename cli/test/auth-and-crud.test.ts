@@ -927,7 +927,7 @@ describe("CLI apps, certs, ops, and keys commands", () => {
     expect(appsHelp.stdout).toContain("tshop apps assets");
     expect(appsHelp.stdout).toContain("tshop apps certs");
     expect(appsHelp.stdout).toContain("tshop apps releases");
-    expect(appsHelp.stdout).toContain("11-GATE LOCAL APK VALIDATION PIPELINE");
+    expect(appsHelp.stdout).toContain("12-GATE APK VALIDATION PIPELINE");
 
     const bareApps = await runCliCapture(["apps"]);
     expect(bareApps.exitCode).toBe(0);

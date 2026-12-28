@@ -856,6 +856,7 @@ async function handleLocalApkInspect(
               (rel) => rel.id === appDetail.app.approvedReleaseId,
             ) ?? null);
       const report = await validateReleaseApks({
+        virusTotal: "local-preview",
         packageName,
         candidates: [
           {
@@ -1048,9 +1049,13 @@ async function handleStartRehostReleaseTask(
           });
         }
 
-        emit.progress("validate", "Running 11-gate APK validation pipeline…", {
-          progress: 40,
-        });
+        emit.progress(
+          "validate",
+          "Validating APKs, including VirusTotal scan…",
+          {
+            progress: 40,
+          },
+        );
         const appDetail = await client.getApp(packageName);
         const approvedRelease =
           appDetail.app.approvedReleaseId === null
@@ -1060,6 +1065,10 @@ async function handleStartRehostReleaseTask(
               ) ?? null);
 
         const validation = await validateReleaseApks({
+          virusTotal: {
+            apiKey: ctx.options.env.VIRUSTOTAL_API_KEY,
+            fetchFn: ctx.fetchFn,
+          },
           packageName,
           candidates,
           activeCerts: appDetail.certs,

@@ -90,7 +90,7 @@ export function QuarantineScreen() {
       <div>
         <Title order={2}>Quarantine Inbox</Title>
         <Text size="sm" c="dimmed">
-          Releases flagged by the 11-gate validation pipeline awaiting operator
+          Releases flagged by the 12-gate validation pipeline awaiting operator
           review.
         </Text>
       </div>

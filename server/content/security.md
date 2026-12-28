@@ -10,7 +10,9 @@ No. Every APK hosted on tShop is the exact, byte-for-byte file published by the 
 
 ### How are APKs checked before they appear in the catalog?
 
-Before a new release is accepted into the catalog, our ingest pipeline runs an 11-gate validation pass over every APK using Android's `aapt2` and `apksigner` tools:
+Before a new release is accepted into the catalog, our ingest pipeline checks each rehosted APK using Android's `aapt2` and `apksigner` tools and VirusTotal:
+
+- **VirusTotal:** We look up the APK by SHA-256 and submit unknown files for scanning. Three or more malicious or suspicious detections on one APK, or an unavailable verdict, trigger manual review. We record one or two detections without automatically blocking the release.
 
 - **Signature & certificate pinning:** The APK must have a valid v2+ Android signature, cannot be signed with a known publicly shared debug/test key, and its signing certificate's SHA-256 fingerprint must match the trusted cert(s) pinned for that app. If an upstream release is signed with a per-developer Android debug key, switches signing keys, or includes unexpected signing block IDs, it gets quarantined for manual review instead of going live.
 - **Manifest & permission checks:** We hard-reject APKs with `debuggable`, `testOnly`, or cleartext-traffic flags enabled, and quarantine releases that introduce new dangerous permissions or sensitive services so a human has to review them first.

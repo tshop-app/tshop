@@ -20,6 +20,8 @@ import type {
   ApksignerVerifyInfo,
   ManifestLintInfo,
 } from "./tools";
+import { scanVirusTotal } from "./virustotal";
+import type { VirusTotalOptions } from "./virustotal";
 
 export const MIN_TARGET_SDK = 24;
 export const REQUIRED_ABI = "arm64-v8a";
@@ -162,6 +164,7 @@ export interface ApkCandidateInput {
 }
 
 export interface ValidateReleaseInput {
+  virusTotal: VirusTotalOptions | "local-preview";
   packageName: string;
   candidates: ReadonlyArray<ApkCandidateInput>;
   activeCerts: ReadonlyArray<AdminAppCert>;
@@ -280,13 +283,13 @@ export async function validateReleaseApks(
   // Gate 1: File readable, exact sizeBytes and sha256.
   const loadedFiles: Array<{
     candidate: ApkCandidateInput;
-    bytes: Uint8Array;
+    bytes: Uint8Array<ArrayBuffer>;
     sizeBytes: number;
     sha256: string;
   }> = [];
 
   for (const candidate of input.candidates) {
-    let bytes: Uint8Array;
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
       bytes = new Uint8Array(await readFile(candidate.filePath));
     } catch (error) {
@@ -938,6 +941,34 @@ export async function validateReleaseApks(
         ? "No changelog provided."
         : `Sanitized changelog (${sanitizedChangelog.en.length} English bullet(s)).`,
   });
+
+  // Gate 12: Never submit local previews, hard rejects or unchanged releases.
+  if (
+    input.virusTotal !== "local-preview" &&
+    hardFailures.length === 0 &&
+    !(
+      quarantineReasons.size === 0 &&
+      gates.some((gate) => gate.status === "noop")
+    )
+  ) {
+    const files = [];
+    for (const { sha256, bytes } of loadedFiles) {
+      const result = await scanVirusTotal(input.virusTotal, sha256, bytes);
+      if (result.reason) {
+        quarantineReasons.add(result.reason);
+      }
+      files.push({ sha256, ...result });
+    }
+    gates.push({
+      gate: 12,
+      name: "virustotal",
+      status: files.some((file) => file.reason) ? "quarantine" : "pass",
+      message: files
+        .map((file) => `${file.sha256}: ${file.message}`)
+        .join("; "),
+      details: { files },
+    });
+  }
 
   const validatedVariants: Array<ValidatedVariantRecord> = inspectedList.map(
     (item) => ({

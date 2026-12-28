@@ -12,7 +12,7 @@ USAGE:
 DESCRIPTION:
   Starts a loopback-only Bun HTTP server (127.0.0.1:<port>) serving the local
   React Admin Console SPA and local BFF endpoints for artwork transcoding
-  (Bun.Image), 11-gate APK inspection/validation (aapt2 + apksigner), SSE
+  (Bun.Image), 12-gate APK validation (aapt2 + apksigner + VirusTotal), SSE
   upload/publish progress, and 1Password-backed Ed25519 catalog signing.
 
   Always defaults to local dev (${DEFAULT_LOCAL_ADMIN_URL}) unless --url or
@@ -447,13 +447,13 @@ SUBCOMMANDS:
 
   add       Create a release in one of two modes:
             (A) Rehost APK mode (default):
-                Validates 1+ local APK variants through all 11 gates using
-                Android build-tools.
+                Validates 1+ local APK variants through 12 gates using
+                Android build-tools and VirusTotal.
                 - If identical versionCode + APK sha256(s) are already approved,
                   exits cleanly as a no-op.
                 - Hard failures reject locally (no upload, exit code 1).
                 - Quarantine findings submit the release in "quarantined" state
-                  WITHOUT uploading APKs unless --override-quarantine --reason
+                  WITHOUT uploading APKs to R2 unless --override-quarantine --reason
                   is passed.
                 - Clean passes upload APKs to R2 (single-shot PUT below 50 MB;
                   25 MB chunked R2 multipart upload at >= 50 MB) and register
@@ -511,7 +511,7 @@ ANDROID BUILD-TOOLS REQUIREMENT (rehost "add", "inspect", "store client add"):
     2. ANDROID_HOME / ANDROID_SDK_ROOT build-tools/*
     3. System PATH
 
-11-GATE LOCAL APK VALIDATION PIPELINE:
+12-GATE APK VALIDATION PIPELINE:
   1.  transfer_integrity     Non-empty readable APK, SHA-256 computed
   2.  container_check        Rejects .xapk/.apks/.apkm, nested APKs, missing
                              resources.arsc or AndroidManifest.xml
@@ -532,6 +532,11 @@ ANDROID BUILD-TOOLS REQUIREMENT (rehost "add", "inspect", "store client add"):
   10. variant_completeness   Ensures consistent versionCode & distinct ABIs /
                              user-choice labels across multi-APK variants
   11. metadata_sanitization  Strips HTML tags & enforces bullet limits on changelog
+  12. virustotal             SHA-256 lookup; unknown APKs are submitted for
+                             standard scanning and may be shared with partners.
+                             Quarantine if any APK has >=3 malicious + suspicious
+                             detections, or no verdict (including missing key).
+                             Local inspect never submits APKs.
 
 EXAMPLES:
   tshop apps releases inspect ./app-arm64.apk
@@ -1248,6 +1253,7 @@ EXHAUSTIVE COMMAND TREE:
 ENVIRONMENT VARIABLES:
   TSHOP_URL                   Default Admin Worker URL
   TSHOP_TOKEN                 Operator CLI bearer token
+  VIRUSTOTAL_API_KEY          VirusTotal v3 key for rehost release validation
   TSHOP_CONFIG_DIR            Override config directory for credentials.json
   XDG_CONFIG_HOME             Fallback config root (<XDG_CONFIG_HOME>/tshop)
   TSHOP_SIGNING_KEY_ID        Ed25519 signing key ID for "tshop publish"
