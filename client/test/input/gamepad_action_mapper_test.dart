@@ -648,7 +648,30 @@ final class _FakeLayoutAppServices implements AppServices {
   Future<void> installApkFile({
     required String packageName,
     required String filePath,
-  }) => _delegate.installApkFile(packageName: packageName, filePath: filePath);
+    AutoConfigRequest? autoConfig,
+  }) => _delegate.installApkFile(
+    packageName: packageName,
+    filePath: filePath,
+    autoConfig: autoConfig,
+  );
+
+  @override
+  Future<bool> canAutoConfigure({required String packageName}) => _delegate.canAutoConfigure(packageName: packageName);
+
+  @override
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() => _delegate.detectStorageVolumes();
+
+  @override
+  Future<List<DirectoryEntry>> listDirectory({required String path}) => _delegate.listDirectory(path: path);
+
+  @override
+  Future<String> createDirectory({
+    required String parentPath,
+    required String name,
+  }) => _delegate.createDirectory(parentPath: parentPath, name: name);
+
+  @override
+  Future<int> scaffoldRomsFolder({required String romsRootPath}) => _delegate.scaffoldRomsFolder(romsRootPath: romsRootPath);
 
   @override
   Future<bool> launchPendingConfirmation({required String packageName}) => _delegate.launchPendingConfirmation(packageName: packageName);
