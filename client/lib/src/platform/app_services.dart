@@ -736,6 +736,12 @@ abstract interface class AppServices {
   /// Lists non-hidden subdirectories directly inside [path].
   Future<List<DirectoryEntry>> listDirectory({required String path});
 
+  /// Whether [path] has no entries, including files and hidden entries.
+  ///
+  /// Android throws when the directory is missing or unreadable. Demo hosts
+  /// return `true`, consistent with their empty storage listings.
+  Future<bool> isDirectoryEmpty({required String path});
+
   /// Creates a child directory named [name] under [parentPath] and returns its
   /// absolute POSIX path.
   Future<String> createDirectory({
@@ -880,6 +886,9 @@ final class StubAppServices implements AppServices {
 
   @override
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
+
+  @override
+  Future<bool> isDirectoryEmpty({required String path}) async => true;
 
   @override
   Future<String> createDirectory({

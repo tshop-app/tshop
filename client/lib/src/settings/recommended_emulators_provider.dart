@@ -91,7 +91,12 @@ class RecommendedEmulatorsNotifier extends Notifier<AsyncValue<String?>> {
         catalog: catalog.catalog,
         device: device,
         metCapabilities: capabilities,
-        installedPackages: installedNames,
+        installedPackages: {
+          ...installedNames,
+          // A manually queued edition already covers its system too.
+          for (final task in ref.read(installQueueProvider).tasks.values)
+            if (task.stage != InstallTaskStage.failed) task.packageName,
+        },
       );
       final entries = <String, CatalogEntry>{
         for (final entry in recommendations.values.whereType<CatalogEntry>()) entry.packageName: entry,

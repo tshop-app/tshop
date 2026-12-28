@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/features/detail/detail_art.dart';
@@ -9,9 +10,12 @@ import 'package:tshop/src/features/detail/detail_page.dart';
 import 'package:tshop/src/features/detail/screenshot_viewer_page.dart';
 import 'package:tshop/src/features/detail/variant_choice_dialog.dart';
 import 'package:tshop/src/features/settings/first_use_roms_prompt_dialog.dart';
+import 'package:tshop/src/features/settings/roms_folder_picker_dialog.dart';
 import 'package:tshop/src/install/app_install_state.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/settings/recommended_emulators_provider.dart';
+import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -1691,6 +1695,147 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    for (final consent in [false, true]) {
+      testWidgets(
+        'first-use folder ${consent ? 'consent queues original before recommendations without another edition' : 'Not now installs only the original app'} '
+        'and preserves its chosen variant',
+        (tester) async {
+          const romsRoot = '/storage/6664-3431/ROMs';
+          final defaultVariant = CatalogVariant(
+            sha256: '1' * 64,
+            sizeBytes: 16 * 1024 * 1024,
+            abis: const ['arm64-v8a'],
+            minSdk: 24,
+            targetSdk: 35,
+            label: LocalizedText(const {'en': 'Vulkan renderer'}),
+            upstreamUrl: 'https://azahar.example/vulkan.apk',
+          );
+          final selectedVariant = CatalogVariant(
+            sha256: '2' * 64,
+            sizeBytes: 15 * 1024 * 1024,
+            abis: const ['arm64-v8a'],
+            minSdk: 24,
+            targetSdk: 35,
+            label: LocalizedText(const {'en': 'OpenGL ES renderer'}),
+            upstreamUrl: 'https://azahar.example/gles.apk',
+          );
+          final entry = buildWayfinderEntry(
+            packageName: 'io.github.rfandango.azahar',
+            name: 'Azahar alternate',
+            variantsAreUserChoice: true,
+            variants: [defaultVariant, selectedVariant],
+          );
+          final preferredEdition = buildWayfinderEntry(packageName: 'org.azahar_emu.azahar', name: 'Azahar');
+          final psp = buildWayfinderEntry(packageName: 'org.ppsspp.ppsspp', name: 'PPSSPP');
+          final services = FakeAppServices(
+            device: const DeviceInfo(
+              supportedAbis: ['arm64-v8a'],
+              sdkInt: 33,
+              hasPServiceBridge: true,
+              hasRootPowers: true,
+              rootBackend: 'pservice',
+            ),
+            autoConfigurablePackages: {entry.packageName},
+            storageVolumes: const [
+              StorageVolumeInfo(
+                volumeId: '6664-3431',
+                label: 'SD card',
+                rootPath: '/storage/6664-3431',
+                isRemovable: true,
+                suggestedRomPaths: [romsRoot],
+              ),
+            ],
+            directories: const {
+              romsRoot: [
+                DirectoryEntry(name: 'n3ds', path: '$romsRoot/n3ds', hasRecognizedRomSubfolders: false),
+                DirectoryEntry(name: 'psp', path: '$romsRoot/psp', hasRecognizedRomSubfolders: false),
+              ],
+            },
+          );
+          final downloadCompleter = Completer<String>();
+          final downloader = FakeApkDownloader(onDownload: (_) => downloadCompleter.future);
+          await pumpDetailApp(
+            tester,
+            entries: [preferredEdition, entry, psp],
+            initialLocation: '/app/${entry.packageName}',
+            services: services,
+            downloader: downloader,
+          );
+          final container = ProviderScope.containerOf(tester.element(find.byType(DetailPage)));
+          final store = container.read(settingsStoreProvider) as InMemorySettingsStore;
+          final pendingScan = Completer<Set<String>>();
+          InstallQueueState? queueAtScan;
+          UserSettings? settingsAtScan;
+          services.onScanRomSystems = (_) {
+            queueAtScan = container.read(installQueueProvider);
+            settingsAtScan = store.current;
+            return pendingScan.future;
+          };
+
+          await tester.tap(find.text('Install'));
+          await tester.pumpAndSettle();
+          expect(find.byType(VariantChoiceDialog), findsOneWidget);
+          await tester.tap(find.text('OpenGL ES renderer'));
+          await tester.pumpAndSettle();
+          expect(find.byType(FirstUseRomsPromptDialog), findsOneWidget);
+          await tester.tap(find.text('Pick ROMs folder'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RomsFolderPickerDialog), findsOneWidget);
+          await tester.tap(find.text(romsRoot));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Install recommended emulators?'), findsOneWidget);
+          expect(downloader.requests, isEmpty);
+          expect(services.scannedRomsRoots, isEmpty);
+          expect(store.current.romsRootPath, isNull);
+
+          await tester.tap(find.widgetWithText(TshopButton, consent ? 'Install emulators' : 'Not now'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          expect(find.byType(RomsFolderPickerDialog), findsNothing);
+          expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+          expect(store.current.romsRootPath, romsRoot);
+          expect(store.current.romsVolumeId, '6664-3431');
+          final originalTask = container.read(installQueueProvider).taskFor(entry.packageName);
+          expect(originalTask, isNotNull);
+          expect(originalTask!.variant.sha256, selectedVariant.sha256);
+          expect(originalTask.stage, InstallTaskStage.downloading);
+          expect(downloader.requests.single.expectedSha256, selectedVariant.sha256);
+
+          if (consent) {
+            expect(services.scannedRomsRoots, [romsRoot]);
+            expect(settingsAtScan?.romsRootPath, romsRoot);
+            expect(settingsAtScan?.romsVolumeId, '6664-3431');
+            expect(queueAtScan?.order, [entry.packageName], reason: 'Queue the requested app before scanning recommendations.');
+            expect(queueAtScan?.taskFor(entry.packageName)?.variant.sha256, selectedVariant.sha256);
+            expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
+
+            pendingScan.complete({'n3ds', 'psp'});
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 50));
+
+            final queue = container.read(installQueueProvider);
+            expect(queue.order, [entry.packageName, psp.packageName]);
+            expect(queue.tasks.keys, unorderedEquals([entry.packageName, psp.packageName]));
+            expect(queue.taskFor(preferredEdition.packageName), isNull);
+            expect(queue.taskFor(entry.packageName)!.variant.sha256, selectedVariant.sha256);
+            expect(container.read(recommendedEmulatorsProvider).requireValue, contains('Sent 1 emulator to Library.'));
+          } else {
+            expect(services.scannedRomsRoots, isEmpty);
+            expect(queueAtScan, isNull);
+            expect(container.read(installQueueProvider).order, [entry.packageName]);
+            expect(container.read(recommendedEmulatorsProvider).value, isNull);
+            pendingScan.complete({});
+          }
+
+          downloadCompleter.complete('/tmp/emulator.apk');
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
 
     testWidgets(
       'skips FirstUseRomsPromptDialog when romsRootPath is set, autoConfigEnabled is false, '

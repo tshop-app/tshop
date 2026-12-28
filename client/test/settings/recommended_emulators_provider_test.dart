@@ -241,6 +241,36 @@ void main() {
       });
     }
 
+    test('retains a manually queued alternate edition instead of installing another edition', () async {
+      final chosenEdition = _entry('io.github.rfandango.azahar');
+      final chosenTask = _task(chosenEdition, InstallTaskStage.downloading);
+      final queue = _RecordingQueue(initialTasks: [chosenTask]);
+      final container = _container(
+        _ScanServices(systems: {'n3ds', 'psp'}),
+        queue,
+        [_entry('org.azahar_emu.azahar'), chosenEdition, _entry('org.ppsspp.ppsspp')],
+      );
+
+      await container.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: _romsRoot);
+
+      expect(queue.requested, ['org.ppsspp.ppsspp']);
+      expect(container.read(installQueueProvider).taskFor(chosenEdition.packageName), same(chosenTask));
+    });
+
+    test('a failed alternate edition does not suppress a compatible recommendation', () async {
+      final chosenEdition = _entry('io.github.rfandango.azahar');
+      final queue = _RecordingQueue(initialTasks: [_task(chosenEdition, InstallTaskStage.failed)]);
+      final container = _container(
+        _ScanServices(systems: {'n3ds'}),
+        queue,
+        [_entry('org.azahar_emu.azahar'), chosenEdition],
+      );
+
+      await container.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: _romsRoot);
+
+      expect(queue.requested, ['org.azahar_emu.azahar']);
+    });
+
     test('retries failed queue tasks once and skips the retried active task on the next scan', () async {
       final dolphin = _entry(_dolphin);
       final queue = _RecordingQueue(initialTasks: [_task(dolphin, InstallTaskStage.failed)]);
@@ -401,6 +431,9 @@ final class _ScanServices implements AppServices {
     installedScanCount++;
     return installed;
   }
+
+  @override
+  Future<bool> isDirectoryEmpty({required String path}) async => true;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

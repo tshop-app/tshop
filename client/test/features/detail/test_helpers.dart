@@ -152,6 +152,12 @@ final class FakeAppServices implements AppServices {
   /// Directory listings returned by [listDirectory].
   Map<String, List<DirectoryEntry>> directories;
 
+  /// Optional ROM scan response, allowing a test to observe or delay scans.
+  Future<Set<String>> Function(String romsRootPath)? onScanRomSystems;
+
+  /// Root folders passed to [scanRomSystems].
+  final List<String> scannedRomsRoots = <String>[];
+
   /// Packages passed to [openInstalled].
   final List<String> openedPackages = <String>[];
 
@@ -220,13 +226,19 @@ final class FakeAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => directories[path] ?? const <DirectoryEntry>[];
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async => directories[path]?.isEmpty ?? true;
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,
   }) async => '';
 
   @override
-  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    scannedRomsRoots.add(romsRootPath);
+    return onScanRomSystems?.call(romsRootPath) ?? const <String>{};
+  }
 
   @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;

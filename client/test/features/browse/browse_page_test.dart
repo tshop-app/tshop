@@ -1928,6 +1928,9 @@ final class _FakeAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) => _delegate.listDirectory(path: path);
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) => _delegate.isDirectoryEmpty(path: path);
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,

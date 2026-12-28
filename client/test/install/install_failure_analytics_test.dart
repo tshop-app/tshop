@@ -468,6 +468,9 @@ final class _FakeAndroidServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async => true;
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,

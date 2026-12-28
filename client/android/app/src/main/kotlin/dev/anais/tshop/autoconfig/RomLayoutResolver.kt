@@ -279,6 +279,20 @@ class RomLayoutResolver {
     }
 
     /**
+     * Checks every direct entry, including loose files and hidden entries.
+     * Missing, non-directory, or unreadable paths fail instead of appearing empty.
+     */
+    fun isDirectoryEmpty(path: String): Boolean {
+        requireValidPath(path)
+        val dir = File(path)
+        if (!dir.isDirectory) {
+            throw IOException("Directory does not exist or is not accessible: $path")
+        }
+        val entries = dir.list() ?: throw IOException("Failed to read directory: $path")
+        return entries.isEmpty()
+    }
+
+    /**
      * Creates a direct child directory named [name] under [parentPath]
      * (idempotent when it already exists as a directory) and returns its
      * absolute POSIX path.

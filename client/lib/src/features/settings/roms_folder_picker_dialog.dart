@@ -31,106 +31,6 @@ const BoxShadow _dialogLiftShadow = BoxShadow(
   blurRadius: 60,
 );
 
-/// Recognized ES-DE system folder names and aliases (lowercase), matching
-/// Android's `RomLayoutResolver` (`bios/` alone does not count as populated).
-const Set<String> _recognizedRomFolderNames = <String>{
-  'n3ds',
-  '3ds',
-  'nintendo 3ds',
-  'nds',
-  'ds',
-  'nintendo ds',
-  'gc',
-  'gamecube',
-  'ngc',
-  'wii',
-  'nintendo wii',
-  'wiiu',
-  'wii u',
-  'nintendo wii u',
-  'psx',
-  'ps1',
-  'playstation',
-  'playstation 1',
-  'ps2',
-  'playstation 2',
-  'ps3',
-  'playstation 3',
-  'psp',
-  'playstation portable',
-  'psvita',
-  'vita',
-  'ps vita',
-  'dreamcast',
-  'dc',
-  'saturn',
-  'sega saturn',
-  'n64',
-  'nintendo 64',
-  'switch',
-  'nswitch',
-  'nintendo switch',
-  'gba',
-  'game boy advance',
-  'gb',
-  'game boy',
-  'gbc',
-  'game boy color',
-  'nes',
-  'fc',
-  'famicom',
-  'nintendo entertainment system',
-  'snes',
-  'sfc',
-  'super famicom',
-  'super nintendo',
-  'genesis',
-  'megadrive',
-  'md',
-  'sega genesis',
-  'pico8',
-  'pico-8',
-  'arcade',
-  'fbneo',
-  'fba',
-  'mame',
-  'neogeo',
-  'neo geo',
-  'dos',
-  'msdos',
-  'pc',
-  'amiga',
-  'commodore amiga',
-  'scummvm',
-  'pcengine',
-  'pce',
-  'tg16',
-  'turbografx-16',
-  'pcenginecd',
-  'pcecd',
-  'tgcd',
-  'turbografx-cd',
-  'virtualboy',
-  'vb',
-  'virtual boy',
-  'mastersystem',
-  'sms',
-  'master system',
-  'gamegear',
-  'gg',
-  'game gear',
-  'sega32x',
-  '32x',
-  'sega 32x',
-  'segacd',
-  'megacd',
-  'sega cd',
-  'atari2600',
-  '2600',
-  'atari 2600',
-  '3do',
-};
-
 /// Result returned when the user confirms a ROMs folder in
 /// [RomsFolderPickerDialog].
 @immutable
@@ -139,6 +39,7 @@ final class SelectedRomsFolder {
   const SelectedRomsFolder({
     required this.rootPath,
     required this.volumeId,
+    this.installRecommendedEmulators = false,
   });
 
   /// Absolute POSIX path to the chosen ROMs root directory.
@@ -147,16 +48,24 @@ final class SelectedRomsFolder {
   /// SAF storage volume identifier (`primary` or microSD UUID).
   final String volumeId;
 
+  /// Whether the user opted into installing emulators for this folder.
+  final bool installRecommendedEmulators;
+
   @override
   bool operator ==(Object other) {
-    return identical(this, other) || (other is SelectedRomsFolder && other.rootPath == rootPath && other.volumeId == volumeId);
+    return identical(this, other) ||
+        (other is SelectedRomsFolder &&
+            other.rootPath == rootPath &&
+            other.volumeId == volumeId &&
+            other.installRecommendedEmulators == installRecommendedEmulators);
   }
 
   @override
-  int get hashCode => Object.hash(rootPath, volumeId);
+  int get hashCode => Object.hash(rootPath, volumeId, installRecommendedEmulators);
 
   @override
-  String toString() => 'SelectedRomsFolder(rootPath: $rootPath, volumeId: $volumeId)';
+  String toString() =>
+      'SelectedRomsFolder(rootPath: $rootPath, volumeId: $volumeId, installRecommendedEmulators: $installRecommendedEmulators)';
 }
 
 enum _PickerAction {
@@ -203,22 +112,25 @@ final class _DirectoryItem extends _PickerItem {
   final DirectoryEntry entry;
 }
 
-final class _PendingEmptyFolder {
-  const _PendingEmptyFolder({
+final class _PendingFolder {
+  const _PendingFolder({
     required this.rootPath,
     required this.volumeId,
+    required this.isEmpty,
   });
 
   final String rootPath;
   final String volumeId;
+  final bool isEmpty;
 }
 
 /// Opens the controller-native ROMs folder chooser modal and returns the
 /// selected folder, or `null` if cancelled.
 Future<SelectedRomsFolder?> showRomsFolderPickerDialog(
   BuildContext context,
-  WidgetRef ref,
-) {
+  WidgetRef ref, {
+  bool offerRecommendedEmulators = true,
+}) {
   final services = ref.read(appServicesProvider);
   return showGeneralDialog<SelectedRomsFolder>(
     context: context,
@@ -226,7 +138,10 @@ Future<SelectedRomsFolder?> showRomsFolderPickerDialog(
     barrierColor: Colors.transparent,
     transitionDuration: Duration.zero,
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
-      return RomsFolderPickerDialog(appServices: services);
+      return RomsFolderPickerDialog(
+        appServices: services,
+        offerRecommendedEmulators: offerRecommendedEmulators,
+      );
     },
   );
 }
@@ -241,6 +156,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
     this.appServices,
     this.onSelected,
     this.onCancel,
+    this.offerRecommendedEmulators = true,
   });
 
   /// Optional [AppServices] override; defaults to [appServicesProvider].
@@ -253,6 +169,11 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
   /// Optional cancel callback; defaults to popping the active route with
   /// `null`.
   final VoidCallback? onCancel;
+
+  /// Offers to install emulators when a non-empty folder is selected.
+  ///
+  /// Disable when the caller already intends to install recommended emulators.
+  final bool offerRecommendedEmulators;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -271,7 +192,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
     final isBusy = useState(false);
 
     final creatingFolder = useState(false);
-    final pendingEmptyFolder = useState<_PendingEmptyFolder?>(null);
+    final pendingFolder = useState<_PendingFolder?>(null);
     final loadToken = useRef(0);
     final scrollController = useScrollController(keepScrollOffset: false);
     final rowKeys = useRef<List<GlobalKey>>(<GlobalKey>[]);
@@ -369,27 +290,28 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
       }
       final normalizedPath = _normalizePath(path);
       isBusy.value = true;
+      loadError.value = null;
       try {
-        var children = const <DirectoryEntry>[];
-        try {
-          children = await services.listDirectory(path: normalizedPath);
-        } on Object catch (error, stackTrace) {
-          talker.warning('Failed to inspect selected ROMs folder $normalizedPath', error, stackTrace);
-        }
+        final isEmpty = await services.isDirectoryEmpty(path: normalizedPath);
         if (!context.mounted) {
           return;
         }
-        final hasRecognized = children.any((entry) => _isRecognizedRomFolderName(entry.name));
-        if (hasRecognized) {
+        if (!isEmpty && !offerRecommendedEmulators) {
           completeSelection(
             SelectedRomsFolder(rootPath: normalizedPath, volumeId: volumeId),
           );
           return;
         }
-        pendingEmptyFolder.value = _PendingEmptyFolder(
+        pendingFolder.value = _PendingFolder(
           rootPath: normalizedPath,
           volumeId: volumeId,
+          isEmpty: isEmpty,
         );
+      } on Object catch (error, stackTrace) {
+        talker.warning('Failed to inspect selected ROMs folder $normalizedPath', error, stackTrace);
+        if (context.mounted) {
+          loadError.value = 'Could not read $normalizedPath. Select the folder to try again.';
+        }
       } finally {
         if (context.mounted) {
           isBusy.value = false;
@@ -551,7 +473,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
       }
     }
 
-    final showingSubDialog = pendingEmptyFolder.value != null || (creatingFolder.value && activeVolume != null);
+    final showingSubDialog = pendingFolder.value != null || (creatingFolder.value && activeVolume != null);
     useEffect(() {
       if (!showingSubDialog && !isLoading.value && items.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -587,48 +509,60 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
       }
     }
 
-    final pendingEmpty = pendingEmptyFolder.value;
-    if (pendingEmpty != null) {
-      return _EmptyRomsFolderDialog(
-        folderPath: pendingEmpty.rootPath,
+    final pending = pendingFolder.value;
+    if (pending != null) {
+      void selectFolder({bool installRecommendedEmulators = false}) {
+        if (!isBusy.value) {
+          completeSelection(
+            SelectedRomsFolder(
+              rootPath: pending.rootPath,
+              volumeId: pending.volumeId,
+              installRecommendedEmulators: installRecommendedEmulators,
+            ),
+          );
+        }
+      }
+
+      return _RomsFolderActionDialog(
+        folderPath: pending.rootPath,
+        title: pending.isEmpty ? 'Empty ROMs folder' : 'Install recommended emulators?',
+        description: pending.isEmpty
+            ? 'You picked an empty ROMs folder — should tShop set up standard ROM folders for you?'
+            : 'This folder is not empty. Should tShop scan your ROMs and install recommended emulators?',
+        actionLabel: pending.isEmpty ? 'Set up folders' : 'Install emulators',
+        skipLabel: pending.isEmpty ? 'Leave empty' : 'Not now',
+        backLabel: pending.isEmpty ? 'Back' : 'Skip',
         isBusy: isBusy.value,
-        onSetupFolders: () async {
+        onAction: () async {
           if (isBusy.value) {
+            return;
+          }
+          if (!pending.isEmpty) {
+            selectFolder(installRecommendedEmulators: true);
             return;
           }
           isBusy.value = true;
           try {
-            await services.scaffoldRomsFolder(romsRootPath: pendingEmpty.rootPath);
+            await services.scaffoldRomsFolder(romsRootPath: pending.rootPath);
           } on Object catch (error, stackTrace) {
-            talker.warning('Failed to scaffold ROMs folder ${pendingEmpty.rootPath}', error, stackTrace);
+            talker.warning('Failed to scaffold ROMs folder ${pending.rootPath}', error, stackTrace);
           } finally {
             if (context.mounted) {
               isBusy.value = false;
             }
           }
           if (context.mounted) {
-            completeSelection(
-              SelectedRomsFolder(
-                rootPath: pendingEmpty.rootPath,
-                volumeId: pendingEmpty.volumeId,
-              ),
-            );
+            selectFolder();
           }
         },
-        onLeaveEmpty: () {
-          if (isBusy.value) {
-            return;
-          }
-          completeSelection(
-            SelectedRomsFolder(
-              rootPath: pendingEmpty.rootPath,
-              volumeId: pendingEmpty.volumeId,
-            ),
-          );
-        },
+        onSkip: selectFolder,
         onCancel: () {
           if (!isBusy.value) {
-            pendingEmptyFolder.value = null;
+            if (pending.isEmpty) {
+              pendingFolder.value = null;
+            } else {
+              selectFolder();
+            }
           }
         },
       );
@@ -875,27 +809,36 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
   }
 }
 
-class _EmptyRomsFolderDialog extends HookWidget {
-  const _EmptyRomsFolderDialog({
+class _RomsFolderActionDialog extends HookWidget {
+  const _RomsFolderActionDialog({
     required this.folderPath,
+    required this.title,
+    required this.description,
+    required this.actionLabel,
+    required this.skipLabel,
+    required this.backLabel,
     required this.isBusy,
-    required this.onSetupFolders,
-    required this.onLeaveEmpty,
+    required this.onAction,
+    required this.onSkip,
     required this.onCancel,
   });
 
   final String folderPath;
+  final String title;
+  final String description;
+  final String actionLabel;
+  final String skipLabel;
+  final String backLabel;
   final bool isBusy;
-  final Future<void> Function() onSetupFolders;
-  final VoidCallback onLeaveEmpty;
+  final Future<void> Function() onAction;
+  final VoidCallback onSkip;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tshop;
     final textTheme = Theme.of(context).textTheme;
-    // Focus starts on "Set up folders" (true).
-    final setupFocused = useState(true);
+    final actionFocused = useState(true);
 
     void handleAction(GamepadAction action) {
       if (isBusy) {
@@ -903,14 +846,14 @@ class _EmptyRomsFolderDialog extends HookWidget {
       }
       switch (action) {
         case GamepadAction.left:
-          setupFocused.value = false;
+          actionFocused.value = false;
         case GamepadAction.right:
-          setupFocused.value = true;
+          actionFocused.value = true;
         case GamepadAction.confirm:
-          if (setupFocused.value) {
-            unawaited(onSetupFolders());
+          if (actionFocused.value) {
+            unawaited(onAction());
           } else {
-            onLeaveEmpty();
+            onSkip();
           }
         case GamepadAction.back:
           onCancel();
@@ -928,7 +871,7 @@ class _EmptyRomsFolderDialog extends HookWidget {
     return TshopGamepadScope(
       onAction: handleAction,
       child: _DialogShell(
-        semanticLabel: 'Empty ROMs folder',
+        semanticLabel: title,
         onBackdropTap: isBusy ? null : onCancel,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -949,7 +892,7 @@ class _EmptyRomsFolderDialog extends HookWidget {
                   ),
                 ),
                 Text(
-                  'Empty ROMs folder',
+                  title,
                   style: textTheme.headlineSmall?.copyWith(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
@@ -959,7 +902,7 @@ class _EmptyRomsFolderDialog extends HookWidget {
               ],
             ),
             Text(
-              'You picked an empty ROMs folder — should tShop set up standard ROM folders for you?',
+              description,
               style: textTheme.bodyMedium?.copyWith(
                 color: tokens.ink2,
                 height: 1.35,
@@ -987,27 +930,27 @@ class _EmptyRomsFolderDialog extends HookWidget {
               runSpacing: 8,
               children: [
                 TshopButton(
-                  label: 'Leave empty',
-                  pad: !setupFocused.value ? PadButton.a : null,
+                  label: skipLabel,
+                  pad: !actionFocused.value ? PadButton.a : null,
                   tone: isBusy ? TshopButtonTone.disabled : TshopButtonTone.quiet,
-                  focused: !setupFocused.value && !isBusy,
+                  focused: !actionFocused.value && !isBusy,
                   onPressed: isBusy
                       ? null
                       : () {
-                          setupFocused.value = false;
-                          onLeaveEmpty();
+                          actionFocused.value = false;
+                          onSkip();
                         },
                 ),
                 TshopButton(
-                  label: isBusy ? 'Setting up…' : 'Set up folders',
-                  pad: setupFocused.value && !isBusy ? PadButton.a : null,
+                  label: isBusy ? 'Setting up…' : actionLabel,
+                  pad: actionFocused.value && !isBusy ? PadButton.a : null,
                   tone: isBusy ? TshopButtonTone.disabled : TshopButtonTone.primary,
-                  focused: setupFocused.value && !isBusy,
+                  focused: actionFocused.value && !isBusy,
                   onPressed: isBusy
                       ? null
                       : () {
-                          setupFocused.value = true;
-                          unawaited(onSetupFolders());
+                          actionFocused.value = true;
+                          unawaited(onAction());
                         },
                 ),
               ],
@@ -1019,7 +962,7 @@ class _EmptyRomsFolderDialog extends HookWidget {
               right: <LegendItem>[
                 LegendItem(
                   button: PadButton.b,
-                  label: 'Back',
+                  label: backLabel,
                   onTap: isBusy ? null : onCancel,
                 ),
               ],
@@ -1374,10 +1317,6 @@ class _DialogShell extends StatelessWidget {
       ),
     );
   }
-}
-
-bool _isRecognizedRomFolderName(String name) {
-  return _recognizedRomFolderNames.contains(name.trim().toLowerCase());
 }
 
 String _normalizePath(String path) {

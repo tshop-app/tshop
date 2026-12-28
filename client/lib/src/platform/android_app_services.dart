@@ -256,6 +256,23 @@ final class AndroidAppServices implements AppServices {
   }
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async {
+    try {
+      final empty = await _methodChannel.invokeMethod<bool>(
+        'isDirectoryEmpty',
+        <String, Object?>{'path': path},
+      );
+      if (empty == null) {
+        throw const FormatException('Directory emptiness check returned no result.');
+      }
+      return empty;
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: isDirectoryEmpty failed for $path', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,

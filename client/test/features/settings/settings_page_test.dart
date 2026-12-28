@@ -18,6 +18,7 @@ import 'package:tshop/src/settings/recommended_emulators_provider.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
+import 'package:tshop/src/theme/widgets/tshop_button.dart';
 import 'package:tshop/src/theme/widgets/tshop_chip.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_settings.dart';
@@ -468,6 +469,65 @@ void main() {
   });
 
   group('recommended emulators', () {
+    for (final consent in [false, true]) {
+      testWidgets('normal ROMs folder selection persists and ${consent ? 'scans after consent' : 'does not scan after Not now'}', (
+        tester,
+      ) async {
+        final store = InMemorySettingsStore();
+        final pendingScan = Completer<Set<String>>();
+        UserSettings? settingsAtScan;
+        final services = _RecommendedAppServices()
+          ..pendingScan = pendingScan
+          ..onScan = () => settingsAtScan = store.current;
+        final container = await _pumpSettingsPage(
+          tester,
+          store: store,
+          deviceInfo: _rootDevice,
+          services: services,
+        );
+
+        await tester.ensureVisible(find.text('ROMs folder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('ROMs folder'));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<RomsFolderPickerDialog>(find.byType(RomsFolderPickerDialog)).offerRecommendedEmulators, isTrue);
+        await tester.tap(find.text(_romsRoot));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Install recommended emulators?'), findsOneWidget);
+        expect(
+          find.text('This folder is not empty. Should tShop scan your ROMs and install recommended emulators?'),
+          findsOneWidget,
+        );
+        expect(services.scannedRoots, isEmpty);
+        expect(store.current.romsRootPath, isNull);
+
+        await tester.tap(find.widgetWithText(TshopButton, consent ? 'Install emulators' : 'Not now'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RomsFolderPickerDialog), findsNothing);
+        expect(store.current, _configuredRoms);
+        expect(container.read(autoConfigSettingsProvider).romsRootPath, _romsRoot);
+        expect(container.read(autoConfigSettingsProvider).romsVolumeId, '6664-3431');
+        expect(find.text(_romsRoot), findsOneWidget);
+        if (consent) {
+          expect(services.scannedRoots, [_romsRoot]);
+          expect(settingsAtScan, _configuredRoms, reason: 'Save the folder before starting recommendations.');
+          expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
+          pendingScan.complete({});
+          await tester.pumpAndSettle();
+          expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+        } else {
+          expect(services.scannedRoots, isEmpty);
+          expect(settingsAtScan, isNull);
+          expect(container.read(recommendedEmulatorsProvider).value, isNull);
+          pendingScan.complete({});
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('tap scans the configured root, shows loading, and ignores reactivation until complete', (tester) async {
       final pendingScan = Completer<Set<String>>();
       final services = _RecommendedAppServices()..pendingScan = pendingScan;
@@ -596,16 +656,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('choosing a root in the existing picker persists the selection and scans it', (tester) async {
+    testWidgets('dedicated recommendation action persists and scans a selected root without asking for consent again', (tester) async {
       final services = _RecommendedAppServices();
       final store = InMemorySettingsStore();
       await _pumpSettingsPage(tester, store: store, deviceInfo: _rootDevice, services: services);
 
       await _tapRecommendedEmulators(tester);
+      expect(tester.widget<RomsFolderPickerDialog>(find.byType(RomsFolderPickerDialog)).offerRecommendedEmulators, isFalse);
       await tester.tap(find.text(_romsRoot));
       await tester.pumpAndSettle();
 
       expect(find.byType(RomsFolderPickerDialog), findsNothing);
+      expect(find.text('Install recommended emulators?'), findsNothing);
       expect(services.scannedRoots, [_romsRoot]);
       final persisted = await store.read();
       expect(persisted.romsRootPath, _romsRoot);
@@ -650,12 +712,14 @@ final class _RecommendedAppServices implements AppServices {
   final scannedRoots = <String>[];
   final hatEvents = StreamController<GamepadHatEvent>.broadcast();
   Completer<Set<String>>? pendingScan;
+  VoidCallback? onScan;
   StateError? scanError;
   int volumeReadCount = 0;
 
   @override
   Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
     scannedRoots.add(romsRootPath);
+    onScan?.call();
     if (scanError case final error?) throw error;
     return pendingScan?.future ?? <String>{};
   }
@@ -678,6 +742,9 @@ final class _RecommendedAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => const [
     DirectoryEntry(name: 'n3ds', path: '$_romsRoot/n3ds', hasRecognizedRomSubfolders: false),
   ];
+
+  @override
+  Future<bool> isDirectoryEmpty({required String path}) async => false;
 
   @override
   Future<ControllerLayoutInfo> controllerLayout() async => ControllerLayoutInfo.defaultDirect;

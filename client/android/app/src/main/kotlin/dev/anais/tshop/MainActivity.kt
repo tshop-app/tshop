@@ -274,6 +274,10 @@ class MainActivity : FlutterActivity() {
                 handleListDirectory(call, result)
             }
 
+            "isDirectoryEmpty" -> {
+                handleIsDirectoryEmpty(call, result)
+            }
+
             "createDirectory" -> {
                 handleCreateDirectory(call, result)
             }
@@ -605,6 +609,29 @@ class MainActivity : FlutterActivity() {
                     result,
                     "LIST_DIRECTORY_FAILED",
                     t.message ?: "Failed to list directory",
+                )
+            }
+        }
+    }
+
+    private fun handleIsDirectoryEmpty(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val path = call.argument<String>("path")?.trim().orEmpty()
+        if (path.isEmpty()) {
+            result.error("INVALID_ARGS", "isDirectoryEmpty requires path", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                romStorageAccess.ensureAccess()
+                postSuccess(result, romLayoutResolver.isDirectoryEmpty(path))
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "DIRECTORY_EMPTY_CHECK_FAILED",
+                    t.message ?: "Failed to check whether directory is empty",
                 )
             }
         }

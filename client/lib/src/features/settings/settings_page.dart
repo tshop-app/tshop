@@ -224,6 +224,9 @@ class SettingsPage extends HookConsumerWidget {
             rootPath: selected.rootPath,
             volumeId: selected.volumeId,
           );
+      if (context.mounted && selected.installRecommendedEmulators) {
+        await ref.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: selected.rootPath);
+      }
     }
 
     Future<void> installRecommendedEmulators() async {
@@ -237,7 +240,7 @@ class SettingsPage extends HookConsumerWidget {
         if (!context.mounted) return;
         var rootPath = settings.romsRootPath;
         if (rootPath == null) {
-          final selected = await showRomsFolderPickerDialog(context, ref);
+          final selected = await showRomsFolderPickerDialog(context, ref, offerRecommendedEmulators: false);
           if (selected == null || !context.mounted) return;
           await ref
               .read(autoConfigSettingsProvider.notifier)

@@ -726,6 +726,39 @@ void main() {
     });
   });
 
+  test('isDirectoryEmpty forwards the path and preserves true and false results', () async {
+    var empty = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async {
+      recordedCalls.add(call);
+      return empty;
+    });
+
+    expect(await services.isDirectoryEmpty(path: '/storage/6664-3431/My ROMs'), isTrue);
+    empty = false;
+    expect(await services.isDirectoryEmpty(path: '/storage/6664-3431/My ROMs'), isFalse);
+    expect(recordedCalls.map((call) => call.method), ['isDirectoryEmpty', 'isDirectoryEmpty']);
+    for (final call in recordedCalls) {
+      expect(call.arguments, {'path': '/storage/6664-3431/My ROMs'});
+    }
+  });
+
+  test('isDirectoryEmpty propagates errors for missing or unreadable directories', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async {
+      throw PlatformException(code: 'DIRECTORY_EMPTY_CHECK_FAILED', message: 'Folder is unreadable');
+    });
+
+    await expectLater(
+      services.isDirectoryEmpty(path: '/storage/missing/ROMs'),
+      throwsA(isA<PlatformException>().having((error) => error.code, 'code', 'DIRECTORY_EMPTY_CHECK_FAILED')),
+    );
+  });
+
+  test('isDirectoryEmpty rejects a missing channel result', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async => null);
+
+    await expectLater(services.isDirectoryEmpty(path: '/roms'), throwsFormatException);
+  });
+
   test('scanRomSystems passes the selected root and deduplicates detected systems', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async {
       recordedCalls.add(call);
