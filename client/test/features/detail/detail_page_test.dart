@@ -1696,6 +1696,44 @@ void main() {
       },
     );
 
+    for (final hasSavedFolder in [false, true]) {
+      testWidgets('stock Android installs only the selected app without ROM prompts, saved folder=$hasSavedFolder', (tester) async {
+        final entry = buildWayfinderEntry(packageName: 'org.azahar_emu.azahar', name: 'Azahar');
+        final services = FakeAppServices(
+          autoConfigurablePackages: {entry.packageName},
+        );
+        final download = Completer<String>();
+        final downloader = FakeApkDownloader(onDownload: (_) => download.future);
+        await pumpDetailApp(
+          tester,
+          entries: [entry],
+          initialLocation: '/app/${entry.packageName}',
+          services: services,
+          downloader: downloader,
+          initialSettings: hasSavedFolder
+              ? const UserSettings(romsRootPath: '/storage/6664-3431/ROMs', romsVolumeId: '6664-3431')
+              : const UserSettings(),
+        );
+
+        await tester.tap(find.text('Install'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.byType(FirstUseRomsPromptDialog), findsNothing);
+        expect(find.byType(RomsFolderPickerDialog), findsNothing);
+        expect(find.text('Install recommended emulators?'), findsNothing);
+        expect(services.scannedRomsRoots, isEmpty);
+        expect(downloader.requests, hasLength(1));
+        final container = ProviderScope.containerOf(tester.element(find.byType(DetailPage)));
+        expect(container.read(installQueueProvider).order, [entry.packageName]);
+        expect(container.read(recommendedEmulatorsProvider).value, isNull);
+
+        download.complete('/tmp/azahar.apk');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final consent in [false, true]) {
       testWidgets(
         'first-use folder ${consent ? 'consent queues original before recommendations without another edition' : 'Not now installs only the original app'} '

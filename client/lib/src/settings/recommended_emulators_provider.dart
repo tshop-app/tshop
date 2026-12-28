@@ -60,7 +60,7 @@ class RecommendedEmulatorsNotifier extends Notifier<AsyncValue<String?>> {
   @override
   AsyncValue<String?> build() => const AsyncData(null);
 
-  /// Starts one scan at a time; retries skip installed and active packages.
+  /// Requires root and starts one scan at a time; retries skip existing apps.
   Future<void> install({required String romsRootPath}) async {
     if (state.isLoading) {
       return;
@@ -68,6 +68,12 @@ class RecommendedEmulatorsNotifier extends Notifier<AsyncValue<String?>> {
     state = const AsyncLoading();
     final talker = ref.read(talkerProvider);
     try {
+      final device = await ref.read(deviceInfoProvider.future);
+      if (!ref.mounted) return;
+      if (!device.hasRootPowers) {
+        state = const AsyncData('Recommended emulator installation requires root access.');
+        return;
+      }
       final services = ref.read(appServicesProvider);
       final systems = await services.scanRomSystems(romsRootPath: romsRootPath);
       if (!ref.mounted) return;
@@ -79,8 +85,6 @@ class RecommendedEmulatorsNotifier extends Notifier<AsyncValue<String?>> {
       }
 
       final catalog = await ref.read(catalogProvider.future);
-      if (!ref.mounted) return;
-      final device = await ref.read(deviceInfoProvider.future);
       if (!ref.mounted) return;
       final capabilities = await ref.read(metCapabilitiesProvider.future);
       final installed = await services.scanInstalled();

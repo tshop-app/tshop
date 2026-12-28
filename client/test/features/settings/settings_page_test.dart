@@ -396,19 +396,31 @@ void main() {
     expect(find.widgetWithText(TshopChip, 'Staging'), findsOneWidget);
   });
 
-  testWidgets('hides auto-configuration rows completely when hasRootPowers is false', (tester) async {
-    await _pumpSettingsPage(
-      tester,
-      store: InMemorySettingsStore(),
-      deviceInfo: DeviceInfo.empty,
-    );
+  for (final hasSavedFolder in [false, true]) {
+    testWidgets('hides ROM features without root, saved folder=$hasSavedFolder', (tester) async {
+      final services = _RecommendedAppServices();
+      final settings = hasSavedFolder ? _configuredRoms : const UserSettings();
+      await _pumpSettingsPage(
+        tester,
+        store: InMemorySettingsStore(initial: settings),
+        initialSettings: settings,
+        deviceInfo: const DeviceInfo(
+          supportedAbis: ['arm64-v8a'],
+          sdkInt: 35,
+          hasPServiceBridge: false,
+        ),
+        services: services,
+      );
 
-    expect(find.text('AUTO-CONFIGURATION'), findsNothing);
-    expect(find.text('Configure apps after installing'), findsNothing);
-    expect(find.text('ROMs folder'), findsNothing);
-    expect(find.text(_recommendedEmulatorsLabel), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('AUTO-CONFIGURATION'), findsNothing);
+      expect(find.text('Configure apps after installing'), findsNothing);
+      expect(find.text('ROMs folder'), findsNothing);
+      expect(find.text(_recommendedEmulatorsLabel), findsNothing);
+      expect(services.scannedRoots, isEmpty);
+      expect(services.volumeReadCount, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('shows auto-configuration rows when hasRootPowers is true, persists toggle, and displays ROMs folder', (tester) async {
     final store = InMemorySettingsStore();

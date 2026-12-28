@@ -185,6 +185,92 @@ void main() {
   });
 
   group('RecommendedEmulatorsNotifier', () {
+    for (final hasBridge in [false, true]) {
+      test('does no scanning or installation without root, bridge=$hasBridge', () async {
+        final services = _ScanServices(systems: {'gc'});
+        final queue = _RecordingQueue();
+        final catalog = _FixedCatalog(_catalog([_entry(_dolphin)]));
+        final container = _container(
+          services,
+          queue,
+          [],
+          catalog: catalog,
+          loadDevice: () async => DeviceInfo(
+            supportedAbis: const ['arm64-v8a'],
+            sdkInt: 35,
+            hasPServiceBridge: hasBridge,
+          ),
+        );
+
+        await container.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: _romsRoot);
+
+        expect(services.scannedRoots, isEmpty);
+        expect(services.installedScanCount, 0);
+        expect(catalog._buildCount, 0);
+        expect(queue.requested, isEmpty);
+        expect(container.read(recommendedEmulatorsProvider).requireValue, contains('requires root access'));
+      });
+    }
+
+    test('supports su root without a PService bridge', () async {
+      final services = _ScanServices(systems: {'gc'});
+      final queue = _RecordingQueue();
+      final container = _container(
+        services,
+        queue,
+        [_entry(_dolphin)],
+        loadDevice: () async => const DeviceInfo(
+          supportedAbis: ['arm64-v8a'],
+          sdkInt: 35,
+          hasPServiceBridge: false,
+          hasRootPowers: true,
+          rootBackend: 'su',
+        ),
+      );
+
+      await container.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: _romsRoot);
+
+      expect(services.scannedRoots, [_romsRoot]);
+      expect(queue.requested, [_dolphin]);
+    });
+
+    test('waits for root detection and ignores reentry before scanning', () async {
+      final device = Completer<DeviceInfo>();
+      final services = _ScanServices(systems: {'gc'});
+      final queue = _RecordingQueue();
+      final container = _container(services, queue, [_entry(_dolphin)], loadDevice: () => device.future);
+      final notifier = container.read(recommendedEmulatorsProvider.notifier);
+
+      final install = notifier.install(romsRootPath: _romsRoot);
+      await notifier.install(romsRootPath: '/another/root');
+      expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
+      expect(services.scannedRoots, isEmpty);
+      expect(queue.requested, isEmpty);
+
+      device.complete(_device);
+      await install;
+      expect(services.scannedRoots, [_romsRoot]);
+      expect(queue.requested, [_dolphin]);
+    });
+
+    test('failed root detection never starts a ROM scan or install', () async {
+      final services = _ScanServices(systems: {'gc'});
+      final queue = _RecordingQueue();
+      final container = _container(
+        services,
+        queue,
+        [_entry(_dolphin)],
+        loadDevice: () async => throw StateError('Device info unavailable'),
+      );
+
+      await container.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: _romsRoot);
+
+      expect(services.scannedRoots, isEmpty);
+      expect(services.installedScanCount, 0);
+      expect(queue.requested, isEmpty);
+      expect(container.read(recommendedEmulatorsProvider).hasError, isTrue);
+    });
+
     test('deduplicates GC/Wii and many RetroArch systems before queueing', () async {
       final services = _ScanServices(systems: {'gc', 'wii', ..._retroArchSystems, 'gba', 'psx'});
       final queue = _RecordingQueue();
@@ -349,6 +435,7 @@ void main() {
       final first = notifier.install(romsRootPath: _romsRoot);
       expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
       await notifier.install(romsRootPath: '/another/root');
+      await container.pump();
       expect(services.scannedRoots, [_romsRoot]);
       expect(queue.requested, isEmpty);
 
@@ -481,12 +568,13 @@ ProviderContainer _container(
   _RecordingQueue queue,
   List<CatalogEntry> entries, {
   _FixedCatalog? catalog,
+  Future<DeviceInfo> Function()? loadDevice,
 }) {
   final container = ProviderContainer(
     overrides: [
       appServicesProvider.overrideWithValue(services),
       catalogProvider.overrideWith(() => catalog ?? _FixedCatalog(_catalog(entries))),
-      deviceInfoProvider.overrideWith((ref) async => _device),
+      deviceInfoProvider.overrideWith((ref) async => loadDevice == null ? _device : loadDevice()),
       metCapabilitiesProvider.overrideWith((ref) async => {}),
       installQueueProvider.overrideWith(() => queue),
       talkerProvider.overrideWithValue(Talker(settings: TalkerSettings(useConsoleLogs: false))),
