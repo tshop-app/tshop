@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:talker/talker.dart';
 import 'package:tshop/src/catalog/catalog_models.dart';
 import 'package:tshop/src/catalog/catalog_provider.dart';
 import 'package:tshop/src/community/community_widgets.dart';
 import 'package:tshop/src/config/tshop_config.dart';
+import 'package:tshop/src/features/settings/roms_folder_picker_dialog.dart';
 import 'package:tshop/src/features/settings/settings_page.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
+import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
+import 'package:tshop/src/settings/recommended_emulators_provider.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/settings/settings_store.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
@@ -17,6 +23,16 @@ import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 import 'package:tshop/src/theme/widgets/tshop_settings.dart';
 
 const Size _testViewport = Size(837, 471);
+const _recommendedEmulatorsLabel = 'Install recommended emulators for my ROMs';
+const _romsRoot = '/storage/6664-3431/ROMs';
+const _rootDevice = DeviceInfo(
+  supportedAbis: ['arm64-v8a'],
+  sdkInt: 33,
+  hasPServiceBridge: true,
+  hasRootPowers: true,
+  rootBackend: 'pservice',
+);
+const _configuredRoms = UserSettings(romsRootPath: _romsRoot, romsVolumeId: '6664-3431');
 
 void main() {
   testWidgets('renders Privacy Mode default off with slow/rate-limit note, policy card, and no Theme Gallery', (
@@ -389,6 +405,7 @@ void main() {
     expect(find.text('AUTO-CONFIGURATION'), findsNothing);
     expect(find.text('Configure apps after installing'), findsNothing);
     expect(find.text('ROMs folder'), findsNothing);
+    expect(find.text(_recommendedEmulatorsLabel), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -414,6 +431,8 @@ void main() {
     );
     expect(find.text('ROMs folder'), findsOneWidget);
     expect(find.text('Not set'), findsOneWidget);
+    expect(find.text(_recommendedEmulatorsLabel), findsOneWidget);
+    expect(find.textContaining('Existing apps are left unchanged.'), findsOneWidget);
 
     final autoConfigRow = find.ancestor(
       of: find.text('Configure apps after installing'),
@@ -447,6 +466,233 @@ void main() {
     expect(find.text('Not set'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  group('recommended emulators', () {
+    testWidgets('tap scans the configured root, shows loading, and ignores reactivation until complete', (tester) async {
+      final pendingScan = Completer<Set<String>>();
+      final services = _RecommendedAppServices()..pendingScan = pendingScan;
+      final container = await _pumpSettingsPage(
+        tester,
+        store: InMemorySettingsStore(initial: _configuredRoms),
+        initialSettings: _configuredRoms,
+        deviceInfo: _rootDevice,
+        services: services,
+      );
+
+      await _tapRecommendedEmulators(tester);
+
+      expect(services.scannedRoots, [_romsRoot]);
+      expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
+      expect(find.text('Scanning ROMs and preparing installs…'), findsOneWidget);
+      expect(find.text('Working…'), findsOneWidget);
+      final row = find.widgetWithText(TshopSettingsRow, _recommendedEmulatorsLabel);
+      expect(tester.widget<TshopSettingsRow>(row).onTap, isNull);
+
+      await tester.tap(find.text(_recommendedEmulatorsLabel));
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await _pressKey(tester, LogicalKeyboardKey.gameButtonA);
+      expect(services.scannedRoots, [_romsRoot]);
+
+      pendingScan.complete({});
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+      expect(find.text('Working…'), findsNothing);
+      expect(tester.widget<TshopSettingsRow>(row).onTap, isNotNull);
+      expect(services.volumeReadCount, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final gamepad in [false, true]) {
+      testWidgets('${gamepad ? 'gamepad' : 'keyboard'} reaches and activates recommendations after five downs', (tester) async {
+        final services = _RecommendedAppServices();
+        await _pumpSettingsPage(
+          tester,
+          store: InMemorySettingsStore(initial: _configuredRoms),
+          initialSettings: _configuredRoms,
+          deviceInfo: _rootDevice,
+          services: services,
+        );
+
+        expect(tester.widget<TshopSettingsRow>(find.widgetWithText(TshopSettingsRow, 'Button labels')).focused, isTrue);
+        for (var i = 0; i < 5; i++) {
+          if (gamepad) {
+            services.hatEvents.add(const GamepadHatEvent(x: 0, y: 1));
+            await tester.pump();
+            services.hatEvents.add(const GamepadHatEvent(x: 0, y: 0));
+            await tester.pump();
+          } else {
+            await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+          }
+          await tester.pumpAndSettle();
+        }
+
+        expect(
+          tester.widget<TshopSettingsRow>(find.widgetWithText(TshopSettingsRow, _recommendedEmulatorsLabel)).focused,
+          isTrue,
+        );
+        expect(find.text(_recommendedEmulatorsLabel).hitTestable(), findsOneWidget);
+
+        await _pressKey(tester, gamepad ? LogicalKeyboardKey.gameButtonA : LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+
+        expect(services.scannedRoots, [_romsRoot]);
+        expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('scan error shows retry guidance and a subsequent tap can succeed', (tester) async {
+      final services = _RecommendedAppServices()..scanError = StateError('Storage unavailable');
+      final container = await _pumpSettingsPage(
+        tester,
+        store: InMemorySettingsStore(initial: _configuredRoms),
+        initialSettings: _configuredRoms,
+        deviceInfo: _rootDevice,
+        services: services,
+      );
+
+      await _tapRecommendedEmulators(tester);
+
+      expect(container.read(recommendedEmulatorsProvider).hasError, isTrue);
+      expect(find.textContaining('Could not scan ROMs or load recommendations.'), findsOneWidget);
+      expect(find.text('Working…'), findsNothing);
+
+      services.scanError = null;
+      await _tapRecommendedEmulators(tester);
+
+      expect(services.scannedRoots, [_romsRoot, _romsRoot]);
+      expect(find.textContaining('Could not scan ROMs or load recommendations.'), findsNothing);
+      expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('without a configured root opens the existing picker and cancel never scans', (tester) async {
+      final services = _RecommendedAppServices();
+      final store = InMemorySettingsStore();
+      final container = await _pumpSettingsPage(
+        tester,
+        store: store,
+        deviceInfo: _rootDevice,
+        services: services,
+      );
+
+      await _tapRecommendedEmulators(tester);
+
+      expect(find.byType(RomsFolderPickerDialog), findsOneWidget);
+      expect(find.text('Choose your ROMs folder'), findsOneWidget);
+      expect(services.volumeReadCount, 1);
+      expect(services.scannedRoots, isEmpty);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RomsFolderPickerDialog), findsNothing);
+      expect(services.scannedRoots, isEmpty);
+      expect(container.read(recommendedEmulatorsProvider).value, isNull);
+      expect((await store.read()).romsRootPath, isNull);
+      expect(find.text('Working…'), findsNothing);
+      expect(tester.widget<TshopSettingsRow>(find.widgetWithText(TshopSettingsRow, _recommendedEmulatorsLabel)).onTap, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('choosing a root in the existing picker persists the selection and scans it', (tester) async {
+      final services = _RecommendedAppServices();
+      final store = InMemorySettingsStore();
+      await _pumpSettingsPage(tester, store: store, deviceInfo: _rootDevice, services: services);
+
+      await _tapRecommendedEmulators(tester);
+      await tester.tap(find.text(_romsRoot));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RomsFolderPickerDialog), findsNothing);
+      expect(services.scannedRoots, [_romsRoot]);
+      final persisted = await store.read();
+      expect(persisted.romsRootPath, _romsRoot);
+      expect(persisted.romsVolumeId, '6664-3431');
+      expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a scan finishes after leaving Settings and its result survives returning', (tester) async {
+      final pendingScan = Completer<Set<String>>();
+      final services = _RecommendedAppServices()..pendingScan = pendingScan;
+      final container = await _pumpSettingsPage(
+        tester,
+        store: InMemorySettingsStore(initial: _configuredRoms),
+        initialSettings: _configuredRoms,
+        deviceInfo: _rootDevice,
+        services: services,
+      );
+      await _tapRecommendedEmulators(tester);
+      final navigator = Navigator.of(tester.element(find.byType(SettingsPage)))
+        ..pushReplacement<void, void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Library route'))));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsNothing);
+      expect(container.read(recommendedEmulatorsProvider).isLoading, isTrue);
+
+      pendingScan.complete({});
+      await tester.pumpAndSettle();
+      expect(container.read(recommendedEmulatorsProvider).requireValue, contains('No supported ROMs found.'));
+
+      navigator.pushReplacement<void, void>(MaterialPageRoute(builder: (_) => const SettingsPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('No supported ROMs found.'), findsOneWidget);
+      expect(find.text('Working…'), findsNothing);
+      expect(services.scannedRoots, [_romsRoot]);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+final class _RecommendedAppServices implements AppServices {
+  final scannedRoots = <String>[];
+  final hatEvents = StreamController<GamepadHatEvent>.broadcast();
+  Completer<Set<String>>? pendingScan;
+  StateError? scanError;
+  int volumeReadCount = 0;
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    scannedRoots.add(romsRootPath);
+    if (scanError case final error?) throw error;
+    return pendingScan?.future ?? <String>{};
+  }
+
+  @override
+  Future<List<StorageVolumeInfo>> detectStorageVolumes() async {
+    volumeReadCount++;
+    return const [
+      StorageVolumeInfo(
+        volumeId: '6664-3431',
+        label: 'SD card',
+        rootPath: '/storage/6664-3431',
+        isRemovable: true,
+        suggestedRomPaths: [_romsRoot],
+      ),
+    ];
+  }
+
+  @override
+  Future<List<DirectoryEntry>> listDirectory({required String path}) async => const [
+    DirectoryEntry(name: 'n3ds', path: '$_romsRoot/n3ds', hasRecognizedRomSubfolders: false),
+  ];
+
+  @override
+  Future<ControllerLayoutInfo> controllerLayout() async => ControllerLayoutInfo.defaultDirect;
+
+  @override
+  Stream<ControllerLayoutInfo> get controllerLayoutEvents => const Stream.empty();
+
+  @override
+  Stream<InstallEvent> get installEvents => const Stream.empty();
+
+  @override
+  Stream<GamepadHatEvent> get gamepadHatEvents => hatEvents.stream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 final class _RecordingCatalogNotifier extends CatalogNotifier {
@@ -488,10 +734,12 @@ Future<ProviderContainer> _pumpSettingsPage(
   _RecordingCatalogNotifier? catalogNotifier,
   SettingsUrlLauncher? urlLauncher,
   ValueChanged<TshopDestination>? onDestination,
+  _RecommendedAppServices? services,
 }) async {
   tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  if (services != null) addTearDown(services.hatEvents.close);
 
   final notifier = catalogNotifier ?? _RecordingCatalogNotifier(_buildCatalogState());
   final page = SettingsPage(embedded: embedded, urlLauncher: urlLauncher, onDestination: onDestination);
@@ -509,6 +757,8 @@ Future<ProviderContainer> _pumpSettingsPage(
         catalogProvider.overrideWith(() => notifier),
         installedPackagesProvider.overrideWith(_FixedInstalledPackagesNotifier.new),
         deviceInfoProvider.overrideWith((ref) async => deviceInfo),
+        if (services != null) appServicesProvider.overrideWithValue(services),
+        talkerProvider.overrideWithValue(Talker(settings: TalkerSettings(useConsoleLogs: false))),
       ],
       child: MaterialApp(
         theme: buildTshopTheme(Brightness.light),
@@ -518,6 +768,13 @@ Future<ProviderContainer> _pumpSettingsPage(
   );
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+}
+
+Future<void> _tapRecommendedEmulators(WidgetTester tester) async {
+  await tester.ensureVisible(find.text(_recommendedEmulatorsLabel));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(_recommendedEmulatorsLabel));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pressKey(WidgetTester tester, LogicalKeyboardKey key) async {

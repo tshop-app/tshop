@@ -747,6 +747,9 @@ abstract interface class AppServices {
   /// [romsRootPath], returning the number of newly created folders.
   Future<int> scaffoldRomsFolder({required String romsRootPath});
 
+  /// Recursively detects canonical system IDs from ROM files in [romsRootPath].
+  Future<Set<String>> scanRomSystems({required String romsRootPath});
+
   /// Launches a pending `PackageInstaller` confirmation dialog for
   /// [packageName], returning `false` when no confirmation is pending.
   Future<bool> launchPendingConfirmation({required String packageName});
@@ -886,6 +889,11 @@ final class StubAppServices implements AppServices {
 
   @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    throw const AppServiceUnsupported('Scanning ROMs is only supported on Android devices.');
+  }
 
   @override
   Future<bool> launchPendingConfirmation({required String packageName}) async {

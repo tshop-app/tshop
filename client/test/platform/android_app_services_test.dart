@@ -726,6 +726,35 @@ void main() {
     });
   });
 
+  test('scanRomSystems passes the selected root and deduplicates detected systems', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async {
+      recordedCalls.add(call);
+      return ['gba', 'psp', 'gba'];
+    });
+
+    expect(await services.scanRomSystems(romsRootPath: '/storage/6664-3431/My ROMs'), {'gba', 'psp'});
+    expect(recordedCalls.single.method, 'scanRomSystems');
+    expect(recordedCalls.single.arguments, {'romsRootPath': '/storage/6664-3431/My ROMs'});
+  });
+
+  test('scanRomSystems propagates storage errors rather than reporting an empty scan', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async {
+      throw PlatformException(code: 'ROM_SCAN_FAILED', message: 'Folder is unreadable');
+    });
+
+    await expectLater(
+      services.scanRomSystems(romsRootPath: '/storage/missing/ROMs'),
+      throwsA(isA<PlatformException>()),
+    );
+  });
+
+  test('scanRomSystems accepts an empty scan but rejects a missing channel result', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async => []);
+    expect(await services.scanRomSystems(romsRootPath: '/roms'), isEmpty);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (call) async => null);
+    await expectLater(services.scanRomSystems(romsRootPath: '/roms'), throwsFormatException);
+  });
+
   test('canAutoConfigure falls back to false on PlatformException', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_methodChannel, (
       call,

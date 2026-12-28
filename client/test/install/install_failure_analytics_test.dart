@@ -474,6 +474,9 @@ final class _FakeAndroidServices implements AppServices {
   }) async => '';
 
   @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
+
+  @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;
 
   @override

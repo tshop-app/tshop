@@ -154,5 +154,9 @@ void main() {
       await services.scaffoldRomsFolder(romsRootPath: '/storage/emulated/0/ROMs'),
       0,
     );
+    await expectLater(
+      services.scanRomSystems(romsRootPath: '/roms'),
+      throwsA(isA<AppServiceUnsupported>()),
+    );
   });
 }

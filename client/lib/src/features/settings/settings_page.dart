@@ -16,6 +16,7 @@ import 'package:tshop/src/input/input_providers.dart';
 import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/routing/app_routes.dart';
+import 'package:tshop/src/settings/recommended_emulators_provider.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/pad_glyph.dart';
@@ -38,6 +39,7 @@ enum _SettingsRowId {
   catalogTimestamp,
   autoConfigEnabled,
   romsFolder,
+  installRecommendedEmulators,
   joinDiscord,
   githubIssues,
   suggestApp,
@@ -79,6 +81,9 @@ class SettingsPage extends HookConsumerWidget {
     final libraryCount = ref.watch(libraryBadgeCountProvider);
     final privacyMode = ref.watch(privacyModeProvider);
     final autoConfig = ref.watch(autoConfigSettingsProvider);
+    final recommendedEmulators = ref.watch(recommendedEmulatorsProvider);
+    final choosingRomsFolder = useState(false);
+    final installingRecommended = choosingRomsFolder.value || recommendedEmulators.isLoading;
     final controllerLayout = ref.watch(controllerLayoutInfoProvider);
     final glyphOverride = ref.watch(padGlyphOverrideProvider);
     final talker = ref.watch(talkerProvider);
@@ -98,6 +103,7 @@ class SettingsPage extends HookConsumerWidget {
       if (hasRootPowers) ...const <_SettingsRowId>[
         _SettingsRowId.autoConfigEnabled,
         _SettingsRowId.romsFolder,
+        _SettingsRowId.installRecommendedEmulators,
       ],
       _SettingsRowId.joinDiscord,
       _SettingsRowId.githubIssues,
@@ -220,6 +226,34 @@ class SettingsPage extends HookConsumerWidget {
           );
     }
 
+    Future<void> installRecommendedEmulators() async {
+      focusedRow.value = _SettingsRowId.installRecommendedEmulators;
+      if (choosingRomsFolder.value || ref.read(recommendedEmulatorsProvider).isLoading) {
+        return;
+      }
+      choosingRomsFolder.value = true;
+      try {
+        final settings = await ref.read(autoConfigSettingsProvider.notifier).readEffective();
+        if (!context.mounted) return;
+        var rootPath = settings.romsRootPath;
+        if (rootPath == null) {
+          final selected = await showRomsFolderPickerDialog(context, ref);
+          if (selected == null || !context.mounted) return;
+          await ref
+              .read(autoConfigSettingsProvider.notifier)
+              .setRomsFolder(
+                rootPath: selected.rootPath,
+                volumeId: selected.volumeId,
+              );
+          rootPath = selected.rootPath;
+        }
+        if (!context.mounted) return;
+        await ref.read(recommendedEmulatorsProvider.notifier).install(romsRootPath: rootPath);
+      } finally {
+        if (context.mounted) choosingRomsFolder.value = false;
+      }
+    }
+
     void cycleButtonLabels() {
       focusedRow.value = _SettingsRowId.buttonLabels;
       unawaited(HapticFeedback.lightImpact());
@@ -266,6 +300,8 @@ class SettingsPage extends HookConsumerWidget {
           toggleAutoConfigEnabled();
         case _SettingsRowId.romsFolder:
           unawaited(pickRomsFolder());
+        case _SettingsRowId.installRecommendedEmulators:
+          unawaited(installRecommendedEmulators());
         case _SettingsRowId.buttonLabels:
           cycleButtonLabels();
         case _SettingsRowId.checkUpdates:
@@ -333,6 +369,7 @@ class SettingsPage extends HookConsumerWidget {
     final confirmActionLabel = switch (effectiveFocus) {
       _SettingsRowId.privacyMode || _SettingsRowId.autoConfigEnabled => 'Toggle',
       _SettingsRowId.romsFolder => 'Choose',
+      _SettingsRowId.installRecommendedEmulators => installingRecommended ? null : 'Install',
       _SettingsRowId.buttonLabels => 'Change',
       _SettingsRowId.checkUpdates => 'Check',
       _SettingsRowId.catalogTimestamp => null,
@@ -394,6 +431,18 @@ class SettingsPage extends HookConsumerWidget {
         focused: effectiveFocus == _SettingsRowId.romsFolder,
         onTap: () => unawaited(pickRomsFolder()),
         trailing: TshopRowValue(autoConfig.romsRootPath ?? 'Not set'),
+      ),
+      TshopSettingsRow(
+        key: rowKeys[_SettingsRowId.installRecommendedEmulators],
+        title: 'Install recommended emulators for my ROMs',
+        description: installingRecommended
+            ? 'Scanning ROMs and preparing installs…'
+            : recommendedEmulators.hasError
+            ? 'Could not scan ROMs or load recommendations. Check the ROMs folder and your connection, then try again.'
+            : recommendedEmulators.value ?? 'Scan your ROMs folder and install compatible emulators. Existing apps are left unchanged.',
+        focused: effectiveFocus == _SettingsRowId.installRecommendedEmulators,
+        onTap: installingRecommended ? null : () => unawaited(installRecommendedEmulators()),
+        trailing: TshopRowValue(installingRecommended ? 'Working…' : 'Install'),
       ),
     ];
 

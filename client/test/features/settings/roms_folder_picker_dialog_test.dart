@@ -431,6 +431,9 @@ final class _FakeStorageAppServices implements AppServices {
   }
 
   @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
+
+  @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async {
     scaffoldedPaths.add(romsRootPath);
     return 37;

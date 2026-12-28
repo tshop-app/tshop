@@ -132,6 +132,9 @@ final class _CrashTestAppServices implements AppServices {
   }) => _delegate.createDirectory(parentPath: parentPath, name: name);
 
   @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
+
+  @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) => _delegate.scaffoldRomsFolder(romsRootPath: romsRootPath);
 
   @override

@@ -298,6 +298,23 @@ final class AndroidAppServices implements AppServices {
   }
 
   @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    try {
+      final systems = await _methodChannel.invokeListMethod<String>(
+        'scanRomSystems',
+        <String, Object?>{'romsRootPath': romsRootPath},
+      );
+      if (systems == null) {
+        throw const FormatException('ROM scan returned no result.');
+      }
+      return systems.toSet();
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: scanRomSystems failed', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  @override
   Future<bool> launchPendingConfirmation({required String packageName}) async {
     try {
       final launched = await _methodChannel.invokeMethod<bool>(

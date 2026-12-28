@@ -89,6 +89,8 @@ enum class SystemId(
     GC("gc", listOf("gc", "gamecube", "ngc")),
     WII("wii", listOf("wii", "nintendo wii")),
     WIIU("wiiu", listOf("wiiu", "wii u", "nintendo wii u")),
+    XBOX("xbox", listOf("xbox", "microsoft xbox")),
+    XBOX360("xbox360", listOf("xbox360", "xbox 360", "microsoft xbox 360")),
     PSX("psx", listOf("psx", "ps1", "playstation", "playstation 1")),
     PS2("ps2", listOf("ps2", "playstation 2")),
     PS3("ps3", listOf("ps3", "playstation 3")),
