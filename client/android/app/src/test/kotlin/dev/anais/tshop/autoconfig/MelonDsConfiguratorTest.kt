@@ -54,7 +54,7 @@ class MelonDsConfiguratorTest {
 
         val controllerJson = root.contentOf("/data/data/$pkg/files/controller_config.json")
         assertNotNull(controllerJson)
-        assertTrue(controllerJson!!.contains(""""altAssignment": {"type": "None"}"""))
+        assertTrue(controllerJson!!.contains(""""altAssignment": {"type": "none"}"""))
         assertFalse(controllerJson.contains("slot2AnalogMapping"))
         assertFalse(controllerJson.contains("QUICK_SAVE"))
         assertFalse(controllerJson.contains("EXIT_GAME"))

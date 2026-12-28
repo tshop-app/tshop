@@ -163,12 +163,14 @@ class ShellRootFs internal constructor(
             return false
         }
         val script = buildAnyPathHasFilesScript(paths, ignoreNames)
-        val reply = rootBridge.runScript(cacheDirProvider(), script).getOrElse { err ->
-            safeLogWarn("anyPathHasFiles failed", err)
-            return false
+        // Only a completed probe can authorize redirecting saves or replacing a file.
+        // AutoConfigRegistry catches errors here without failing the APK install.
+        val reply = rootBridge.runScript(cacheDirProvider(), script).getOrThrow()
+        return when (reply.trim()) {
+            FOUND_MARKER -> true
+            EMPTY_MARKER -> false
+            else -> error("Could not verify existing emulator data")
         }
-        val firstLine = reply.lineSequence().firstOrNull()?.trim().orEmpty()
-        return firstLine == FOUND_MARKER
     }
 
     override fun readFileIfExists(path: String): String? {
@@ -421,10 +423,16 @@ internal fun buildAnyPathHasFilesScript(
         sb.appendLine("if [ -f $quotedPath ]; then")
         sb.appendLine("  if ! is_ignored $quotedPath; then echo '$FOUND_MARKER'; exit 0; fi")
         sb.appendLine("elif [ -d $quotedPath ]; then")
-        sb.appendLine("  find $quotedPath -type f 2>/dev/null | while IFS= read -r F; do")
+        // Android sh reports the loop's status, not find's. An empty line signals a failed walk.
+        sb.appendLine("  { find $quotedPath -type f 2>/dev/null || echo; } | while IFS= read -r F; do")
+        sb.appendLine("    [ -n \"\$F\" ] || exit 43")
         sb.appendLine("    if ! is_ignored \"\$F\"; then exit 42; fi")
         sb.appendLine("  done")
-        sb.appendLine("  if [ \"\$?\" -eq 42 ]; then echo '$FOUND_MARKER'; exit 0; fi")
+        sb.appendLine("  case \$? in")
+        sb.appendLine("    0) ;;")
+        sb.appendLine("    42) echo '$FOUND_MARKER'; exit 0 ;;")
+        sb.appendLine("    *) echo '${ERR_PREFIX}save probe failed'; exit 0 ;;")
+        sb.appendLine("  esac")
         sb.appendLine("fi")
     }
     sb.appendLine("echo '$EMPTY_MARKER'")

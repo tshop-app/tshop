@@ -214,6 +214,19 @@ class RootFsTest {
     }
 
     @Test
+    fun failedSaveProbeDoesNotAuthorizeRedirection() {
+        val bridge = RecordingRootBridge(reply = Result.failure(IllegalStateException("bridge unavailable")))
+        val rootFs = ShellRootFs(cacheDirProvider = { tempFolder.root }, rootBridge = bridge)
+        val paths = listOf("/sdcard/PSP/SAVEDATA")
+
+        assertTrue(runCatching { rootFs.anyPathHasFiles(paths) }.isFailure)
+        for (reply in listOf("", "ERR:save probe failed", "unexpected")) {
+            bridge.reply = Result.success(reply)
+            assertTrue(runCatching { rootFs.anyPathHasFiles(paths) }.isFailure)
+        }
+    }
+
+    @Test
     fun readFileIfExistsReturnsContentOnOkNullOnMissingAndCleansTempFile() {
         val cacheDir = tempFolder.newFolder("read_cache")
         val bridge = RecordingRootBridge { script ->

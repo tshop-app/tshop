@@ -33,10 +33,10 @@ class XenDroidConfiguratorTest {
         val savesPath = File(existingXbox360, "saves").absolutePath
         assertTrue(File(savesPath).isDirectory)
 
-        val toml = root.fileText("/data/data/xendroid.compose/files/xenia-canary.config.toml")!!
+        val toml = root.fileText("/sdcard/Android/data/xendroid.compose/files/compose/xenia-canary.config.toml")!!
         assertTrue(toml.contains("[HID]"))
         assertTrue(toml.contains("hid = \"android\""))
-        assertTrue(toml.contains("show_touch_overlay = false"))
+        assertFalse(toml.contains("show_touch_overlay"))
         assertTrue(toml.contains("vibration = true"))
         assertTrue(toml.contains("[Storage]"))
         assertTrue(toml.contains("content_root = \"$savesPath\""))
@@ -47,8 +47,8 @@ class XenDroidConfiguratorTest {
         assertNotNull(pbBytes)
         val decoded = decodePreferencesProto(pbBytes!!)
         assertEquals(existingXbox360.absolutePath, decoded["game_dir_path"])
-        assertEquals(true, decoded["touch_overlay_default_seeded"])
-        assertEquals(2, decoded.size)
+        assertFalse(decoded.containsKey("touch_overlay_default_seeded"))
+        assertEquals(1, decoded.size)
     }
 
     @Test
@@ -56,7 +56,7 @@ class XenDroidConfiguratorTest {
         val romsRoot = tempFolder.newFolder("roms_xendroid_existing")
         val cacheDir = tempFolder.newFolder("cache_xendroid_existing")
         val root = Wave2RecordingRootFs(
-            existingSavePaths = setOf("/sdcard/Android/data/xendroid.compose/files/content"),
+            existingSavePaths = setOf("/sdcard/Android/data/xendroid.compose/files/compose/content"),
         )
         val context = wave2Context(
             "xendroid.compose",
@@ -69,8 +69,8 @@ class XenDroidConfiguratorTest {
         val result = XenDroidConfigurator().applyConfig(context)
 
         assertTrue(result.applied)
-        val toml = root.fileText("/data/data/xendroid.compose/files/xenia-canary.config.toml")!!
-        assertTrue(toml.contains("show_touch_overlay = false"))
+        val toml = root.fileText("/sdcard/Android/data/xendroid.compose/files/compose/xenia-canary.config.toml")!!
+        assertFalse(toml.contains("show_touch_overlay"))
         assertFalse(toml.contains("[Storage]"))
         assertFalse(toml.contains("content_root"))
         assertFalse(File(romsRoot, "xbox360/saves").exists())
@@ -79,7 +79,20 @@ class XenDroidConfiguratorTest {
             root.fileBytes("/data/data/xendroid.compose/files/datastore/xendroid_prefs.preferences_pb")!!,
         )
         assertEquals(File(romsRoot, "xbox360").absolutePath, decoded["game_dir_path"])
-        assertEquals(true, decoded["touch_overlay_default_seeded"])
+        assertFalse(decoded.containsKey("touch_overlay_default_seeded"))
+    }
+
+    @Test
+    fun keepsRetainedXenDroidConfiguration() {
+        val root = Wave2RecordingRootFs(
+            existingSavePaths = setOf("/sdcard/Android/data/xendroid.compose/files/compose/xenia-canary.config.toml"),
+        )
+        val context = wave2Context(
+            "xendroid.compose", tempFolder.newFolder(), tempFolder.newFolder(), thorOdinDevice(), root = root,
+        )
+
+        assertFalse(XenDroidConfigurator().applyConfig(context).applied)
+        assertTrue(root.forceStoppedPackages.isEmpty())
     }
 
     @Test
@@ -87,13 +100,10 @@ class XenDroidConfiguratorTest {
         val longUtf8Path = "/storage/9C33-6BBD/My Games/" + "日本語_".repeat(30) + "xbox360"
         assertTrue(longUtf8Path.toByteArray(Charsets.UTF_8).size > 128)
 
-        val encoded = encodeXenDroidPreferencesProto(
-            gameDirPath = longUtf8Path,
-            touchOverlayDefaultSeeded = false,
-        )
+        val encoded = encodeXenDroidPreferencesProto(longUtf8Path)
         val decoded = decodePreferencesProto(encoded)
         assertEquals(longUtf8Path, decoded["game_dir_path"])
-        assertEquals(false, decoded["touch_overlay_default_seeded"])
+        assertFalse(decoded.containsKey("touch_overlay_default_seeded"))
     }
 }
 

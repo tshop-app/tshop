@@ -1,5 +1,7 @@
 # 10 — Root-Powered Emulator Auto-Configuration
 
+See the [release reader audit](10-emulator-reader-audit.md) for implementation discrepancies and verification limits.
+
 > Automatically configure newly installed emulators on rooted Android handhelds
 > so users have to do as little extremely rote and frustrating configuration work
 > as possible: ROM directories, Scoped Storage permissions, savegame placement
@@ -376,7 +378,7 @@ supports it:
      `sstates/`, and `PCSX2-Android.ini`).
    - **Cemu:** `storageSettings.customRootUri` → `<ROMs>/wiiu/saves` (Cemu
      0.5.2 natively auto-syncs `mlc01/usr/save` to the custom SAF root).
-   - **Dolphin:** `GCIFolderAPath` (with `GCIFolderAPathOverride`) →
+   - **Dolphin:** `GCIFolderAPath` →
      `<ROMs>/gc/saves` (per-game `.gci` files) and `NANDRootPath` →
      `<ROMs>/wii/saves` (*verify external path enforcement on device*).
    - **Flycast Dual Screen:** `home_directory` pref → `<ROMs>/dreamcast/saves`
@@ -773,7 +775,7 @@ the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
      `ShowInputOverlay = False`; and `[Core]` save redirection (keys verified
      in `libmain.so` / `StringSetting.smali`, *verify external path writes on
      device*): `SlotA = 8` (GCI Folder — per-game `.gci` files),
-     `GCIFolderAPathOverride = True`, `GCIFolderAPath = <ROMs>/gc/saves`, and
+     `GCIFolderAPath = <ROMs>/gc/saves`, and under `[General]`
      `NANDRootPath = <ROMs>/wii/saves` so GameCube & Wii saves live alongside
      their ROMs instead of `/sdcard/Android/data/<pkg>/files/`.
   3. Writes `Config/GCPadNew.ini` for Port 1 bound to
@@ -1121,7 +1123,7 @@ To ensure zero rework when adding it:
 > keys across Azahar (`hotkey_*`), melonDS (`use_rom_dir`,
 > `save_state_location`), Cemu (`StorageSettings.customRootUri`,
 > `HotkeyAction`, `EmulationSettings`), PPSSPP (`memstick_dir.txt`), ARMSX2
-> (`systemDir`, `PCSX2-Android.ini`), Dolphin (`GCIFolderAPathOverride`,
+> (`systemDir`, `PCSX2-Android.ini`), Dolphin (`GCIFolderAPath`,
 > `NANDRootPath`), Eden (`nand_directory`), and Flycast (`home_directory`).
 
 Following [98-prototype-this-first.md](98-prototype-this-first.md), four

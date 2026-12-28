@@ -4,7 +4,6 @@ import dev.anais.tshop.autoconfig.DeviceProfile
 import dev.anais.tshop.autoconfig.EmulatorConfigurator
 import dev.anais.tshop.autoconfig.PostConfigContext
 import dev.anais.tshop.autoconfig.PostConfigResult
-import dev.anais.tshop.autoconfig.StagedFile
 import dev.anais.tshop.autoconfig.SystemId
 import java.io.File
 
@@ -24,7 +23,7 @@ private val EXISTING_SAVE_PATHS: List<String> = listOf(
  *
  * Grants `MANAGE_EXTERNAL_STORAGE`, skips onboarding dialogs, wires GBA/NDS/3DS
  * ROM folders, redirects saves/states into `<ROMs>/nds/saves` when no
- * pre-existing saves exist, hides touch controls, enables dual-screen launcher
+ * pre-existing saves exist, uses automatic touch controls, enables dual-screen launcher
  * mode on dual-screen handhelds, and binds native EmuDeck chord hotkeys.
  */
 class PokeDaisyConfigurator : EmulatorConfigurator {
@@ -82,19 +81,25 @@ class PokeDaisyConfigurator : EmulatorConfigurator {
             device = context.device,
         )
 
-        val committed = context.root.commitFiles(
-            packageName = pkg,
-            targetUid = context.targetUid,
-            stagedFiles = listOf(
-                StagedFile(
-                    localFile = stageTextFile(context.cacheDir, "pokedaisy_prefs_", prefsXml),
-                    destPath = PREFS_PATH,
-                    fileMode = SHARED_PREFS_FILE_MODE,
-                ),
-            ),
+        val staged = mutableListOf(
+            stageTextFile(context.cacheDir, "pokedaisy_prefs_", prefsXml, PREFS_PATH, SHARED_PREFS_FILE_MODE),
         )
+        // Context.controlsDir delegates to AppStorage.root, which remembers internal fallback.
+        val external = externalFilesPath(pkg, "hotkeys.properties")
+        val internal = privateFilesPath(pkg, "hotkeys.properties")
+        if (!context.root.anyPathHasFiles(listOf(external, internal))) {
+            val fallback = context.root.anyPathHasFiles(listOf(privateFilesPath(pkg, "storage-internal")))
+            staged.add(
+                stageTextFile(
+                    context.cacheDir, "pokedaisy_hotkeys_", pokeDaisyHotkeys,
+                    if (fallback) internal else external,
+                    if (fallback) NintendoConstants.PRIVATE_FILE_MODE else NintendoConstants.EXTERNAL_FILE_MODE,
+                ),
+            )
+        }
+        val committed = context.root.commitFiles(pkg, context.targetUid, staged)
         if (!committed) {
-            warnings.add("Failed to commit $PREFS_PATH")
+            warnings.add("Failed to commit PokeDaisy configuration")
         }
 
         return PostConfigResult(
@@ -124,7 +129,6 @@ internal fun buildPokeDaisyPrefsXml(
         appendLine("    <boolean name=\"setup_done\" value=\"true\" />")
         appendLine("    <boolean name=\"app_view_asked\" value=\"true\" />")
         appendLine("    <boolean name=\"crash_reports_asked\" value=\"true\" />")
-        appendLine("    <boolean name=\"guide_notice_ok\" value=\"true\" />")
         appendLine("    <string name=\"roms_folders\">$romsFolders</string>")
         if (savesDir != null) {
             appendLine("    <string name=\"saves_dir_override\">${xmlTextEscape(savesDir)}</string>")
@@ -136,14 +140,6 @@ internal fun buildPokeDaisyPrefsXml(
             appendLine("    <boolean name=\"single_screen\" value=\"false\" />")
         }
         appendLine("    <boolean name=\"hotkeys_enabled\" value=\"true\" />")
-        appendLine("    <string name=\"exit_game\">BUTTON_SELECT+BUTTON_START</string>")
-        appendLine("    <string name=\"quick_menu\">BUTTON_SELECT+DPAD_DOWN</string>")
-        appendLine("    <string name=\"save_state\">BUTTON_SELECT+BUTTON_R1</string>")
-        appendLine("    <string name=\"load_state\">BUTTON_SELECT+BUTTON_L1</string>")
-        appendLine("    <string name=\"slot_next\">BUTTON_START+BUTTON_R1</string>")
-        appendLine("    <string name=\"slot_prev\">BUTTON_START+BUTTON_L1</string>")
-        appendLine("    <string name=\"ff_hold\">BUTTON_SELECT+BUTTON_R2</string>")
-        appendLine("    <string name=\"rewind_hold\">BUTTON_SELECT+BUTTON_L2</string>")
         appendLine("</map>")
     }
 }
@@ -154,11 +150,13 @@ private fun xmlTextEscape(value: String): String =
         .replace("<", "&lt;")
         .replace(">", "&gt;")
 
-private fun stageTextFile(cacheDir: File, prefix: String, content: String): File {
-    if (!cacheDir.exists()) {
-        cacheDir.mkdirs()
-    }
-    val tempFile = File.createTempFile(prefix, ".tmp", cacheDir)
-    tempFile.writeText(content, Charsets.UTF_8)
-    return tempFile
-}
+private val pokeDaisyHotkeys = """
+    exit_game=BUTTON_SELECT+BUTTON_START
+    quick_menu=BUTTON_SELECT+DPAD_DOWN
+    save_state=BUTTON_SELECT+BUTTON_R1
+    load_state=BUTTON_SELECT+BUTTON_L1
+    slot_next=BUTTON_START+BUTTON_R1
+    slot_prev=BUTTON_START+BUTTON_L1
+    ff_hold=BUTTON_SELECT+BUTTON_R2
+    rewind_hold=BUTTON_SELECT+BUTTON_L2
+""".trimIndent()

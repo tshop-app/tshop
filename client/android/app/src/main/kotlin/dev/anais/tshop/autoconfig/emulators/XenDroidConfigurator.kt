@@ -13,19 +13,20 @@ private const val CONFIGURATOR_ID = "xendroid"
 private const val PACKAGE_XENDROID = "xendroid.compose"
 private const val APPOP_MANAGE_EXTERNAL_STORAGE = "MANAGE_EXTERNAL_STORAGE"
 private const val XBOX360_SUBFOLDER = "xbox360"
-private const val TOML_CONFIG_PATH = "/data/data/$PACKAGE_XENDROID/files/xenia-canary.config.toml"
+// Application.get_app_data_dir() is getExternalFilesDir("compose"), not filesDir.
+private const val STORAGE_ROOT = "/sdcard/Android/data/$PACKAGE_XENDROID/files/compose"
+private const val TOML_CONFIG_PATH = "$STORAGE_ROOT/xenia-canary.config.toml"
 private const val DATASTORE_PREFS_PATH =
     "/data/data/$PACKAGE_XENDROID/files/datastore/xendroid_prefs.preferences_pb"
 private const val PREF_GAME_DIR_PATH = "game_dir_path"
-private const val PREF_TOUCH_OVERLAY_SEEDED = "touch_overlay_default_seeded"
 
 private const val TAG_PREFERENCES_ENTRY = 0x0A // field 1, wire type 2 (length-delimited)
 private const val TAG_ENTRY_KEY = 0x0A // field 1, wire type 2 (length-delimited)
 private const val TAG_ENTRY_VALUE = 0x12 // field 2, wire type 2 (length-delimited)
-private const val TAG_VALUE_BOOLEAN = 0x08 // field 1, wire type 0 (varint)
 private const val TAG_VALUE_STRING = 0x2A // field 5, wire type 2 (length-delimited)
 
 private val EXISTING_SAVE_PATHS: List<String> = listOf(
+    "$STORAGE_ROOT/content",
     "/sdcard/Android/data/$PACKAGE_XENDROID/files/content",
     "/data/data/$PACKAGE_XENDROID/files/content",
 )
@@ -34,7 +35,7 @@ private val EXISTING_SAVE_PATHS: List<String> = listOf(
  * Auto-configurator for XenDroid (`xendroid.compose`).
  *
  * Grants `MANAGE_EXTERNAL_STORAGE`, writes `xenia-canary.config.toml` with
- * Android HID input, touch-overlay disabled, and co-located `content_root`
+ * Android HID input and co-located `content_root`
  * (when no pre-existing content saves exist), and seeds the Jetpack
  * Preferences DataStore protobuf (`xendroid_prefs.preferences_pb`) with the
  * resolved `<ROMs>/xbox360` directory.
@@ -49,6 +50,9 @@ class XenDroidConfigurator : EmulatorConfigurator {
         val pkg = context.packageName
         val warnings = mutableListOf<String>()
 
+        if (context.root.anyPathHasFiles(listOf(TOML_CONFIG_PATH, DATASTORE_PREFS_PATH))) {
+            return PostConfigResult(id, applied = false, summary = "Kept existing XenDroid configuration")
+        }
         context.root.forceStop(pkg)
         if (!context.root.allowAppOp(pkg, APPOP_MANAGE_EXTERNAL_STORAGE)) {
             warnings.add("Failed to allow $APPOP_MANAGE_EXTERNAL_STORAGE")
@@ -69,15 +73,14 @@ class XenDroidConfigurator : EmulatorConfigurator {
         }
 
         val tomlText = buildXenDroidConfigToml(contentRootPath)
-        val datastoreBytes = encodeXenDroidPreferencesProto(
-            gameDirPath = xbox360.posixPath,
-            touchOverlayDefaultSeeded = true,
-        )
+        // TouchOverlayDefault seeds HID from the actual controller at launch, not DataStore.
+        val datastoreBytes = encodeXenDroidPreferencesProto(xbox360.posixPath)
 
         val stagedFiles = listOf(
             StagedFile(
                 localFile = stageTextFile(context.cacheDir, "xendroid_toml_", tomlText),
                 destPath = TOML_CONFIG_PATH,
+                fileMode = NintendoConstants.EXTERNAL_FILE_MODE,
             ),
             StagedFile(
                 localFile = stageBinaryFile(context.cacheDir, "xendroid_pb_", datastoreBytes),
@@ -111,7 +114,6 @@ internal fun buildXenDroidConfigToml(contentRootPath: String?): String =
     buildString {
         appendLine("[HID]")
         appendLine("hid = \"android\"")
-        appendLine("show_touch_overlay = false")
         appendLine("vibration = true")
         if (contentRootPath != null) {
             appendLine()
@@ -126,14 +128,9 @@ internal fun buildXenDroidConfigToml(contentRootPath: String?): String =
  */
 internal fun encodeXenDroidPreferencesProto(
     gameDirPath: String,
-    touchOverlayDefaultSeeded: Boolean,
 ): ByteArray {
     val out = ByteArrayOutputStream()
     out.writePreferenceEntry(PREF_GAME_DIR_PATH, encodeStringValue(gameDirPath))
-    out.writePreferenceEntry(
-        PREF_TOUCH_OVERLAY_SEEDED,
-        encodeBooleanValue(touchOverlayDefaultSeeded),
-    )
     return out.toByteArray()
 }
 
@@ -145,9 +142,6 @@ private fun encodeStringValue(value: String): ByteArray {
     out.write(bytes)
     return out.toByteArray()
 }
-
-private fun encodeBooleanValue(value: Boolean): ByteArray =
-    byteArrayOf(TAG_VALUE_BOOLEAN.toByte(), if (value) 1 else 0)
 
 private fun ByteArrayOutputStream.writePreferenceEntry(key: String, encodedValue: ByteArray) {
     val keyBytes = key.toByteArray(Charsets.UTF_8)

@@ -220,7 +220,6 @@ private fun buildControllerConfigJson(
         entries.add(MelonInputEntry("HINGE", MelonAssignment.Chord(NintendoConstants.KEYCODE_DPAD_UP, KEYCODE_BUTTON_START)))
     }
 
-    val noneType = if (isWatermelon) "none" else "None"
     return buildString {
         appendLine("{")
         appendLine("  \"inputMapper\": [")
@@ -228,8 +227,8 @@ private fun buildControllerConfigJson(
             val comma = if (index < entries.lastIndex) "," else ""
             appendLine("    {")
             appendLine("      \"input\": ${jsonQuoted(entry.input)},")
-            appendLine("      \"assignment\": ${renderAssignmentJson(entry.assignment, noneType)},")
-            appendLine("      \"altAssignment\": ${renderAssignmentJson(entry.altAssignment, noneType)}")
+            appendLine("      \"assignment\": ${renderAssignmentJson(entry.assignment)},")
+            appendLine("      \"altAssignment\": ${renderAssignmentJson(entry.altAssignment)}")
             appendLine("    }$comma")
         }
         if (isWatermelon) {
@@ -244,11 +243,10 @@ private fun buildControllerConfigJson(
 
 private fun renderAssignmentJson(
     assignment: MelonAssignment,
-    noneType: String,
 ): String =
     when (assignment) {
         is MelonAssignment.None ->
-            """{"type": "$noneType"}"""
+            """{"type": "none"}"""
 
         is MelonAssignment.Key ->
             """{"type": "key", "deviceId": null, "keyCode": ${assignment.keyCode}}"""

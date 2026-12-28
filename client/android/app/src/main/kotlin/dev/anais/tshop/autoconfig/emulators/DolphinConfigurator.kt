@@ -36,7 +36,8 @@ class DolphinConfigurator : EmulatorConfigurator {
         val warnings = mutableListOf<String>()
 
         context.root.forceStop(pkg)
-        if (!context.root.allowAppOp(pkg, NintendoConstants.APPOP_MANAGE_EXTERNAL_STORAGE)) {
+        val canRedirect = context.root.allowAppOp(pkg, NintendoConstants.APPOP_MANAGE_EXTERNAL_STORAGE)
+        if (!canRedirect) {
             warnings.add("Failed to grant MANAGE_EXTERNAL_STORAGE to $pkg")
         }
 
@@ -66,7 +67,7 @@ class DolphinConfigurator : EmulatorConfigurator {
 
         val gcSavesPosix: String?
         val wiiSavesPosix: String?
-        if (!hasExistingSaves) {
+        if (canRedirect && !hasExistingSaves) {
             val gcDirName = File(gcFolder.posixPath).name
             val wiiDirName = File(wiiFolder.posixPath).name
             val gcSaves = context.storage.resolver.resolveSubfolder(
@@ -166,16 +167,18 @@ private fun buildDolphinIni(
         appendLine("ISOPath1 = $wiiSafTreeUri")
         appendLine("ISOPaths = 2")
         appendLine("RecursiveISOPaths = True")
+        if (wiiSavesPosix != null) {
+            appendLine("NANDRootPath = $wiiSavesPosix")
+        }
         appendLine()
         appendLine("[Android]")
         appendLine("ShowInputOverlay = False")
-        if (gcSavesPosix != null && wiiSavesPosix != null) {
+        if (gcSavesPosix != null) {
             appendLine()
             appendLine("[Core]")
             appendLine("SlotA = 8")
-            appendLine("GCIFolderAPathOverride = True")
+            // GCIFolderAPathOverride is a literal NetPlay path, not an enable flag.
             appendLine("GCIFolderAPath = $gcSavesPosix")
-            appendLine("NANDRootPath = $wiiSavesPosix")
         }
     }
 

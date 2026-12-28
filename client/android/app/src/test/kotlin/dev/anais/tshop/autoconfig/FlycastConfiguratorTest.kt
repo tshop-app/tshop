@@ -12,6 +12,7 @@ import dev.anais.tshop.SOURCE_DEFAULT
 import dev.anais.tshop.SOURCE_MOORECHIP_NINTENDO
 import dev.anais.tshop.SOURCE_MOORECHIP_XBOX
 import dev.anais.tshop.autoconfig.emulators.FlycastConfigurator
+import dev.anais.tshop.autoconfig.emulators.sanitizeDeviceName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -80,7 +81,8 @@ class FlycastConfiguratorTest {
         val emuCfg = fakeRoot.writtenFiles["$dcSavesPath/emu.cfg"]
         assertNotNull(emuCfg)
         assertTrue(emuCfg!!.contains("Dreamcast.ContentPath = $dcPath"))
-        assertTrue(emuCfg.contains("VirtualGamepadTransparency = 0"))
+        assertTrue(emuCfg.contains("[input]\nVirtualGamepadTransparency = 100"))
+        assertEquals("USB-Pad-1", sanitizeDeviceName("USB/Pad:1"))
         assertTrue(emuCfg.contains("rend.VmuSecondaryScreen = yes"))
 
         val mappingCfg = fakeRoot.writtenFiles["$dcSavesPath/mappings/Android_Odin Controller.cfg"]
@@ -92,7 +94,7 @@ class FlycastConfiguratorTest {
         assertTrue(mappingCfg.contains("99:btn_y"))
         assertTrue(mappingCfg.contains("108:btn_start"))
         assertTrue(mappingCfg.contains("109:btn_menu"))
-        assertTrue(mappingCfg.contains("109:btn_escape"))
+        assertFalse(mappingCfg.contains("109:btn_escape"))
         // Odin triggers report BRAKE (23) and GAS (22)
         assertTrue(mappingCfg.contains("23+:btn_trigger_left"))
         assertTrue(mappingCfg.contains("22+:btn_trigger_right"))
@@ -165,6 +167,7 @@ class FlycastConfiguratorTest {
         val dcSavesPath = File(romsRoot, "dreamcast/saves").absolutePath
         val emuCfg = fakeRoot.writtenFiles["$dcSavesPath/emu.cfg"]!!
         assertFalse(emuCfg.contains("rend.VmuSecondaryScreen"))
+        assertFalse(emuCfg.contains("VirtualGamepadTransparency"))
         assertNotNull(fakeRoot.writtenFiles["$dcSavesPath/mappings/Android_Gamepad.cfg"])
         // Boot-only BIOS without dc_flash.bin installs only dc_boot.bin
         assertEquals(

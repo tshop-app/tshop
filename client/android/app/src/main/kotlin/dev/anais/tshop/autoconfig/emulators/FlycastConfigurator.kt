@@ -54,7 +54,7 @@ private val UNSAFE_FILENAME_CHAR_REGEX = Regex("[\\\\/:*?\"<>|\\u0000-\\u001F\\u
  *
  * Points Flycast's `home_directory` to `<ROMs>/dreamcast/saves` (unless
  * pre-existing VMU/savestate files are found), writes `emu.cfg` with the
- * Dreamcast ROM folder and zero touch-control transparency (plus secondary VMU
+ * Dreamcast ROM folder and hidden touch controls when a pad is present (plus secondary VMU
  * screen output on dual-screen handhelds), installs any user-supplied Dreamcast
  * BIOS files into `data/`, and writes an Android gamepad mapping aligned to the
  * active handheld face-button layout.
@@ -130,6 +130,7 @@ class FlycastConfigurator : EmulatorConfigurator {
                     content = buildFlycastEmuCfg(
                         contentPath = dcFolder.posixPath,
                         isDualScreen = context.device.isDualScreen,
+                        hasGamepad = context.device.activeGamepad != null,
                     ),
                 ),
                 destPath = "$homeDir/emu.cfg",
@@ -209,13 +210,17 @@ internal fun buildFlycastPrefsXml(homeDirectory: String): String =
 internal fun buildFlycastEmuCfg(
     contentPath: String,
     isDualScreen: Boolean,
+    hasGamepad: Boolean,
 ): String =
     buildString {
         appendLine("[config]")
         appendLine("Dreamcast.ContentPath = $contentPath")
-        appendLine("VirtualGamepadTransparency = 0")
         if (isDualScreen) {
             appendLine("rend.VmuSecondaryScreen = yes")
+        }
+        if (hasGamepad) {
+            appendLine("[input]")
+            appendLine("VirtualGamepadTransparency = 100")
         }
     }
 
@@ -255,7 +260,6 @@ internal fun buildFlycastMappingCfg(
         appendLine("bind9 = $KEYCODE_BUTTON_L2:btn_trigger_left")
         appendLine("bind10 = $KEYCODE_BUTTON_R2:btn_trigger_right")
         appendLine("bind11 = $KEYCODE_BUTTON_SELECT:btn_menu")
-        appendLine("bind12 = $KEYCODE_BUTTON_SELECT:btn_escape")
         appendLine()
         appendLine("[analog]")
         appendLine("bind0 = $AXIS_X-:btn_analog_left")
@@ -272,7 +276,7 @@ internal fun buildFlycastMappingCfg(
 }
 
 internal fun sanitizeDeviceName(name: String): String {
-    val sanitized = UNSAFE_FILENAME_CHAR_REGEX.replace(name.trim(), "_")
+    val sanitized = UNSAFE_FILENAME_CHAR_REGEX.replace(name, "-")
     return sanitized.ifBlank { DEFAULT_GAMEPAD_NAME }
 }
 
