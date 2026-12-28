@@ -2,14 +2,23 @@ package dev.anais.tshop.autoconfig
 
 import android.util.Log
 import dev.anais.tshop.autoconfig.emulators.Armsx2Configurator
+import dev.anais.tshop.autoconfig.emulators.Armsx3Configurator
 import dev.anais.tshop.autoconfig.emulators.AzaharConfigurator
 import dev.anais.tshop.autoconfig.emulators.CemuConfigurator
+import dev.anais.tshop.autoconfig.emulators.CitraMmjConfigurator
 import dev.anais.tshop.autoconfig.emulators.DolphinConfigurator
 import dev.anais.tshop.autoconfig.emulators.EdenConfigurator
 import dev.anais.tshop.autoconfig.emulators.FlycastConfigurator
+import dev.anais.tshop.autoconfig.emulators.GbaDsConfigurator
+import dev.anais.tshop.autoconfig.emulators.GbaDuoConfigurator
+import dev.anais.tshop.autoconfig.emulators.HakuXConfigurator
 import dev.anais.tshop.autoconfig.emulators.MelonDsConfigurator
+import dev.anais.tshop.autoconfig.emulators.Pico8Configurator
+import dev.anais.tshop.autoconfig.emulators.PokeDaisyConfigurator
 import dev.anais.tshop.autoconfig.emulators.PpssppConfigurator
 import dev.anais.tshop.autoconfig.emulators.RetroArchConfigurator
+import dev.anais.tshop.autoconfig.emulators.Vita3kConfigurator
+import dev.anais.tshop.autoconfig.emulators.XenDroidConfigurator
 import java.io.File
 
 private const val TAG = "AutoConfigRegistry"
@@ -108,6 +117,15 @@ class AutoConfigRegistry(
                     PpssppConfigurator(),
                     Armsx2Configurator(),
                     FlycastConfigurator(),
+                    CitraMmjConfigurator(),
+                    Vita3kConfigurator(),
+                    GbaDsConfigurator(),
+                    GbaDuoConfigurator(),
+                    Pico8Configurator(),
+                    Armsx3Configurator(),
+                    HakuXConfigurator(),
+                    XenDroidConfigurator(),
+                    PokeDaisyConfigurator(),
                 ),
             )
     }

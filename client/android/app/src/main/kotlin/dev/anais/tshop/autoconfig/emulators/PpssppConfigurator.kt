@@ -88,8 +88,9 @@ class PpssppConfigurator : EmulatorConfigurator {
             "/sdcard/Android/data/$pkg/files/PSP/SAVEDATA",
             "/sdcard/Android/data/$pkg/files/PSP/PPSSPP_STATE",
         )
-        val hasSharedSaves = context.root.anyPathHasFiles(SHARED_SAVE_PATHS)
-        val hasAppSaves = context.root.anyPathHasFiles(appSavePaths)
+        // PPSSPP creates .nomedia even in otherwise empty save directories.
+        val hasSharedSaves = context.root.anyPathHasFiles(SHARED_SAVE_PATHS, SAVE_CHECK_IGNORE_NAMES)
+        val hasAppSaves = context.root.anyPathHasFiles(appSavePaths, SAVE_CHECK_IGNORE_NAMES)
         val hasExistingSaves = hasSharedSaves || hasAppSaves
 
         val stagedFiles = mutableListOf<StagedFile>()
