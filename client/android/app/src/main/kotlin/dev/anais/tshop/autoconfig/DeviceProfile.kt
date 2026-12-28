@@ -42,6 +42,7 @@ data class GamepadDeviceInfo(
     val hasRTriggerAxis: Boolean,
     val hasBrakeAxis: Boolean,
     val hasGasAxis: Boolean,
+    val hasHatAxes: Boolean = false,
 )
 
 /** Non-private physical display metadata for single- and dual-screen layout configuration. */
@@ -177,6 +178,7 @@ private fun captureActiveGamepad(
         hasRTriggerAxis = MotionEvent.AXIS_RTRIGGER in axes,
         hasBrakeAxis = MotionEvent.AXIS_BRAKE in axes,
         hasGasAxis = MotionEvent.AXIS_GAS in axes,
+        hasHatAxes = MotionEvent.AXIS_HAT_X in axes && MotionEvent.AXIS_HAT_Y in axes,
     )
 }
 

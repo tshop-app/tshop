@@ -16,26 +16,34 @@ import java.io.File
 private const val CEMU_CONFIGURATOR_ID = "cemu"
 private const val CEMU_PACKAGE = "info.cemu.cemu"
 private const val CEMU_PLUS_PACKAGE = "info.cemu.cemuplus"
+private const val WATERMELONU_PACKAGE = "info.cemu.cemu.watermelonu"
 private const val DEFAULT_GAMEPAD_NAME = "Gamepad"
 
 // Cemu AndroidController axis codes (`src/input/api/Controller.h`).
+private const val CEMU_DPAD_UP = 34
+private const val CEMU_DPAD_DOWN = 35
+private const val CEMU_DPAD_LEFT = 36
+private const val CEMU_DPAD_RIGHT = 37
+private const val CEMU_TRIGGER_LEFT = 42
+private const val CEMU_TRIGGER_RIGHT = 43
 private const val CEMU_AXIS_X_POS = 38
 private const val CEMU_AXIS_Y_POS = 39
 private const val CEMU_AXIS_Z_POS = 40
-private const val CEMU_AXIS_RZ_POS = 43
+private const val CEMU_AXIS_RZ_POS = 41
 private const val CEMU_AXIS_X_NEG = 44
 private const val CEMU_AXIS_Y_NEG = 45
 private const val CEMU_AXIS_Z_NEG = 46
-private const val CEMU_AXIS_RZ_NEG = 49
+private const val CEMU_AXIS_RZ_NEG = 47
 
 private val CEMU_PACKAGES: Set<String> = setOf(
     CEMU_PACKAGE,
     CEMU_PLUS_PACKAGE,
+    WATERMELONU_PACKAGE,
 )
 
 /**
  * Post-install configurator for the Cemu Wii U emulator family
- * (`info.cemu.cemu`, `info.cemu.cemuplus`).
+ * (Cemu dual-screen, Cemu Plus, and WatermelonU).
  */
 class CemuConfigurator : EmulatorConfigurator {
     override val id: String = CEMU_CONFIGURATOR_ID
@@ -66,7 +74,6 @@ class CemuConfigurator : EmulatorConfigurator {
         )
 
         val customRootUri: String?
-        val savesPosixPath: String?
         if (!hasExistingSaves) {
             val wiiuDirName = File(wiiuFolder.posixPath).name
             val savesFolder = context.storage.resolver.resolveSubfolder(
@@ -79,10 +86,8 @@ class CemuConfigurator : EmulatorConfigurator {
                 warnings.add("Failed to grant SAF URI for ${savesFolder.posixPath}")
             }
             customRootUri = savesFolder.safTreeUri
-            savesPosixPath = savesFolder.posixPath
         } else {
             customRootUri = null
-            savesPosixPath = null
         }
 
         val appSettingsJson = buildAppSettingsJson(
@@ -90,10 +95,16 @@ class CemuConfigurator : EmulatorConfigurator {
             isDualScreen = context.device.isDualScreen,
             isCemuPlus = isCemuPlus,
         )
-        val settingsXml = buildSettingsXml(wiiuFolder.posixPath)
+        // CemuDataStorage.prepareActiveRoot syncs saves only. Native settings,
+        // controller profiles and keys are read directly from the active root.
+        fun activePath(path: String) =
+            if (customRootUri != null) "${mirrorRoot(pkg)}/$path" else externalFilesPath(pkg, path)
+        val fileMode = if (customRootUri != null) NintendoConstants.PRIVATE_FILE_MODE else NintendoConstants.EXTERNAL_FILE_MODE
+        val tree = wiiuFolder.safTreeUri
+        val settingsXml = buildSettingsXml("$tree/document/${tree.substringAfterLast('/')}")
         val controllerXml = buildControllerProfileXml(context.device)
 
-        val stagedFiles = mutableListOf(
+        val stagedFiles = listOf(
             stageTextFile(
                 cacheDir = context.cacheDir,
                 prefix = "cemu_datastore_",
@@ -105,38 +116,17 @@ class CemuConfigurator : EmulatorConfigurator {
                 cacheDir = context.cacheDir,
                 prefix = "cemu_settings_",
                 content = settingsXml,
-                destPath = externalFilesPath(pkg, "settings.xml"),
-                fileMode = NintendoConstants.EXTERNAL_FILE_MODE,
+                destPath = activePath("settings.xml"),
+                fileMode = fileMode,
             ),
             stageTextFile(
                 cacheDir = context.cacheDir,
                 prefix = "cemu_controller_",
                 content = controllerXml,
-                destPath = externalFilesPath(pkg, "controllerProfiles/controller0.xml"),
-                fileMode = NintendoConstants.EXTERNAL_FILE_MODE,
+                destPath = activePath("controllerProfiles/controller0.xml"),
+                fileMode = fileMode,
             ),
         )
-
-        if (savesPosixPath != null) {
-            stagedFiles.add(
-                stageTextFile(
-                    cacheDir = context.cacheDir,
-                    prefix = "cemu_saf_settings_",
-                    content = settingsXml,
-                    destPath = "$savesPosixPath/settings.xml",
-                    fileMode = NintendoConstants.PRIVATE_FILE_MODE,
-                ),
-            )
-            stagedFiles.add(
-                stageTextFile(
-                    cacheDir = context.cacheDir,
-                    prefix = "cemu_saf_controller_",
-                    content = controllerXml,
-                    destPath = "$savesPosixPath/controllerProfiles/controller0.xml",
-                    fileMode = NintendoConstants.PRIVATE_FILE_MODE,
-                ),
-            )
-        }
 
         val committed = context.root.commitFiles(pkg, context.targetUid, stagedFiles)
         if (!committed) {
@@ -149,23 +139,11 @@ class CemuConfigurator : EmulatorConfigurator {
                     packageName = pkg,
                     targetUid = context.targetUid,
                     sourcePath = wiiuKeys.absolutePath,
-                    destPath = externalFilesPath(pkg, "keys.txt"),
-                    fileMode = NintendoConstants.EXTERNAL_FILE_MODE,
+                    destPath = activePath("keys.txt"),
+                    fileMode = fileMode,
                 )
             ) {
-                warnings.add("Failed to install keys.txt into external storage for $pkg")
-            }
-            if (savesPosixPath != null) {
-                if (!context.root.installFileIntoPackage(
-                        packageName = pkg,
-                        targetUid = context.targetUid,
-                        sourcePath = wiiuKeys.absolutePath,
-                        destPath = "$savesPosixPath/keys.txt",
-                        fileMode = NintendoConstants.PRIVATE_FILE_MODE,
-                    )
-                ) {
-                    warnings.add("Failed to install keys.txt into $savesPosixPath for $pkg")
-                }
+                warnings.add("Failed to install keys.txt into the active root for $pkg")
             }
         }
 
@@ -180,9 +158,11 @@ class CemuConfigurator : EmulatorConfigurator {
     }
 }
 
+private fun mirrorRoot(pkg: String) = "/data/data/$pkg/no_backup/cemu-saf-mirror"
+
 private fun existingSaveProbePaths(packageName: String): List<String> = listOf(
     externalFilesPath(packageName, "mlc01/usr/save"),
-    "/data/data/$packageName/no_backup/cemu-saf-mirror/mlc01/usr/save",
+    "${mirrorRoot(packageName)}/mlc01/usr/save",
 )
 
 private fun buildAppSettingsJson(
@@ -230,20 +210,22 @@ private fun buildAppSettingsJson(
     }
 }
 
-private fun buildSettingsXml(wiiuPosixPath: String): String =
+private fun buildSettingsXml(wiiuDocumentUri: String): String =
     buildString {
         appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
         appendLine("<content>")
         appendLine("    <GamePaths>")
-        appendLine("        <Entry>${escapeXml(wiiuPosixPath)}</Entry>")
+        appendLine("        <Entry>${escapeXml(wiiuDocumentUri)}</Entry>")
         appendLine("    </GamePaths>")
         appendLine("</content>")
     }
 
 private fun buildControllerProfileXml(device: DeviceProfile): String {
     val face = device.faceButtons
-    val uuid = device.activeGamepad?.descriptor.orEmpty()
-    val displayName = device.activeGamepad?.name?.takeIf { it.isNotBlank() } ?: DEFAULT_GAMEPAD_NAME
+    val pad = device.activeGamepad
+    val uuid = pad?.descriptor.orEmpty()
+    val hat = pad?.hasHatAxes == true
+    val displayName = pad?.name?.takeIf { it.isNotBlank() } ?: DEFAULT_GAMEPAD_NAME
     val mappings = listOf(
         1 to face.east,
         2 to face.south,
@@ -251,14 +233,14 @@ private fun buildControllerProfileXml(device: DeviceProfile): String {
         4 to face.west,
         5 to KEYCODE_BUTTON_L1,
         6 to KEYCODE_BUTTON_R1,
-        7 to KEYCODE_BUTTON_L2,
-        8 to KEYCODE_BUTTON_R2,
+        7 to if (pad != null && (pad.hasLTriggerAxis || pad.hasBrakeAxis)) CEMU_TRIGGER_LEFT else KEYCODE_BUTTON_L2,
+        8 to if (pad != null && (pad.hasRTriggerAxis || pad.hasGasAxis)) CEMU_TRIGGER_RIGHT else KEYCODE_BUTTON_R2,
         9 to KEYCODE_BUTTON_START,
         10 to KEYCODE_BUTTON_SELECT,
-        11 to NintendoConstants.KEYCODE_DPAD_UP,
-        12 to NintendoConstants.KEYCODE_DPAD_DOWN,
-        13 to NintendoConstants.KEYCODE_DPAD_LEFT,
-        14 to NintendoConstants.KEYCODE_DPAD_RIGHT,
+        11 to if (hat) CEMU_DPAD_UP else NintendoConstants.KEYCODE_DPAD_UP,
+        12 to if (hat) CEMU_DPAD_DOWN else NintendoConstants.KEYCODE_DPAD_DOWN,
+        13 to if (hat) CEMU_DPAD_LEFT else NintendoConstants.KEYCODE_DPAD_LEFT,
+        14 to if (hat) CEMU_DPAD_RIGHT else NintendoConstants.KEYCODE_DPAD_RIGHT,
         15 to NintendoConstants.KEYCODE_BUTTON_THUMBL,
         16 to NintendoConstants.KEYCODE_BUTTON_THUMBR,
         17 to CEMU_AXIS_Y_NEG,

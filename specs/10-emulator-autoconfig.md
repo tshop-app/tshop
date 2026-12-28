@@ -942,13 +942,16 @@ the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
 ### 8. Cemu family (`CemuConfigurator`)
 
 - **Packages:** `info.cemu.cemu` (Cemu dual-screen),
-  `info.cemu.cemuplus` (Cemu Plus)
+  `info.cemu.cemu.watermelonu` (WatermelonU), `info.cemu.cemuplus` (Cemu Plus)
 - **What `applyConfig` does:**
   1. Grants persisted SAF tree URIs for `<ROMs>/wiiu` (game path in
      `settings.xml`) and `<ROMs>/wiiu/saves` (`storageSettings.customRootUri`
      in Cemu's `AppSettings` JSON DataStore — verified in `StorageSettings.smali`
      & `CemuDataStorage.smali`, which natively auto-syncs `mlc01/usr/save` to
-     the custom SAF root so Wii U saves live with the ROMs).
+     the custom SAF root so Wii U saves live with the ROMs). Store the game
+     path as the root document URI within the granted tree. With a custom
+     root, write settings, controller profiles and keys to the app's
+     `no_backup/cemu-saf-mirror`; startup imports saves, not configuration.
   2. If `BiosScanner` finds Wii U `keys.txt`, copies it into Cemu's data
      directory (silently skipped if absent).
   3. Writes Wii U GamePad controller profile bound to the built-in gamepad,

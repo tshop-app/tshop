@@ -46,36 +46,37 @@ class CemuConfiguratorTest {
         assertTrue(appSettings.contains(""""TOGGLE_MENU": {""" + "\n      \"keys\": [109, 20]"))
         assertTrue(appSettings.contains(""""QUIT": {""" + "\n      \"keys\": [109, 108]"))
 
-        val extSettings = root.contentOf("/sdcard/Android/data/$pkg/files/settings.xml")
-        val safSettings = root.contentOf("${savesFolder.posixPath}/settings.xml")
-        assertNotNull(extSettings)
-        assertEquals(extSettings, safSettings)
-        assertTrue(extSettings!!.contains("<Entry>${wiiuFolder.posixPath}</Entry>"))
+        val mirror = "/data/data/$pkg/no_backup/cemu-saf-mirror"
+        val settings = root.contentOf("$mirror/settings.xml")!!
+        val tree = wiiuFolder.safTreeUri
+        assertTrue(settings.contains("<Entry>$tree/document/${tree.substringAfter("/tree/")}</Entry>"))
+        assertNull(root.contentOf("${savesFolder.posixPath}/settings.xml"))
+        assertNull(root.contentOf("${savesFolder.posixPath}/controllerProfiles/controller0.xml"))
 
-        val extController = root.contentOf("/sdcard/Android/data/$pkg/files/controllerProfiles/controller0.xml")
-        val safController = root.contentOf("${savesFolder.posixPath}/controllerProfiles/controller0.xml")
-        assertNotNull(extController)
-        assertEquals(extController, safController)
-        assertTrue(extController!!.contains("<api>Android</api>"))
-        assertTrue(extController.contains("<uuid>215005827afddf4e97a68b3679bcdfdf7635af91</uuid>"))
-        assertTrue(extController.contains("<display_name>Odin Controller</display_name>"))
-        assertTrue(extController.contains("<mapping>1</mapping>\n                <button>96</button>"))
-        assertTrue(extController.contains("<mapping>2</mapping>\n                <button>97</button>"))
-        assertTrue(extController.contains("<mapping>3</mapping>\n                <button>99</button>"))
-        assertTrue(extController.contains("<mapping>4</mapping>\n                <button>100</button>"))
-        assertTrue(extController.contains("<mapping>24</mapping>"))
+        val controller = root.contentOf("$mirror/controllerProfiles/controller0.xml")!!
+        assertTrue(controller.contains("<api>Android</api>"))
+        assertTrue(controller.contains("<uuid>215005827afddf4e97a68b3679bcdfdf7635af91</uuid>"))
+        assertTrue(controller.contains("<display_name>Odin Controller</display_name>"))
+        assertTrue(controller.contains("<mapping>1</mapping>\n                <button>96</button>"))
+        assertTrue(controller.contains("<mapping>2</mapping>\n                <button>97</button>"))
+        assertTrue(controller.contains("<mapping>3</mapping>\n                <button>99</button>"))
+        assertTrue(controller.contains("<mapping>4</mapping>\n                <button>100</button>"))
+        assertTrue(controller.contains("<mapping>21</mapping>\n                <button>47</button>"))
+        assertTrue(controller.contains("<mapping>22</mapping>\n                <button>41</button>"))
         assertTrue(root.installedFiles.isEmpty())
     }
 
     @Test
-    fun configuresStandardCemuOnAynThorXboxStyleWithoutCemuPlusFields() {
+    fun configuresWatermelonUOnAynThorXboxStyleWithoutCemuPlusFields() {
         val configurator = CemuConfigurator()
         val roms = tempFolder.newFolder("ROMs")
         val cache = tempFolder.newFolder("cache")
         val root = RecordingRootFs()
         val saf = RecordingSafGranter()
-        val pkg = "info.cemu.cemu"
-        val context = testPostConfigContext(pkg, aynThorXboxProfile(), roms, cache, root, saf)
+        val pkg = "info.cemu.cemu.watermelonu"
+        val thor = aynThorXboxProfile()
+        val device = thor.copy(activeGamepad = thor.activeGamepad!!.copy(hasHatAxes = true))
+        val context = testPostConfigContext(pkg, device, roms, cache, root, saf)
 
         val result = configurator.applyConfig(context)
         assertTrue(result.applied)
@@ -86,7 +87,10 @@ class CemuConfiguratorTest {
         assertFalse(appSettings.contains("isSecondScreenDefaultApplied"))
         assertFalse(appSettings.contains("isSetupWizardCompleted"))
 
-        val controller = root.contentOf("/sdcard/Android/data/$pkg/files/controllerProfiles/controller0.xml")!!
+        val controller = root.contentOf("/data/data/$pkg/no_backup/cemu-saf-mirror/controllerProfiles/controller0.xml")!!
+        assertTrue(controller.contains("<mapping>7</mapping>\n                <button>42</button>"))
+        assertTrue(controller.contains("<mapping>8</mapping>\n                <button>43</button>"))
+        assertTrue(controller.contains("<mapping>11</mapping>\n                <button>34</button>"))
         assertTrue(controller.contains("<display_name>Xbox Wireless Controller</display_name>"))
         assertTrue(controller.contains("<mapping>1</mapping>\n                <button>97</button>"))
         assertTrue(controller.contains("<mapping>2</mapping>\n                <button>96</button>"))
@@ -111,13 +115,13 @@ class CemuConfiguratorTest {
         assertTrue(appSettings.contains(""""isPadOnExternalDisplay": false"""))
         assertTrue(appSettings.contains(""""isPadVisible": false"""))
 
-        val controller = root.contentOf("/sdcard/Android/data/$pkg/files/controllerProfiles/controller0.xml")!!
+        val controller = root.contentOf("/data/data/$pkg/no_backup/cemu-saf-mirror/controllerProfiles/controller0.xml")!!
         assertTrue(controller.contains("<uuid></uuid>"))
         assertTrue(controller.contains("<display_name>Gamepad</display_name>"))
     }
 
     @Test
-    fun installsWiiUKeysIntoBothExternalAndCustomRootWhenPresent() {
+    fun installsWiiUKeysIntoActiveMirrorWhenPresent() {
         val configurator = CemuConfigurator()
         val roms = tempFolder.newFolder("ROMs")
         val biosDir = File(roms, "bios").apply { mkdirs() }
@@ -131,12 +135,9 @@ class CemuConfiguratorTest {
         val result = configurator.applyConfig(context)
         assertTrue(result.applied)
 
-        val savesFolder = context.storage.resolver.resolveSubfolder(roms.absolutePath, PRIMARY_VOLUME_ID, "wiiu/saves")
-        assertEquals(2, root.installedFiles.size)
-        assertEquals(keysFile.absolutePath, root.installedFiles[0].sourcePath)
-        assertEquals("/sdcard/Android/data/$pkg/files/keys.txt", root.installedFiles[0].destPath)
-        assertEquals(keysFile.absolutePath, root.installedFiles[1].sourcePath)
-        assertEquals("${savesFolder.posixPath}/keys.txt", root.installedFiles[1].destPath)
+        val installed = root.installedFiles.single()
+        assertEquals(keysFile.absolutePath, installed.sourcePath)
+        assertEquals("/data/data/$pkg/no_backup/cemu-saf-mirror/keys.txt", installed.destPath)
     }
 
     @Test

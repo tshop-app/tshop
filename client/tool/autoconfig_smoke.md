@@ -38,6 +38,12 @@ Launch from the launcher before changing settings, check discovery, play,
 save, reboot and reload. Record these separately. Avoid publishing raw
 logcat: download URLs may contain temporary credentials.
 
+For WatermelonU and Cemu Plus, put a Wii U homebrew bundle such as
+`appstore.wuhb` in `wiiu/` before launch. Check the library in list view,
+then Game paths and Controller 1's individual bindings after a restart.
+With a custom storage root, Cemu reads settings and profiles from
+`/data/data/PACKAGE/no_backup/cemu-saf-mirror`, not the shared save folder.
+
 For PokeDaisy 1.7.2, use a known supported title from your own library.
 Its scanner reads newline-separated filesystem paths from `roms_folders`,
 but `RomFolder.Entry.getListed()` filters results by game classification.

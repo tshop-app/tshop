@@ -107,6 +107,7 @@ class AutoConfigRegistryTest {
             "dev.igawa6.edenduo" to "eden",
             "dev.eden.eden_emulator.dualscreen.debug" to "eden",
             "info.cemu.cemu" to "cemu",
+            "info.cemu.cemu.watermelonu" to "cemu",
             "info.cemu.cemuplus" to "cemu",
             // Wave 1: RetroArch
             "com.retroarch.aarch64" to "retroarch",
