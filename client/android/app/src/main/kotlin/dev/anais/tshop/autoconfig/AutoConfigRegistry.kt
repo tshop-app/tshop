@@ -6,6 +6,7 @@ import dev.anais.tshop.autoconfig.emulators.CemuConfigurator
 import dev.anais.tshop.autoconfig.emulators.DolphinConfigurator
 import dev.anais.tshop.autoconfig.emulators.EdenConfigurator
 import dev.anais.tshop.autoconfig.emulators.MelonDsConfigurator
+import dev.anais.tshop.autoconfig.emulators.RetroArchConfigurator
 import java.io.File
 
 private const val TAG = "AutoConfigRegistry"
@@ -100,6 +101,7 @@ class AutoConfigRegistry(
                     MelonDsConfigurator(),
                     EdenConfigurator(),
                     CemuConfigurator(),
+                    RetroArchConfigurator(),
                 ),
             )
     }
