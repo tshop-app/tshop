@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:tshop/src/features/settings/roms_folder_picker_dialog.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/theme/tshop_theme.dart';
+import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 
 const Size _testViewport = Size(837, 471);
 
@@ -225,7 +227,113 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('clips overflowing folder list above button hints and scrolls with controller navigation', (tester) async {
+      final folderEntries = List<DirectoryEntry>.generate(
+        15,
+        (index) {
+          final label = 'Folder ${index.toString().padLeft(2, '0')}';
+          return DirectoryEntry(
+            name: label,
+            path: '/storage/6664-3431/$label',
+            hasRecognizedRomSubfolders: false,
+          );
+        },
+      );
+      final services = _FakeStorageAppServices(
+        volumes: const <StorageVolumeInfo>[
+          StorageVolumeInfo(
+            volumeId: '6664-3431',
+            label: 'MicroSD',
+            rootPath: '/storage/6664-3431',
+            isRemovable: true,
+          ),
+        ],
+        directories: <String, List<DirectoryEntry>>{
+          '/storage/6664-3431': folderEntries,
+        },
+      );
+
+      await _pumpPicker(
+        tester,
+        services: services,
+        onSelected: (_) {},
+      );
+
+      // Enter the MicroSD volume via controller confirm.
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      final scrollViewFinder = find.byType(SingleChildScrollView);
+      final scrollView = tester.widget<SingleChildScrollView>(scrollViewFinder);
+      expect(scrollView.clipBehavior, isNot(Clip.none));
+
+      final scrollRect = tester.getRect(scrollViewFinder);
+      final legendRect = tester.getRect(find.byType(TshopLegend));
+      expect(scrollRect.bottom, lessThanOrEqualTo(legendRect.top));
+
+      final scrollableState = tester.state<ScrollableState>(
+        find.descendant(of: scrollViewFinder, matching: find.byType(Scrollable)),
+      );
+      expect(scrollableState.position.pixels, 0);
+      expect(scrollableState.position.maxScrollExtent, greaterThan(0));
+
+      // Items are: Use this folder, New folder, Up, Folder 00 .. Folder 14 (18 total).
+      final itemLabels = <String>[
+        'Use this folder',
+        'New folder',
+        'Up',
+        for (final entry in folderEntries) entry.name,
+      ];
+
+      // Navigate down through all items; the list must scroll so each focused item is inside the viewport.
+      for (var i = 1; i < itemLabels.length; i++) {
+        await _pressKey(tester, LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final labelFinder = i == 2 ? find.descendant(of: scrollViewFinder, matching: find.text('Up')) : find.text(itemLabels[i]);
+        final itemRect = tester.getRect(labelFinder);
+        expect(
+          itemRect.top,
+          greaterThanOrEqualTo(scrollRect.top),
+          reason: 'Expected "${itemLabels[i]}" top to be scrolled into view when navigating down',
+        );
+        expect(
+          itemRect.bottom,
+          lessThanOrEqualTo(scrollRect.bottom),
+          reason: 'Expected "${itemLabels[i]}" bottom to be scrolled into view above button hints',
+        );
+      }
+
+      expect(scrollableState.position.pixels, closeTo(scrollableState.position.maxScrollExtent, 1));
+
+      // Navigate back up through all items; the list must scroll back up to the top.
+      for (var i = itemLabels.length - 2; i >= 0; i--) {
+        await _pressKey(tester, LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        final labelFinder = i == 2 ? find.descendant(of: scrollViewFinder, matching: find.text('Up')) : find.text(itemLabels[i]);
+        final itemRect = tester.getRect(labelFinder);
+        expect(
+          itemRect.top,
+          greaterThanOrEqualTo(scrollRect.top),
+          reason: 'Expected "${itemLabels[i]}" top to be scrolled into view when navigating up',
+        );
+        expect(
+          itemRect.bottom,
+          lessThanOrEqualTo(scrollRect.bottom),
+          reason: 'Expected "${itemLabels[i]}" bottom to be scrolled into view when navigating up',
+        );
+      }
+
+      expect(scrollableState.position.pixels, closeTo(0, 1));
+      expect(tester.takeException(), isNull);
+    });
   });
+}
+
+Future<void> _pressKey(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyDownEvent(key);
+  await tester.sendKeyUpEvent(key);
+  await tester.pump();
 }
 
 Future<void> _pumpPicker(
