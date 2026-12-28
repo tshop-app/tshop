@@ -22,6 +22,7 @@ const double _backdropBlurSigma = 6;
 const double _maxDialogWidth = 540;
 const double _dialogWidthFraction = 0.92;
 const double _dialogMaxHeight = 420;
+const double _focusScrollRevealPadding = 16;
 const String _defaultNewFolderName = 'ROMs';
 
 const BoxShadow _dialogLiftShadow = BoxShadow(
@@ -272,6 +273,14 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
     final creatingFolder = useState(false);
     final pendingEmptyFolder = useState<_PendingEmptyFolder?>(null);
     final loadToken = useRef(0);
+    final scrollController = useScrollController(keepScrollOffset: false);
+    final rowKeys = useRef<List<GlobalKey>>(<GlobalKey>[]);
+
+    void resetScroll() {
+      if (scrollController.hasClients) {
+        scrollController.jumpTo(0);
+      }
+    }
 
     void closeCancel() {
       if (onCancel != null) {
@@ -300,6 +309,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
         }
         volumes.value = detected;
         focusedIndex.value = 0;
+        resetScroll();
         isLoading.value = false;
       } on Object catch (error, stackTrace) {
         talker.warning('Failed to detect storage volumes', error, stackTrace);
@@ -330,6 +340,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
           });
         directories.value = sorted;
         focusedIndex.value = 0;
+        resetScroll();
         isLoading.value = false;
       } on Object catch (error, stackTrace) {
         talker.warning('Failed to list directory $normalized', error, stackTrace);
@@ -339,6 +350,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
         directories.value = const <DirectoryEntry>[];
         loadError.value = 'Could not open $normalized.';
         focusedIndex.value = 0;
+        resetScroll();
         isLoading.value = false;
       }
     }
@@ -399,6 +411,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
         directories.value = const <DirectoryEntry>[];
         loadError.value = null;
         focusedIndex.value = 0;
+        resetScroll();
         return;
       }
       final parent = _parentPathOf(activePath);
@@ -408,6 +421,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
         directories.value = const <DirectoryEntry>[];
         loadError.value = null;
         focusedIndex.value = 0;
+        resetScroll();
         return;
       }
       unawaited(loadDirectory(volume, parent));
@@ -470,6 +484,84 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
     ];
 
     final effectiveFocus = items.isEmpty ? 0 : focusedIndex.value.clamp(0, items.length - 1);
+    while (rowKeys.value.length < items.length) {
+      rowKeys.value.add(GlobalKey());
+    }
+
+    void scrollItemIntoView(int index, {required int itemCount}) {
+      if (index < 0 || index >= itemCount || index >= rowKeys.value.length) {
+        return;
+      }
+      final rowContext = rowKeys.value[index].currentContext;
+      final rowObject = rowContext?.findRenderObject();
+      final scrollable = rowContext == null ? null : Scrollable.maybeOf(rowContext);
+      if (rowContext == null || rowObject is! RenderBox || !rowObject.attached || scrollable == null) {
+        return;
+      }
+      final viewportBox = scrollable.context.findRenderObject();
+      if (viewportBox is! RenderBox || !viewportBox.attached) {
+        return;
+      }
+
+      final position = scrollable.position;
+      final duration = MediaQuery.disableAnimationsOf(rowContext) ? Duration.zero : const Duration(milliseconds: 140);
+
+      void scrollTo(double target) {
+        final clamped = target.clamp(position.minScrollExtent, position.maxScrollExtent);
+        if ((clamped - position.pixels).abs() < 0.5 && !position.isScrollingNotifier.value) {
+          return;
+        }
+        if (duration == Duration.zero) {
+          position.jumpTo(clamped);
+        } else {
+          unawaited(position.animateTo(clamped, duration: duration, curve: Curves.easeOut));
+        }
+      }
+
+      if (index == 0) {
+        scrollTo(position.minScrollExtent);
+        return;
+      }
+      if (index == itemCount - 1) {
+        scrollTo(position.maxScrollExtent);
+        return;
+      }
+
+      final topLeft = rowObject.localToGlobal(Offset.zero, ancestor: viewportBox);
+      final topEdge = topLeft.dy;
+      final bottomEdge = topEdge + rowObject.size.height;
+      final viewportHeight = viewportBox.size.height;
+
+      if (topEdge < _focusScrollRevealPadding) {
+        position.ensureVisible(
+          rowObject,
+          alignment: 0.12,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      } else if (bottomEdge > viewportHeight - _focusScrollRevealPadding) {
+        position.ensureVisible(
+          rowObject,
+          alignment: 0.88,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      } else if (position.isScrollingNotifier.value) {
+        position.jumpTo(position.pixels);
+      }
+    }
+
+    final showingSubDialog = pendingEmptyFolder.value != null || (creatingFolder.value && activeVolume != null);
+    useEffect(() {
+      if (!showingSubDialog && !isLoading.value && items.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) {
+            scrollItemIntoView(effectiveFocus, itemCount: items.length);
+          }
+        });
+      }
+      return null;
+    }, <Object>[showingSubDialog]);
 
     void activateItem(_PickerItem item) {
       switch (item) {
@@ -564,6 +656,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
             } else {
               unawaited(HapticFeedback.lightImpact());
             }
+            scrollItemIntoView(next, itemCount: items.length);
           }
         case GamepadAction.down:
           if (items.isNotEmpty) {
@@ -574,6 +667,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
             } else {
               unawaited(HapticFeedback.lightImpact());
             }
+            scrollItemIntoView(next, itemCount: items.length);
           }
         case GamepadAction.confirm:
           if (items.isNotEmpty) {
@@ -718,7 +812,8 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
             else
               Flexible(
                 child: SingleChildScrollView(
-                  clipBehavior: Clip.none,
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -741,6 +836,7 @@ class RomsFolderPickerDialog extends HookConsumerWidget {
                             color: i == effectiveFocus || i - 1 == effectiveFocus ? Colors.transparent : tokens.hairline,
                           ),
                         _PickerRow(
+                          key: rowKeys.value[i],
                           item: items[i],
                           focused: i == effectiveFocus,
                           onHover: () => focusedIndex.value = i,
@@ -1109,6 +1205,7 @@ class _PickerRow extends StatelessWidget {
     required this.focused,
     required this.onHover,
     required this.onTap,
+    super.key,
   });
 
   final _PickerItem item;
