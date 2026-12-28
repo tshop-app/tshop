@@ -110,13 +110,20 @@ class GbaDsConfigurator : EmulatorConfigurator {
             ),
         )
 
-        val hotkeysCfg = buildGbaDsHotkeysCfg()
-        stagedFiles.add(
-            StagedFile(
-                localFile = stageTextFile(context.cacheDir, "gbads_hotkeys_", hotkeysCfg),
-                destPath = "$dataDir/hotkeys.cfg",
-            ),
-        )
+        // GBA DS 1.9.6 loads menu overrides from states/. A populated states/
+        // also prevents first-run language setup. Keep any user hotkeys on reinstall.
+        val hotkeysPath = "$dataDir/states/hotkeys.cfg"
+        if (!context.root.anyPathHasFiles(listOf(hotkeysPath))) {
+            stagedFiles.add(
+                stageTextFile(context.cacheDir, "gbads_hotkeys_", buildGbaDsHotkeysCfg(), hotkeysPath),
+            )
+        }
+        // library.c shows this notice based on GammaOS alone, even with one panel.
+        if (!context.device.isDualScreen && context.device.model.contains("GammaOS")) {
+            stagedFiles.add(
+                stageTextFile(context.cacheDir, "gbads_noted_", "", "$dataDir/states/gammaos-dualstack-noted"),
+            )
+        }
 
         val committed = context.root.commitFiles(
             packageName = pkg,
@@ -140,8 +147,10 @@ class GbaDsConfigurator : EmulatorConfigurator {
     }
 }
 
+// android_data_setup moves data_dir_now to data_dir (default: internal storage).
+// Seed both so first launch neither moves files nor falls back to the default.
 internal fun buildGbaDsDataFolderCfg(dataDir: String): String =
-    "data_dir_now = $dataDir\n"
+    "data_dir = $dataDir\ndata_dir_now = $dataDir\n"
 
 internal fun buildGbaDsConfigCfg(
     romsPath: String,
@@ -165,10 +174,12 @@ internal fun buildGbaDsConfigCfg(
 internal fun buildGbaDsHotkeysCfg(): String =
     buildString {
         appendLine("hotkey = select")
-        appendLine("menu_combo = select+start")
+        // The menu combo would consume Select+Start before hotkey_quit.
+        appendLine("menu_combo = none")
         appendLine("hotkey_quick_menu = down")
-        appendLine("hotkey_save_state = r1")
-        appendLine("hotkey_load_state = l1")
+        appendLine("hotkey_shader = x")
+        appendLine("hotkey_save_state = r")
+        appendLine("hotkey_load_state = l")
         appendLine("hotkey_fast_forward_toggle = r2")
         appendLine("hotkey_rewind_toggle = l2")
         appendLine("hotkey_quit = start")

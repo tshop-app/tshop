@@ -35,7 +35,7 @@ class GbaDsConfiguratorTest {
         val savesPath = File(romsRoot, "gba/saves").absolutePath
 
         val dataFolderCfg = root.fileText("/data/data/io.github.kyannon.gbads/files/data-folder.cfg")
-        assertEquals("data_dir_now = $savesPath\n", dataFolderCfg)
+        assertEquals("data_dir = $savesPath\ndata_dir_now = $savesPath\n", dataFolderCfg)
 
         val mainCfg = root.fileText("$savesPath/gba-ds.cfg")
         assertNotNull(mainCfg)
@@ -46,12 +46,13 @@ class GbaDsConfiguratorTest {
         assertTrue(mainCfg.contains("layout = dual"))
         assertTrue(mainCfg.contains("gba_bios = 1"))
 
-        val hotkeysCfg = root.fileText("$savesPath/hotkeys.cfg")!!
+        val hotkeysCfg = root.fileText("$savesPath/states/hotkeys.cfg")!!
         assertTrue(hotkeysCfg.contains("hotkey = select"))
-        assertTrue(hotkeysCfg.contains("menu_combo = select+start"))
+        assertTrue(hotkeysCfg.contains("menu_combo = none"))
+        assertTrue(hotkeysCfg.contains("hotkey_shader = x"))
         assertTrue(hotkeysCfg.contains("hotkey_quick_menu = down"))
-        assertTrue(hotkeysCfg.contains("hotkey_save_state = r1"))
-        assertTrue(hotkeysCfg.contains("hotkey_load_state = l1"))
+        assertTrue("hotkey_save_state = r" in hotkeysCfg.lines())
+        assertTrue("hotkey_load_state = l" in hotkeysCfg.lines())
         assertTrue(hotkeysCfg.contains("hotkey_fast_forward_toggle = r2"))
         assertTrue(hotkeysCfg.contains("hotkey_rewind_toggle = l2"))
         assertTrue(hotkeysCfg.contains("hotkey_quit = start"))
@@ -74,6 +75,7 @@ class GbaDsConfiguratorTest {
         val xboxCfg = rootXbox.fileText("$savesPath/gba-ds.cfg")!!
         assertTrue(xboxCfg.contains("ab_swap = 1"))
         assertTrue(xboxCfg.contains("layout = dual"))
+        assertNull(rootXbox.fileText("$savesPath/states/gammaos-dualstack-noted"))
         assertFalse(xboxCfg.contains("gba_bios"))
         assertTrue(rootXbox.installedFiles.isEmpty())
 
@@ -84,6 +86,20 @@ class GbaDsConfiguratorTest {
         val singleCfg = rootSingle.fileText("$savesPath/gba-ds.cfg")!!
         assertTrue(singleCfg.contains("ab_swap = 1"))
         assertTrue(singleCfg.contains("layout = single"))
+    }
+
+    @Test
+    fun singlePanelGammaOsSkipsDualStackNoticeAndKeepsExistingHotkeys() {
+        val romsRoot = tempFolder.newFolder("roms_gbads_gamma")
+        val cacheDir = tempFolder.newFolder("cache_gbads_gamma")
+        val states = File(romsRoot, "gba/saves/states").absolutePath
+        val root = Wave2RecordingRootFs(existingSavePaths = setOf("$states/hotkeys.cfg"))
+        val device = genericSingleScreenDevice().copy(model = "GammaOS Next Full")
+
+        GbaDsConfigurator().applyConfig(wave2Context("io.github.kyannon.gbads", romsRoot, cacheDir, device, root = root))
+
+        assertNull(root.fileText("$states/hotkeys.cfg"))
+        assertEquals("", root.fileText("$states/gammaos-dualstack-noted"))
     }
 
     @Test
@@ -104,6 +120,6 @@ class GbaDsConfiguratorTest {
         assertTrue(mainCfg!!.contains("rom_dir = ${File(romsRoot, "gba").absolutePath}"))
         assertFalse(mainCfg.contains("save_dir ="))
         assertFalse(mainCfg.contains("state_dir ="))
-        assertNotNull(root.fileText("/storage/emulated/0/GBA DS/hotkeys.cfg"))
+        assertNotNull(root.fileText("/storage/emulated/0/GBA DS/states/hotkeys.cfg"))
     }
 }

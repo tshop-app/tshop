@@ -38,5 +38,11 @@ Launch from the launcher before changing settings, check discovery, play,
 save, reboot and reload. Record these separately. Avoid publishing raw
 logcat: download URLs may contain temporary credentials.
 
+For PokeDaisy 1.7.2, use a known supported title from your own library.
+Its scanner reads newline-separated filesystem paths from `roms_folders`,
+but `RomFolder.Entry.getListed()` filters results by game classification.
+Generic GBA/DS probes can be scanned and still not appear. Check the
+`rom-folder-scan.tsv` index separately from the visible list.
+
 Restore the regular debug entry point with `./flutterw build apk --debug`
 and `adb install -r build/app/outputs/flutter-apk/app-debug.apk`.

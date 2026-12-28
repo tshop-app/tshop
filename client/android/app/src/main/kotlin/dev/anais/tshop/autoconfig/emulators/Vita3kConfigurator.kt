@@ -67,7 +67,15 @@ class Vita3kConfigurator : EmulatorConfigurator {
         val configYml = buildVita3kConfigYml(savesPath)
         val overlayXml = buildVita3kOverlaySettingsXml()
 
+        // Vita3K+ 1.4 AppNavigation checks AppStorage before reading native config.yml.
         val stagedFiles = listOf(
+            stageTextFile(
+                cacheDir = context.cacheDir,
+                prefix = "vita3k_app_",
+                content = renderSharedPrefsXml(listOf(SharedPrefEntry.BoolPref("initial_setup_completed", true))),
+                destPath = privatePrefsPath(pkg, "vita3k_app"),
+                fileMode = SHARED_PREFS_FILE_MODE,
+            ),
             StagedFile(
                 localFile = stageTextFile(context.cacheDir, "vita3k_config_", configYml),
                 destPath = CONFIG_YML_PATH,

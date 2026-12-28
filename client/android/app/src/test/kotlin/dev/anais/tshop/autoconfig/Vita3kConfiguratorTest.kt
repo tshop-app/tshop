@@ -43,6 +43,11 @@ class Vita3kConfiguratorTest {
         assertTrue(configYml.contains("user-id: \"00\""))
         assertTrue(configYml.contains("pref-path: \"$expectedSaves/\""))
 
+        val appPrefs = root.fileRecord("/data/data/org.vita3kplus.emulator/shared_prefs/vita3k_app.xml")!!
+        assertEquals("0660", appPrefs.fileMode)
+        parseXml(appPrefs.text)
+        assertTrue(appPrefs.text.contains("<boolean name=\"initial_setup_completed\" value=\"true\" />"))
+
         val overlayRecord = root.fileRecord("/data/data/org.vita3kplus.emulator/shared_prefs/overlay_settings.xml")
         assertNotNull(overlayRecord)
         assertEquals("0660", overlayRecord!!.fileMode)

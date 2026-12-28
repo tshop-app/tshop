@@ -168,11 +168,32 @@ class PpssppConfiguratorTest {
     }
 
     @Test
+    fun redirectsMemstickWhenOnlyMediaMarkersExistInSharedAndPrivateFolders() {
+        val romsRoot = tempFolder.newFolder("roms_markers")
+        val fakeRoot = PpssppRecordingRootFs(
+            files = setOf(
+                "/storage/emulated/0/PSP/SAVEDATA/.nomedia",
+                "/sdcard/Android/data/$PPSSPP_DUO_PKG/files/PSP/PPSSPP_STATE/.nomedia",
+            ),
+        )
+        val context = buildContext(
+            packageName = PPSSPP_DUO_PKG,
+            device = genericHandheldProfile(),
+            romsRoot = romsRoot,
+            cacheDir = tempFolder.newFolder("cache_markers"),
+            root = fakeRoot,
+        )
+
+        assertTrue(PpssppConfigurator().applyConfig(context).applied)
+        assertMemstickDocument(context, fakeRoot)
+    }
+
+    @Test
     fun skipsMemstickRedirectionWhenPreExistingSharedSavesExist() {
         val romsRoot = tempFolder.newFolder("roms_existing_shared")
         val cacheDir = tempFolder.newFolder("cache_existing_shared")
         val fakeRoot = PpssppRecordingRootFs(
-            nonEmptyPaths = setOf("/storage/emulated/0/PSP/SAVEDATA"),
+            files = setOf("/storage/emulated/0/PSP/SAVEDATA/.nomedia", "/storage/emulated/0/PSP/SAVEDATA/GAME/DATA.BIN"),
         )
         val context = buildContext(
             packageName = PPSSPP_PKG,
@@ -195,7 +216,7 @@ class PpssppConfiguratorTest {
         val romsRoot = tempFolder.newFolder("roms_existing_app")
         val cacheDir = tempFolder.newFolder("cache_existing_app")
         val fakeRoot = PpssppRecordingRootFs(
-            nonEmptyPaths = setOf("/sdcard/Android/data/$PPSSPP_PKG/files/PSP/PPSSPP_STATE"),
+            files = setOf("/sdcard/Android/data/$PPSSPP_PKG/files/PSP/PPSSPP_STATE/game.ppst"),
         )
         val context = buildContext(
             packageName = PPSSPP_PKG,
@@ -215,7 +236,7 @@ class PpssppConfiguratorTest {
 }
 
 private class PpssppRecordingRootFs(
-    private val nonEmptyPaths: Set<String> = emptySet(),
+    private val files: Set<String> = emptySet(),
 ) : RootFs {
     val forceStopped = mutableListOf<String>()
     val allowedAppOps = mutableListOf<Pair<String, String>>()
@@ -256,7 +277,7 @@ private class PpssppRecordingRootFs(
     }
 
     override fun anyPathHasFiles(paths: List<String>, ignoreNames: Set<String>): Boolean =
-        paths.any { it in nonEmptyPaths }
+        files.any { file -> File(file).name !in ignoreNames && paths.any { file.startsWith("$it/") } }
 
     override fun readFileIfExists(path: String): String? = null
 }
