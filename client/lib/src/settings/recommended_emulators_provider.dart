@@ -16,7 +16,7 @@ const _recommendedPackages = <String, List<String>>{
   'nds': ['me.magnum.melondualds', 'me.magnum.melonds'],
   'gc': ['org.dolphinemu.dolphinemu'],
   'wii': ['org.dolphinemu.dolphinemu'],
-  'wiiu': ['info.cemu.cemuplus', 'info.cemu.cemu.watermelonu'],
+  'wiiu': ['info.cemu.cemu.watermelonu', 'info.cemu.cemuplus'],
   'psx': ['com.github.stenzek.duckstation', _retroArch],
   'ps2': ['com.armsx2'],
   'ps3': ['com.armsx3'],
