@@ -28,6 +28,7 @@ import 'package:tshop/src/install/install_queue_provider.dart';
 import 'package:tshop/src/logging/app_talker.dart';
 import 'package:tshop/src/platform/app_services.dart';
 import 'package:tshop/src/routing/app_routes.dart';
+import 'package:tshop/src/settings/recommended_emulators_provider.dart';
 import 'package:tshop/src/settings/settings_providers.dart';
 import 'package:tshop/src/theme/tshop_tokens.dart';
 import 'package:tshop/src/theme/widgets/focus_breath.dart';
@@ -325,6 +326,7 @@ class DetailPage extends HookConsumerWidget {
       }
       promptingRoms.value = true;
       try {
+        String? recommendedRomsRoot;
         final autoConfig = await ref.read(autoConfigSettingsProvider.notifier).readEffective();
         if (!context.mounted) {
           return;
@@ -356,6 +358,9 @@ class DetailPage extends HookConsumerWidget {
                       rootPath: selected.rootPath,
                       volumeId: selected.volumeId,
                     );
+                if (selected.installRecommendedEmulators) {
+                  recommendedRomsRoot = selected.rootPath;
+                }
               case FirstUseRomsPromptChoice.skip:
                 break;
               case FirstUseRomsPromptChoice.cancel:
@@ -366,11 +371,14 @@ class DetailPage extends HookConsumerWidget {
         if (!context.mounted) {
           return;
         }
-        unawaited(
-          ref.read(installQueueProvider.notifier).enqueueInstall(entry, variantOverride: variantOverride),
-        );
+        final recommendations = recommendedRomsRoot == null ? null : ref.read(recommendedEmulatorsProvider.notifier);
+        // Keep the user's chosen app and variant ahead of the optional batch.
+        await ref.read(installQueueProvider.notifier).enqueueInstall(entry, variantOverride: variantOverride);
+        if (recommendations != null) {
+          await recommendations.install(romsRootPath: recommendedRomsRoot!);
+        }
       } finally {
-        promptingRoms.value = false;
+        if (context.mounted) promptingRoms.value = false;
       }
     }
 

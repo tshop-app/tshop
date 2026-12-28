@@ -16,6 +16,8 @@ import dev.anais.tshop.autoconfig.BiosScanner
 import dev.anais.tshop.autoconfig.DeviceProfile
 import dev.anais.tshop.autoconfig.PostConfigContext
 import dev.anais.tshop.autoconfig.RomLayoutResolver
+import dev.anais.tshop.autoconfig.RomScanner
+import dev.anais.tshop.autoconfig.RomStorageAccess
 import dev.anais.tshop.autoconfig.RomStorageContext
 import dev.anais.tshop.autoconfig.RootBackend
 import dev.anais.tshop.autoconfig.RootBridge
@@ -61,6 +63,7 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(IO_THREAD_COUNT)
     private val romLayoutResolver = RomLayoutResolver()
+    private val romStorageAccess by lazy { RomStorageAccess(applicationContext) }
     private val pendingAutoConfigs = ConcurrentHashMap<String, PendingAutoConfig>()
     private lateinit var controllerLayoutMonitor: ControllerLayoutMonitor
     private lateinit var packageChangeMonitor: PackageChangeMonitor
@@ -271,12 +274,20 @@ class MainActivity : FlutterActivity() {
                 handleListDirectory(call, result)
             }
 
+            "isDirectoryEmpty" -> {
+                handleIsDirectoryEmpty(call, result)
+            }
+
             "createDirectory" -> {
                 handleCreateDirectory(call, result)
             }
 
             "scaffoldRomsFolder" -> {
                 handleScaffoldRomsFolder(call, result)
+            }
+
+            "scanRomSystems" -> {
+                handleScanRomSystems(call, result)
             }
 
             "launchPendingConfirmation" -> {
@@ -565,6 +576,7 @@ class MainActivity : FlutterActivity() {
     private fun handleDetectStorageVolumes(result: MethodChannel.Result) {
         ioExecutor.execute {
             try {
+                romStorageAccess.ensureAccess()
                 val volumes = romLayoutResolver.detectStorageVolumes(applicationContext)
                     .map { it.toChannelMap() }
                 postSuccess(result, volumes)
@@ -589,6 +601,7 @@ class MainActivity : FlutterActivity() {
         }
         ioExecutor.execute {
             try {
+                romStorageAccess.ensureAccess()
                 val entries = romLayoutResolver.listDirectory(path).map { it.toChannelMap() }
                 postSuccess(result, entries)
             } catch (t: Throwable) {
@@ -596,6 +609,29 @@ class MainActivity : FlutterActivity() {
                     result,
                     "LIST_DIRECTORY_FAILED",
                     t.message ?: "Failed to list directory",
+                )
+            }
+        }
+    }
+
+    private fun handleIsDirectoryEmpty(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val path = call.argument<String>("path")?.trim().orEmpty()
+        if (path.isEmpty()) {
+            result.error("INVALID_ARGS", "isDirectoryEmpty requires path", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                romStorageAccess.ensureAccess()
+                postSuccess(result, romLayoutResolver.isDirectoryEmpty(path))
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "DIRECTORY_EMPTY_CHECK_FAILED",
+                    t.message ?: "Failed to check whether directory is empty",
                 )
             }
         }
@@ -613,6 +649,7 @@ class MainActivity : FlutterActivity() {
         }
         ioExecutor.execute {
             try {
+                romStorageAccess.ensureAccess()
                 val createdPath = romLayoutResolver.createDirectory(parentPath, name)
                 postSuccess(result, createdPath)
             } catch (t: Throwable) {
@@ -636,6 +673,7 @@ class MainActivity : FlutterActivity() {
         }
         ioExecutor.execute {
             try {
+                romStorageAccess.ensureAccess()
                 val count = romLayoutResolver.scaffoldRomsFolder(romsRootPath)
                 postSuccess(result, count)
             } catch (t: Throwable) {
@@ -643,6 +681,29 @@ class MainActivity : FlutterActivity() {
                     result,
                     "SCAFFOLD_ROMS_FAILED",
                     t.message ?: "Failed to scaffold ROMs folder",
+                )
+            }
+        }
+    }
+
+    private fun handleScanRomSystems(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val romsRootPath = call.argument<String>("romsRootPath")?.trim().orEmpty()
+        if (romsRootPath.isEmpty()) {
+            result.error("INVALID_ARGS", "scanRomSystems requires romsRootPath", null)
+            return
+        }
+        ioExecutor.execute {
+            try {
+                romStorageAccess.ensureAccess()
+                postSuccess(result, RomScanner().scanRomSystems(romsRootPath))
+            } catch (t: Throwable) {
+                postError(
+                    result,
+                    "ROM_SCAN_FAILED",
+                    t.message ?: "Failed to scan ROM systems",
                 )
             }
         }

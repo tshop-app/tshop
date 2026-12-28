@@ -10,6 +10,14 @@ import 'package:tshop/src/theme/tshop_theme.dart';
 import 'package:tshop/src/theme/widgets/tshop_chrome.dart';
 
 const Size _testViewport = Size(837, 471);
+const _romsPath = '/storage/emulated/0/ROMs';
+const _volume = StorageVolumeInfo(
+  volumeId: 'primary',
+  label: 'Internal storage',
+  rootPath: '/storage/emulated/0',
+  isRemovable: false,
+  suggestedRomPaths: [_romsPath],
+);
 
 void main() {
   group('RomsFolderPickerDialog', () {
@@ -113,7 +121,7 @@ void main() {
       );
     });
 
-    testWidgets('skips empty-folder dialog when chosen folder already has recognized ROM subfolders', (tester) async {
+    testWidgets('offers recommended emulators for an ES-DE folder and returns explicit consent', (tester) async {
       final services = _FakeStorageAppServices(
         volumes: const <StorageVolumeInfo>[
           StorageVolumeInfo(
@@ -147,13 +155,137 @@ void main() {
 
       expect(find.text('Empty ROMs folder'), findsNothing);
       expect(services.scaffoldedPaths, isEmpty);
+      expect(find.text('Install recommended emulators?'), findsOneWidget);
+      expect(selected, isNull);
+      await tester.tap(find.text('Install emulators'));
+      await tester.pumpAndSettle();
       expect(
         selected,
         const SelectedRomsFolder(
           rootPath: '/storage/6664-3431/ROMs',
           volumeId: '6664-3431',
+          installRecommendedEmulators: true,
         ),
       );
+    });
+
+    testWidgets('loose files are non-empty even without system subfolders; controller can decline', (tester) async {
+      final services = _FakeStorageAppServices(
+        volumes: const [_volume],
+        directories: const {},
+        onIsDirectoryEmpty: (_) async => false,
+      );
+      SelectedRomsFolder? selected;
+      await _pumpPicker(tester, services: services, onSelected: (folder) => selected = folder);
+
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Install recommended emulators?'), findsOneWidget);
+      expect(find.text('Empty ROMs folder'), findsNothing);
+      expect(selected, isNull);
+
+      await _pressKey(tester, LogicalKeyboardKey.arrowLeft);
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selected, const SelectedRomsFolder(rootPath: _romsPath, volumeId: 'primary'));
+      expect(services.scaffoldedPaths, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('controller can accept the offer', (tester) async {
+      SelectedRomsFolder? selected;
+      await _pumpPicker(
+        tester,
+        services: _FakeStorageAppServices(
+          volumes: const [_volume],
+          directories: const {},
+          onIsDirectoryEmpty: (_) async => false,
+        ),
+        onSelected: (folder) => selected = folder,
+      );
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        selected,
+        const SelectedRomsFolder(rootPath: _romsPath, volumeId: 'primary', installRecommendedEmulators: true),
+      );
+    });
+
+    for (final dismissal in ['back', 'backdrop']) {
+      testWidgets('$dismissal declines the offer without discarding the chosen folder', (tester) async {
+        SelectedRomsFolder? selected;
+        var cancelled = false;
+        await _pumpPicker(
+          tester,
+          services: _FakeStorageAppServices(
+            volumes: const [_volume],
+            directories: const {},
+            onIsDirectoryEmpty: (_) async => false,
+          ),
+          onSelected: (folder) => selected = folder,
+          onCancel: () => cancelled = true,
+        );
+        await tester.tap(find.text(_romsPath));
+        await tester.pumpAndSettle();
+        if (dismissal == 'back') {
+          await _pressKey(tester, LogicalKeyboardKey.escape);
+        } else {
+          await tester.tapAt(const Offset(5, 5));
+        }
+        await tester.pumpAndSettle();
+        expect(selected, const SelectedRomsFolder(rootPath: _romsPath, volumeId: 'primary'));
+        expect(cancelled, isFalse);
+      });
+    }
+
+    testWidgets('dedicated recommendation action can suppress the offer', (tester) async {
+      SelectedRomsFolder? selected;
+      await _pumpPicker(
+        tester,
+        services: _FakeStorageAppServices(
+          volumes: const [_volume],
+          directories: const {},
+          onIsDirectoryEmpty: (_) async => false,
+        ),
+        offerRecommendedEmulators: false,
+        onSelected: (folder) => selected = folder,
+      );
+      await tester.tap(find.text(_romsPath));
+      await tester.pumpAndSettle();
+      expect(selected, const SelectedRomsFolder(rootPath: _romsPath, volumeId: 'primary'));
+      expect(find.text('Install recommended emulators?'), findsNothing);
+      expect(find.text('Empty ROMs folder'), findsNothing);
+    });
+
+    testWidgets('failed folder inspection stays retryable and never calls it empty', (tester) async {
+      var checks = 0;
+      SelectedRomsFolder? selected;
+      await _pumpPicker(
+        tester,
+        services: _FakeStorageAppServices(
+          volumes: const [_volume],
+          directories: const {},
+          onIsDirectoryEmpty: (_) async {
+            if (checks++ == 0) throw StateError('Storage unavailable');
+            return false;
+          },
+        ),
+        onSelected: (folder) => selected = folder,
+      );
+      await tester.tap(find.text(_romsPath));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not read'), findsOneWidget);
+      expect(find.text('Empty ROMs folder'), findsNothing);
+      expect(find.text('Install recommended emulators?'), findsNothing);
+      expect(selected, isNull);
+
+      await tester.tap(find.text(_romsPath));
+      await tester.pumpAndSettle();
+      expect(checks, 2);
+      expect(find.text('Install recommended emulators?'), findsOneWidget);
+      expect(find.textContaining('Could not read'), findsNothing);
     });
 
     testWidgets('drills down into volume and creates a new folder via createDirectory', (tester) async {
@@ -341,6 +473,7 @@ Future<void> _pumpPicker(
   required _FakeStorageAppServices services,
   required ValueChanged<SelectedRomsFolder> onSelected,
   VoidCallback? onCancel,
+  bool offerRecommendedEmulators = true,
 }) async {
   tester.view.physicalSize = _testViewport;
   tester.view.devicePixelRatio = 1;
@@ -359,6 +492,7 @@ Future<void> _pumpPicker(
             appServices: services,
             onSelected: onSelected,
             onCancel: onCancel ?? () {},
+            offerRecommendedEmulators: offerRecommendedEmulators,
           ),
         ),
       ),
@@ -371,10 +505,12 @@ final class _FakeStorageAppServices implements AppServices {
   _FakeStorageAppServices({
     required this.volumes,
     required this.directories,
+    this.onIsDirectoryEmpty,
   });
 
   final List<StorageVolumeInfo> volumes;
   final Map<String, List<DirectoryEntry>> directories;
+  final Future<bool> Function(String path)? onIsDirectoryEmpty;
   final List<(String, String)> createdDirectories = <(String, String)>[];
   final List<String> scaffoldedPaths = <String>[];
 
@@ -422,6 +558,10 @@ final class _FakeStorageAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => directories[path] ?? const <DirectoryEntry>[];
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async =>
+      onIsDirectoryEmpty == null ? directories[path]?.isEmpty ?? true : onIsDirectoryEmpty!(path);
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,
@@ -429,6 +569,9 @@ final class _FakeStorageAppServices implements AppServices {
     createdDirectories.add((parentPath, name));
     return '$parentPath/$name';
   }
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
 
   @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async {

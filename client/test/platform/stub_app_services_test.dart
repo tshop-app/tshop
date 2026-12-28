@@ -143,6 +143,7 @@ void main() {
     );
     expect(await services.detectStorageVolumes(), isEmpty);
     expect(await services.listDirectory(path: '/storage/emulated/0'), isEmpty);
+    expect(await services.isDirectoryEmpty(path: '/storage/emulated/0'), isTrue);
     expect(
       await services.createDirectory(
         parentPath: '/storage/emulated/0',
@@ -153,6 +154,10 @@ void main() {
     expect(
       await services.scaffoldRomsFolder(romsRootPath: '/storage/emulated/0/ROMs'),
       0,
+    );
+    await expectLater(
+      services.scanRomSystems(romsRootPath: '/roms'),
+      throwsA(isA<AppServiceUnsupported>()),
     );
   });
 }

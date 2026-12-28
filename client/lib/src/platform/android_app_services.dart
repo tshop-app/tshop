@@ -256,6 +256,23 @@ final class AndroidAppServices implements AppServices {
   }
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async {
+    try {
+      final empty = await _methodChannel.invokeMethod<bool>(
+        'isDirectoryEmpty',
+        <String, Object?>{'path': path},
+      );
+      if (empty == null) {
+        throw const FormatException('Directory emptiness check returned no result.');
+      }
+      return empty;
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: isDirectoryEmpty failed for $path', error, stackTrace);
+      rethrow;
+    }
+  }
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,
@@ -293,6 +310,23 @@ final class AndroidAppServices implements AppServices {
         error,
         stackTrace,
       );
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    try {
+      final systems = await _methodChannel.invokeListMethod<String>(
+        'scanRomSystems',
+        <String, Object?>{'romsRootPath': romsRootPath},
+      );
+      if (systems == null) {
+        throw const FormatException('ROM scan returned no result.');
+      }
+      return systems.toSet();
+    } on PlatformException catch (error, stackTrace) {
+      talker.error('android: scanRomSystems failed', error, stackTrace);
       rethrow;
     }
   }

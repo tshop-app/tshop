@@ -116,10 +116,16 @@ final class _FakeAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async => true;
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,
   }) async => '';
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async => const <String>{};
 
   @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;

@@ -89,6 +89,8 @@ enum class SystemId(
     GC("gc", listOf("gc", "gamecube", "ngc")),
     WII("wii", listOf("wii", "nintendo wii")),
     WIIU("wiiu", listOf("wiiu", "wii u", "nintendo wii u")),
+    XBOX("xbox", listOf("xbox", "microsoft xbox")),
+    XBOX360("xbox360", listOf("xbox360", "xbox 360", "microsoft xbox 360")),
     PSX("psx", listOf("psx", "ps1", "playstation", "playstation 1")),
     PS2("ps2", listOf("ps2", "playstation 2")),
     PS3("ps3", listOf("ps3", "playstation 3")),
@@ -274,6 +276,20 @@ class RomLayoutResolver {
                 )
             }
             .toList()
+    }
+
+    /**
+     * Checks every direct entry, including loose files and hidden entries.
+     * Missing, non-directory, or unreadable paths fail instead of appearing empty.
+     */
+    fun isDirectoryEmpty(path: String): Boolean {
+        requireValidPath(path)
+        val dir = File(path)
+        if (!dir.isDirectory) {
+            throw IOException("Directory does not exist or is not accessible: $path")
+        }
+        val entries = dir.list() ?: throw IOException("Failed to read directory: $path")
+        return entries.isEmpty()
     }
 
     /**

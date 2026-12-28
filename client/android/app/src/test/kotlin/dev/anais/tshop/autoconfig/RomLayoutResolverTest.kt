@@ -2,11 +2,14 @@ package dev.anais.tshop.autoconfig
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class RomLayoutResolverTest {
     @get:Rule
@@ -71,6 +74,60 @@ class RomLayoutResolverTest {
         assertFalse(entries[2].hasRecognizedRomSubfolders)
 
         assertTrue(resolver.listDirectory(File(parent, "missing").absolutePath).isEmpty())
+    }
+
+    @Test
+    fun isDirectoryEmptyReturnsTrueOnlyWhenThereAreNoEntries() {
+        val emptyDir = tempFolder.newFolder("empty")
+        assertTrue(resolver.isDirectoryEmpty(emptyDir.absolutePath))
+
+        val withLooseFile = tempFolder.newFolder("loose_file")
+        File(withLooseFile, "Game.gba").writeText("rom")
+        assertTrue(resolver.listDirectory(withLooseFile.absolutePath).isEmpty())
+        assertFalse(resolver.isDirectoryEmpty(withLooseFile.absolutePath))
+
+        val withSubdirectory = tempFolder.newFolder("subdirectory")
+        File(withSubdirectory, "n3ds").mkdir()
+        assertFalse(resolver.isDirectoryEmpty(withSubdirectory.absolutePath))
+    }
+
+    @Test
+    fun isDirectoryEmptyIncludesHiddenFilesAndDirectories() {
+        val withHiddenFile = tempFolder.newFolder("hidden_file")
+        File(withHiddenFile, ".nomedia").writeText("")
+        assertFalse(resolver.isDirectoryEmpty(withHiddenFile.absolutePath))
+
+        val withHiddenDirectory = tempFolder.newFolder("hidden_directory")
+        File(withHiddenDirectory, ".hidden").mkdir()
+        assertFalse(resolver.isDirectoryEmpty(withHiddenDirectory.absolutePath))
+    }
+
+    @Test
+    fun isDirectoryEmptyRejectsMissingNonDirectoryAndInvalidPaths() {
+        assertThrows(IOException::class.java) {
+            resolver.isDirectoryEmpty(File(tempFolder.root, "missing").absolutePath)
+        }
+        val regularFile = tempFolder.newFile("not_a_directory")
+        assertThrows(IOException::class.java) {
+            resolver.isDirectoryEmpty(regularFile.absolutePath)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            resolver.isDirectoryEmpty("")
+        }
+    }
+
+    @Test
+    fun isDirectoryEmptyRejectsUnreadableDirectory() {
+        val unreadable = tempFolder.newFolder("unreadable")
+        assertTrue(unreadable.setReadable(false, false))
+        try {
+            assumeFalse("Privileged test process can still read directory", unreadable.canRead())
+            assertThrows(IOException::class.java) {
+                resolver.isDirectoryEmpty(unreadable.absolutePath)
+            }
+        } finally {
+            unreadable.setReadable(true, false)
+        }
     }
 
     @Test

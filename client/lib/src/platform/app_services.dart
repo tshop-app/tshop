@@ -736,6 +736,12 @@ abstract interface class AppServices {
   /// Lists non-hidden subdirectories directly inside [path].
   Future<List<DirectoryEntry>> listDirectory({required String path});
 
+  /// Whether [path] has no entries, including files and hidden entries.
+  ///
+  /// Android throws when the directory is missing or unreadable. Demo hosts
+  /// return `true`, consistent with their empty storage listings.
+  Future<bool> isDirectoryEmpty({required String path});
+
   /// Creates a child directory named [name] under [parentPath] and returns its
   /// absolute POSIX path.
   Future<String> createDirectory({
@@ -746,6 +752,9 @@ abstract interface class AppServices {
   /// Scaffolds standard lowercase ES-DE system folders plus `bios/` inside
   /// [romsRootPath], returning the number of newly created folders.
   Future<int> scaffoldRomsFolder({required String romsRootPath});
+
+  /// Recursively detects canonical system IDs from ROM files in [romsRootPath].
+  Future<Set<String>> scanRomSystems({required String romsRootPath});
 
   /// Launches a pending `PackageInstaller` confirmation dialog for
   /// [packageName], returning `false` when no confirmation is pending.
@@ -879,6 +888,9 @@ final class StubAppServices implements AppServices {
   Future<List<DirectoryEntry>> listDirectory({required String path}) async => const <DirectoryEntry>[];
 
   @override
+  Future<bool> isDirectoryEmpty({required String path}) async => true;
+
+  @override
   Future<String> createDirectory({
     required String parentPath,
     required String name,
@@ -886,6 +898,11 @@ final class StubAppServices implements AppServices {
 
   @override
   Future<int> scaffoldRomsFolder({required String romsRootPath}) async => 0;
+
+  @override
+  Future<Set<String>> scanRomSystems({required String romsRootPath}) async {
+    throw const AppServiceUnsupported('Scanning ROMs is only supported on Android devices.');
+  }
 
   @override
   Future<bool> launchPendingConfirmation({required String packageName}) async {
