@@ -42,7 +42,10 @@ void main() {
   });
 
   test('deviceInfo, scanInstalled, capabilities, and install grant', () async {
-    expect(await services.deviceInfo(), DeviceInfo.empty);
+    final deviceInfo = await services.deviceInfo();
+    expect(deviceInfo, DeviceInfo.empty);
+    expect(deviceInfo.hasRootPowers, isFalse);
+    expect(deviceInfo.rootBackend, 'none');
     expect(await services.scanInstalled(), isEmpty);
     expect(
       await services.metCapabilities(),
