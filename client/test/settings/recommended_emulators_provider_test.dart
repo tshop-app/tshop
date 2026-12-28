@@ -25,7 +25,7 @@ const _standardPackages = <String, String>{
   'nds': 'me.magnum.melonds',
   'gc': _dolphin,
   'wii': _dolphin,
-  'wiiu': 'info.cemu.cemuplus',
+  'wiiu': 'info.cemu.cemu.watermelonu',
   'psx': 'com.github.stenzek.duckstation',
   'ps2': 'com.armsx2',
   'ps3': 'com.armsx3',
@@ -91,6 +91,31 @@ void main() {
         );
       });
     }
+
+    test('prefers WatermelonU when both Wii U emulators are available', () {
+      final watermelonU = _entry('info.cemu.cemu.watermelonu');
+      final cemuPlus = _entry('info.cemu.cemuplus');
+
+      expect(_recommend({'wiiu'}, [cemuPlus, watermelonU])['wiiu'], same(watermelonU));
+    });
+
+    test('falls back to Cemu+ when WatermelonU is missing or incompatible', () {
+      final cemuPlus = _entry('info.cemu.cemuplus');
+      final watermelonU = _entry('info.cemu.cemu.watermelonu', minSdk: 34);
+
+      expect(_recommend({'wiiu'}, [cemuPlus])['wiiu'], same(cemuPlus));
+      expect(_recommend({'wiiu'}, [watermelonU, cemuPlus])['wiiu'], same(cemuPlus));
+    });
+
+    test('retains an installed Cemu+ instead of replacing it with WatermelonU', () {
+      final watermelonU = _entry('info.cemu.cemu.watermelonu');
+      final cemuPlus = _entry('info.cemu.cemuplus');
+
+      expect(
+        _recommend({'wiiu'}, [watermelonU, cemuPlus], installed: {cemuPlus.packageName})['wiiu'],
+        same(cemuPlus),
+      );
+    });
 
     test('requires every capability, not just dual-screen', () {
       final result = _recommend(
