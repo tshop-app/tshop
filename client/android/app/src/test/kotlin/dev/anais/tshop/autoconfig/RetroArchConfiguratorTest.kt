@@ -431,6 +431,14 @@ class RetroArchConfiguratorTest {
         )
         assertTrue(result.applied)
 
+        val analogMode = "input_player1_analog_dpad_mode"
+        assertEquals("1", parseCfg(rootFs.requireContent(RETROARCH_CFG_PATH))[analogMode])
+        for ((path, file) in rootFs.filesByPath) {
+            if (path.endsWith(".rmp")) {
+                assertNull("$path should inherit non-forced left stick input", parseCfg(file.content)[analogMode])
+            }
+        }
+
         // Mupen64Plus-Next (.cfg and .opt in config/, .rmp in config/remaps/)
         val n64Cfg = parseCfg(rootFs.requireContent("$RETROARCH_CONFIG_ROOT/Mupen64Plus-Next/Mupen64Plus-Next.cfg"))
         assertEquals("0", n64Cfg["input_poll_type_behavior"])

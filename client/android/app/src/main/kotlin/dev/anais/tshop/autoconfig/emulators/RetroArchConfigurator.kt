@@ -273,6 +273,8 @@ private fun buildRetroArchCfg(
     entries["menu_driver"] = "ozone"
     entries["menu_swap_ok_cancel_buttons"] = swapOkCancel
     entries["input_autodetect_enable"] = "true"
+    // Non-forced Left Analog: RetroArch stops mirroring the D-pad when a core requests analog input.
+    entries["input_player1_analog_dpad_mode"] = "1"
     entries["libretro_directory"] = RETROARCH_LIBRETRO_DIR
     entries["libretro_info_path"] = RETROARCH_LIBRETRO_INFO_PATH
     entries["rewind_enable"] = "false"
@@ -508,7 +510,6 @@ private fun coreRemapSpec(
 private fun buildStandardRetroPadRemap(): String = formatCfg(
     linkedMapOf(
         "input_libretro_device_p1" to "1",
-        "input_player1_analog_dpad_mode" to "0",
         "input_player1_btn_a" to "8",
         "input_player1_btn_b" to "0",
         "input_player1_btn_x" to "9",
@@ -540,7 +541,6 @@ private fun buildStandardRetroPadRemap(): String = formatCfg(
 private fun buildBeetleSaturnRemap(): String = formatCfg(
     linkedMapOf(
         "input_libretro_device_p1" to "1",
-        "input_player1_analog_dpad_mode" to "0",
         // Beetle Saturn defaults: B(0)=A, A(8)=B, R1(11)=C, Y(1)=X, X(9)=Y, L1(10)=Z, L2(12)=L, R2(13)=R.
         // Remap to 6-button layout: Y/B/A -> Saturn A/B/C (0/8/11), L1/X/R1 -> Saturn X/Y/Z (1/9/10).
         "input_player1_btn_y" to "0",
@@ -564,7 +564,6 @@ private fun buildBeetleSaturnRemap(): String = formatCfg(
 private fun buildGenesisPlusGxSixButtonRemap(): String = formatCfg(
     linkedMapOf(
         "input_libretro_device_p1" to GENESIS_PLUS_GX_DEVICE_MDPAD_6B,
-        "input_player1_analog_dpad_mode" to "0",
         // Genesis Plus GX DEVICE_PAD6B natively maps Y(1)=A, B(0)=B, A(8)=C, L1(10)=X, X(9)=Y, R1(11)=Z.
         "input_player1_btn_y" to "1",
         "input_player1_btn_b" to "0",
@@ -587,7 +586,6 @@ private fun buildGenesisPlusGxSixButtonRemap(): String = formatCfg(
 private fun buildMelonDsDsRemap(): String = formatCfg(
     linkedMapOf(
         "input_libretro_device_p1" to "1",
-        "input_player1_analog_dpad_mode" to "0",
         "input_player1_btn_a" to "8",
         "input_player1_btn_b" to "0",
         "input_player1_btn_x" to "9",
