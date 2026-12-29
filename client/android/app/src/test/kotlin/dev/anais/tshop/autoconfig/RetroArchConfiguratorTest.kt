@@ -13,6 +13,7 @@ import dev.anais.tshop.SOURCE_MOORECHIP_NINTENDO
 import dev.anais.tshop.SOURCE_MOORECHIP_XBOX
 import dev.anais.tshop.autoconfig.emulators.RETROARCH_PACKAGE_NAME
 import dev.anais.tshop.autoconfig.emulators.RetroArchConfigurator
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -48,6 +49,73 @@ private data class CommittedTextFile(
 class RetroArchConfiguratorTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
+
+    @Test
+    fun importsGamesWithStarterCoresAndRefreshSettings() {
+        val root = tempFolder.newFolder("roms")
+        fun rom(path: String, data: String = "") = File(root, path).apply {
+            parentFile?.mkdirs()
+            writeText(data)
+        }
+        val gba = rom("Game Boy Advance/US/A \"game\".GBA")
+        rom("Game Boy Advance/B.zip")
+        rom("Game Boy Advance/saves/Ignore.gba")
+        rom("bios/Ignore.gba")
+        rom("Game Boy Advance/Ignore.sav")
+        rom("PS1/Discs/First.chd")
+        rom("PS1/Second.cue")
+        rom("PS1/Second (Track 1).bin")
+        rom("PS1/Game.m3u", "#EXTM3U\nDiscs/First.chd\nSecond.cue\n")
+        rom("ps2/Ignore.iso")
+        rom("Loose.sfc")
+        rom("Unknown.zip")
+        val fs = RecordingRetroArchRootFs()
+        val context = buildContext(RETROARCH_PACKAGE_NAME, genericHandheldProfile(), root.path,
+            tempFolder.newFolder("cache"), fs)
+        val result = RetroArchConfigurator(coreFetcher = null).applyConfig(context)
+        assertTrue(result.applied)
+        assertTrue(result.warnings.toString(), result.warnings.isEmpty())
+        val dir = "/storage/emulated/0/RetroArch/playlists"
+        assertEquals(dir, parseCfg(fs.requireContent(RETROARCH_CFG_PATH))["playlist_directory"])
+        assertEquals(3, fs.filesByPath.keys.count { it.endsWith(".lpl") })
+        val name = "Nintendo - Game Boy Advance.lpl"
+        val playlist = JSONObject(fs.requireContent("$dir/$name"))
+        assertEquals(File(root, "Game Boy Advance").canonicalPath, playlist.getString("scan_content_dir"))
+        assertTrue(playlist.getBoolean("scan_search_recursively"))
+        assertFalse(playlist.getBoolean("scan_overwrite_playlist"))
+        assertEquals("Nintendo - Game Boy Advance (mGBA)", playlist.getString("default_core_name"))
+        val items = playlist.getJSONArray("items")
+        assertEquals(2, items.length())
+        val item = items.getJSONObject(0)
+        assertEquals(gba.canonicalPath, item.getString("path"))
+        assertEquals(gba.nameWithoutExtension, item.getString("label"))
+        assertEquals(name, item.getString("db_name"))
+        assertEquals("/data/user/0/com.retroarch.aarch64/cores/mgba_libretro_android.so", item.getString("core_path"))
+        assertEquals(playlist.getString("default_core_path"), item.getString("core_path"))
+        val psx = JSONObject(fs.requireContent("$dir/Sony - PlayStation.lpl")).getJSONArray("items")
+        assertEquals(1, psx.length())
+        assertTrue(psx.getJSONObject(0).getString("path").endsWith("/Game.m3u"))
+        val snes = JSONObject(fs.requireContent("$dir/Nintendo - Super Nintendo Entertainment System.lpl"))
+        assertFalse(snes.getString("scan_file_exts").contains("zip"))
+        assertTrue(snes.getString("default_core_path").endsWith("/snes9x_libretro_android.so"))
+    }
+
+    @Test
+    fun missingRomDirectoryDoesNotBlockConfiguration() {
+        val fs = RecordingRetroArchRootFs()
+        val context = buildContext(
+            RETROARCH_PACKAGE_NAME,
+            genericHandheldProfile(),
+            File(tempFolder.root, "missing").path,
+            tempFolder.newFolder("cache"),
+            fs,
+        )
+        val result = RetroArchConfigurator(coreFetcher = null).applyConfig(context)
+        assertTrue(result.applied)
+        assertTrue(result.warnings.any { it.contains("playlists") })
+        assertTrue(RETROARCH_CFG_PATH in fs.filesByPath)
+        assertFalse(fs.filesByPath.keys.any { it.endsWith(".lpl") })
+    }
 
     @Test
     fun matchesOnlyRetroArchPackageAndIsRegisteredInDefaultRegistry() {
@@ -543,6 +611,7 @@ private class RecordingRetroArchRootFs(
     ): Boolean {
         commitBatchCount++
         for (staged in stagedFiles) {
+            if (staged.destPath.endsWith(".lpl")) assertTrue(staged.skipIfExists)
             filesByPath[staged.destPath] = CommittedTextFile(
                 destPath = staged.destPath,
                 fileMode = staged.fileMode,

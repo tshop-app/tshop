@@ -7,7 +7,7 @@ import java.util.Locale
 
 // Only extensions specific to a supported system belong here. In particular,
 // ISO/CHD/BIN and archives do not identify a console, and MD is also Markdown.
-private val ROM_SYSTEM_BY_EXTENSION: Map<String, SystemId> = mapOf(
+internal val ROM_SYSTEM_BY_EXTENSION: Map<String, SystemId> = mapOf(
     "3ds" to SystemId.N3DS,
     "cci" to SystemId.N3DS,
     "cxi" to SystemId.N3DS,
@@ -110,6 +110,7 @@ private val BIOS_ROM_FILE_PATTERN = Regex(
 private data class RomScanDirectory(
     val directory: File,
     val system: SystemId?,
+    val systemDirectory: File,
 )
 
 /**
@@ -125,12 +126,25 @@ private data class RomScanDirectory(
  */
 class RomScanner {
     fun scanRomSystems(romsRootPath: String): List<String> {
+        val detectedSystems = sortedSetOf<String>()
+        visitFiles(romsRootPath) { file, system, _ ->
+            for (candidate in identifyRomSystems(file.name, system)) {
+                detectedSystems.add(candidate.canonicalDir)
+            }
+        }
+        return detectedSystems.toList()
+    }
+
+    internal fun visitFiles(
+        romsRootPath: String,
+        visit: (File, SystemId?, File) -> Unit,
+    ) {
         require(romsRootPath.isNotBlank()) { "romsRootPath must not be blank" }
         val selectedRoot = File(romsRootPath)
         val root = selectedRoot.canonicalFile
         requireReadableDirectory(root)
         if (isIgnoredRomDirectory(selectedRoot.name) || isIgnoredRomDirectory(root.name)) {
-            return emptyList()
+            return
         }
 
         val rootPrefix = root.path.trimEnd(File.separatorChar) + File.separator
@@ -138,14 +152,14 @@ class RomScanner {
         pending.add(
             RomScanDirectory(
                 directory = root,
+                systemDirectory = root,
                 system = ROM_SYSTEM_BY_DIRECTORY[selectedRoot.name.lowercase(Locale.ROOT)],
             ),
         )
         val visitedDirectories = mutableSetOf<String>()
-        val detectedSystems = sortedSetOf<String>()
 
         while (pending.isNotEmpty()) {
-            val (directory, contextSystem) = pending.removeLast()
+            val (directory, contextSystem, systemDirectory) = pending.removeLast()
             if (!visitedDirectories.add(directory.path)) {
                 continue
             }
@@ -169,24 +183,24 @@ class RomScanner {
                 }
                 if (isDirectory) {
                     val system = ROM_SYSTEM_BY_DIRECTORY[child.name.lowercase(Locale.ROOT)]
-                        ?: contextSystem
-                    pending.add(RomScanDirectory(canonical, system))
+                    pending.add(RomScanDirectory(
+                        canonical,
+                        system ?: contextSystem,
+                        if (system == null) systemDirectory else canonical,
+                    ))
                 } else {
-                    for (system in identifyRomSystems(child.name, contextSystem)) {
-                        detectedSystems.add(system.canonicalDir)
+                    val name = child.name.lowercase(Locale.ROOT)
+                    if (name !in IGNORED_ROM_FILE_NAMES && !BIOS_ROM_FILE_PATTERN.matches(name)) {
+                        visit(child, contextSystem, systemDirectory)
                     }
                 }
             }
         }
-        return detectedSystems.toList()
     }
 }
 
 private fun identifyRomSystems(fileName: String, contextSystem: SystemId?): Set<SystemId> {
     val name = fileName.lowercase(Locale.ROOT)
-    if (name in IGNORED_ROM_FILE_NAMES || BIOS_ROM_FILE_PATTERN.matches(name)) {
-        return emptySet()
-    }
     // PICO-8 PNG carts are identifiable by the compound extension; ordinary
     // PNG artwork must not count, even inside a recognized system folder.
     if (name.endsWith(".p8.png")) {

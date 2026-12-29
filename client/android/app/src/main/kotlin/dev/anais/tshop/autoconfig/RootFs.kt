@@ -34,6 +34,7 @@ data class StagedFile(
     val destPath: String,
     val fileMode: String = DEFAULT_PRIVATE_FILE_MODE,
     val dirMode: String? = null,
+    val skipIfExists: Boolean = false,
 )
 
 /**
@@ -336,6 +337,10 @@ internal fun buildCommitFilesScript(
     val restoreconTargets = LinkedHashSet<String>()
 
     for (staged in stagedFiles) {
+        if (staged.skipIfExists) {
+            val dest = shellSingleQuote(staged.destPath)
+            sb.appendLine("if [ ! -e $dest ] && [ ! -L $dest ]; then")
+        }
         appendCopyAndFixupCommands(
             sb = sb,
             packageName = packageName,
@@ -347,6 +352,7 @@ internal fun buildCommitFilesScript(
             requireSourceCheck = false,
             restoreconTargets = restoreconTargets,
         )
+        if (staged.skipIfExists) sb.appendLine("fi")
     }
 
     for (target in restoreconTargets) {

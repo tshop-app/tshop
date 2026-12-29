@@ -94,6 +94,7 @@ flutter {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }
 
 // Needs full history: a shallow clone makes the count (and so versionCode) go backwards.

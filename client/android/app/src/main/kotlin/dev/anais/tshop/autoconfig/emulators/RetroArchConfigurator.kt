@@ -33,7 +33,7 @@ private const val RETROARCH_AUTOCONFIG_DIR =
     "/data/data/$RETROARCH_PACKAGE_NAME/autoconfig/android"
 private const val RETROARCH_OZONE_ASSETS_DIR =
     "/data/data/$RETROARCH_PACKAGE_NAME/assets/ozone"
-private const val RETROARCH_LIBRETRO_DIR = "/data/user/0/$RETROARCH_PACKAGE_NAME/cores/"
+internal const val RETROARCH_LIBRETRO_DIR = "/data/user/0/$RETROARCH_PACKAGE_NAME/cores/"
 private const val RETROARCH_LIBRETRO_INFO_PATH = "/data/user/0/$RETROARCH_PACKAGE_NAME/info"
 
 private const val APK_OZONE_ASSETS_PREFIX = "assets/assets/ozone/"
@@ -148,6 +148,11 @@ class RetroArchConfigurator(
                     ),
                 )
             }
+            try {
+                stagedFiles.addAll(stageRetroArchPlaylists(context.storage.romsRootPath, stageDir))
+            } catch (e: Exception) {
+                warnings.add("Could not import RetroArch playlists: ${e.message}")
+            }
             val ozoneAssets = stageOzoneUiAssetsFromApk(
                 apkPath = context.apkPath,
                 stageDir = File(stageDir, "ozone_assets"),
@@ -253,6 +258,7 @@ private fun buildRetroArchCfg(
 
     val entries = linkedMapOf(
         "rgui_browser_directory" to romsRootPath,
+        "playlist_directory" to PLAYLIST_DIR,
         "system_directory" to biosDir,
     )
 
