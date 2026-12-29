@@ -37,6 +37,23 @@ class RootFsTest {
     }
 
     @Test
+    fun commitSkipsExistingPlaylistsButCreatesMissingOnes() {
+        val source = tempFolder.newFile("source").apply { writeText("new") }
+        val existing = tempFolder.newFile("My Games.lpl").apply { writeText("custom") }
+        val missing = File(tempFolder.root, "More Games.lpl")
+        val script = buildCommitFilesScript(
+            packageName = "com.retroarch.aarch64",
+            targetUid = 10150,
+            stagedFiles = listOf(existing, missing).map {
+                StagedFile(source, it.absolutePath, skipIfExists = true)
+            },
+        )
+        assertEquals(0, ProcessBuilder("sh", "-c", script).start().waitFor())
+        assertEquals("custom", existing.readText())
+        assertEquals("new", missing.readText())
+    }
+
+    @Test
     fun buildCommitFilesScriptAppliesCorrectOwnershipModesAndRestoreconPerZone() {
         val localPrefs = tempFolder.newFile("prefs.xml")
         val localExt = tempFolder.newFile("retroarch.cfg")
