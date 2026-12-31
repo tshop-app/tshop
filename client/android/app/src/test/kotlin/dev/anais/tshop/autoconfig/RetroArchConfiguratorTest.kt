@@ -101,6 +101,51 @@ class RetroArchConfiguratorTest {
     }
 
     @Test
+    fun importsAtari2600And3doPlaylistsWithStarterCores() {
+        val root = tempFolder.newFolder("roms_atari_3do")
+        fun rom(path: String) = File(root, path).apply {
+            parentFile?.mkdirs()
+            writeText("")
+        }
+        rom("atari2600/Pitfall.a26")
+        rom("atari2600/Combat.bin")
+        rom("3do/Road Rash.chd")
+        rom("3do/Star Control II.cue")
+        rom("3do/Star Control II (Track 1).bin")
+
+        val fs = RecordingRetroArchRootFs()
+        val context = buildContext(
+            RETROARCH_PACKAGE_NAME,
+            genericHandheldProfile(),
+            root.path,
+            tempFolder.newFolder("cache_atari_3do"),
+            fs,
+        )
+        val result = RetroArchConfigurator(coreFetcher = null).applyConfig(context)
+        assertTrue(result.applied)
+        assertTrue(result.warnings.toString(), result.warnings.isEmpty())
+
+        val dir = "/storage/emulated/0/RetroArch/playlists"
+        val atari = JSONObject(fs.requireContent("$dir/Atari - 2600.lpl"))
+        assertEquals("Atari - 2600 (Stella)", atari.getString("default_core_name"))
+        assertEquals(
+            "/data/user/0/com.retroarch.aarch64/cores/stella_libretro_android.so",
+            atari.getString("default_core_path"),
+        )
+        assertEquals(2, atari.getJSONArray("items").length())
+        assertTrue("stella_libretro_android.so" in STARTER_CORE_FILES)
+
+        val threeDo = JSONObject(fs.requireContent("$dir/The 3DO Company - 3DO.lpl"))
+        assertEquals("The 3DO Company - 3DO (Opera)", threeDo.getString("default_core_name"))
+        assertEquals(
+            "/data/user/0/com.retroarch.aarch64/cores/opera_libretro_android.so",
+            threeDo.getString("default_core_path"),
+        )
+        assertEquals(2, threeDo.getJSONArray("items").length())
+        assertTrue("opera_libretro_android.so" in STARTER_CORE_FILES)
+    }
+
+    @Test
     fun missingRomDirectoryDoesNotBlockConfiguration() {
         val fs = RecordingRetroArchRootFs()
         val context = buildContext(
@@ -484,7 +529,7 @@ class RetroArchConfiguratorTest {
         assertEquals("15", dsRmp["input_player1_btn_r2"])
 
         // Spot-check remaining starter core baseline .rmp files
-        for (core in listOf("Nestopia", "Snes9x", "Gambatte", "mGBA", "SwanStation", "Flycast", "ScummVM")) {
+        for (core in listOf("Nestopia", "Snes9x", "Gambatte", "mGBA", "SwanStation", "Flycast", "ScummVM", "Stella", "Opera")) {
             val rmpPath = "$RETROARCH_REMAPS_ROOT/$core/$core.rmp"
             assertNotNull("Missing remap $rmpPath", rootFs.filesByPath[rmpPath])
         }

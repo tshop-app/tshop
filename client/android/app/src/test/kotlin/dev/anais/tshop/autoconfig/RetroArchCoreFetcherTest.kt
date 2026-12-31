@@ -29,13 +29,63 @@ class RetroArchCoreFetcherTest {
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun starterCoreListContainsAllEighteenExpectedCores() {
-        assertEquals(18, STARTER_CORE_FILES.size)
+    fun starterCoreListContainsAllTwentyExpectedCores() {
+        assertEquals(20, STARTER_CORE_FILES.size)
         assertTrue(STARTER_CORE_FILES.contains("nestopia_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("snes9x_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("mupen64plus_next_gles3_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("melondsds_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("scummvm_libretro_android.so"))
+        assertTrue(STARTER_CORE_FILES.contains("stella_libretro_android.so"))
+        assertTrue(STARTER_CORE_FILES.contains("opera_libretro_android.so"))
+    }
+
+    @Test
+    fun starterCoreSetupInstallsAtari2600And3doCores() {
+        val cacheDir = tempFolder.newFolder("starter_setup_cache")
+        val archives = buildMap {
+            for (coreFile in STARTER_CORE_FILES) {
+                put(
+                    "$LIBRETRO_CORES_BASE_URL$coreFile.zip",
+                    buildZipBytes(coreFile to "ELF-$coreFile".toByteArray()),
+                )
+            }
+            put(
+                LIBRETRO_INFO_ZIP_URL,
+                buildZipBytes(
+                    "stella_libretro.info" to "display_name = \"Atari - 2600 (Stella)\"\n".toByteArray(),
+                    "opera_libretro.info" to "display_name = \"The 3DO Company - 3DO (Opera)\"\n".toByteArray(),
+                ),
+            )
+        }
+        val http = FakeZipHttpClient(archives)
+        val rootFs = RecordingFetcherRootFs()
+        val context = createTestContext(cacheDir, rootFs, http)
+
+        val result = RetroArchCoreFetcher().fetchAndInstallSync(context)
+
+        assertTrue(result.failedCores.isEmpty())
+        assertEquals(STARTER_CORE_FILES, result.installedCores)
+        assertTrue("stella_libretro_android.so" in result.installedCores)
+        assertTrue("opera_libretro_android.so" in result.installedCores)
+
+        val committedByPath = rootFs.committedFiles.associateBy { it.destPath }
+        assertEquals(
+            "0755",
+            committedByPath["/data/data/$RETROARCH_PKG/cores/stella_libretro_android.so"]?.fileMode,
+        )
+        assertEquals(
+            "0755",
+            committedByPath["/data/data/$RETROARCH_PKG/cores/opera_libretro_android.so"]?.fileMode,
+        )
+        assertEquals(
+            "0644",
+            committedByPath["/data/data/$RETROARCH_PKG/info/stella_libretro.info"]?.fileMode,
+        )
+        assertEquals(
+            "0644",
+            committedByPath["/data/data/$RETROARCH_PKG/info/opera_libretro.info"]?.fileMode,
+        )
     }
 
     @Test

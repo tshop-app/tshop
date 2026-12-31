@@ -772,6 +772,8 @@ the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
 | DOS | `dosbox_pure_libretro_android.so` |
 | Commodore Amiga | `puae_libretro_android.so` |
 | ScummVM | `scummvm_libretro_android.so` |
+| Atari 2600 | `stella_libretro_android.so` |
+| 3DO | `opera_libretro_android.so` |
 
 ### 3. Dolphin family (`DolphinConfigurator`)
 

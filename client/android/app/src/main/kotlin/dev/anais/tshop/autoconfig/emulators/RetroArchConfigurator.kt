@@ -75,6 +75,8 @@ private val STANDARD_RETROPAD_CORE_NAMES: List<String> = listOf(
     "DOSBox-pure",
     "PUAE",
     "ScummVM",
+    "Stella",
+    "Opera",
 )
 
 private data class StagedConfigSpec(
