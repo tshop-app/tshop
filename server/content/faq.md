@@ -76,6 +76,33 @@ If you use **Cocoon**, there are two naming differences to keep in mind:
 
 **Why both `pcengine`/`pcenginecd` and `tg16`/`tg-cd` exist:** Android internal shared storage (FUSE) and exFAT/FAT32 SD cards don't support symlinks, so tShop can't symlink one name to the other. Following EmuDeck and ES-DE's convention, tShop keeps `pcengine` and `pcenginecd` and also scaffolds and accepts `tg16` and `tg-cd` as separate folders so both Japanese and US/Cocoon setups work without manual renaming.
 
+### Which RetroArch systems and cores does tShop set up automatically?
+
+When RetroArch auto-configuration runs on a supported device, tShop downloads these `arm64-v8a` starter cores directly from the upstream libretro buildbot and configures matching playlists and baseline controller remaps for them (you can always download additional cores inside RetroArch's Online Updater):
+
+| System                                             | Core                   | Core File                                    |
+| -------------------------------------------------- | ---------------------- | -------------------------------------------- |
+| 3DO                                                | Opera                  | `opera_libretro_android.so`                  |
+| Arcade / Neo Geo                                   | FinalBurn Neo          | `fbneo_libretro_android.so`                  |
+| Arcade (MAME)                                      | MAME 2003-Plus         | `mame2003_plus_libretro_android.so`          |
+| Atari 2600                                         | Stella                 | `stella_libretro_android.so`                 |
+| Commodore Amiga                                    | PUAE                   | `puae_libretro_android.so`                   |
+| DOS                                                | DOSBox-Pure            | `dosbox_pure_libretro_android.so`            |
+| Game Boy / Game Boy Color                          | Gambatte               | `gambatte_libretro_android.so`               |
+| Game Boy Advance                                   | mGBA                   | `mgba_libretro_android.so`                   |
+| NES / Famicom                                      | Nestopia               | `nestopia_libretro_android.so`               |
+| Nintendo 64                                        | Mupen64Plus-Next GLES3 | `mupen64plus_next_gles3_libretro_android.so` |
+| Nintendo DS                                        | melonDS DS             | `melondsds_libretro_android.so`              |
+| PC Engine / TurboGrafx-16 & CD                     | Beetle PCE             | `mednafen_pce_libretro_android.so`           |
+| PlayStation 1                                      | SwanStation            | `swanstation_libretro_android.so`            |
+| ScummVM                                            | ScummVM                | `scummvm_libretro_android.so`                |
+| Sega 32X                                           | PicoDrive              | `picodrive_libretro_android.so`              |
+| Sega Dreamcast                                     | Flycast                | `flycast_libretro_android.so`                |
+| Sega Master System / Game Gear / Genesis / Sega CD | Genesis Plus GX        | `genesis_plus_gx_libretro_android.so`        |
+| Sega Saturn                                        | Beetle Saturn          | `mednafen_saturn_libretro_android.so`        |
+| SNES / Super Famicom                               | Snes9x                 | `snes9x_libretro_android.so`                 |
+| Virtual Boy                                        | Beetle VB              | `mednafen_vb_libretro_android.so`            |
+
 ## Apps
 
 ### Why do certain apps send me to GitHub rather than just installing?

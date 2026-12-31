@@ -100,6 +100,11 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
     expect(html).toContain(
       "What criteria does an app have to meet in order to be included in tShop?",
     );
+    expect(html).toContain(
+      "Which RetroArch systems and cores does tShop set up automatically?",
+    );
+    expect(html).toContain("stella_libretro_android.so");
+    expect(html).toContain("opera_libretro_android.so");
     expect(html).toContain('href="/faq" class="is-active" aria-current="page"');
     expect(html).toContain('href="/security-faq"');
     expect(html).toContain('href="/suggest"');
