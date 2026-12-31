@@ -29,10 +29,12 @@ class RetroArchCoreFetcherTest {
     val tempFolder = TemporaryFolder()
 
     @Test
-    fun starterCoreListContainsAllTwentyExpectedCores() {
-        assertEquals(20, STARTER_CORE_FILES.size)
+    fun starterCoreListContainsAllTwentyOneExpectedCores() {
+        assertEquals(21, STARTER_CORE_FILES.size)
         assertTrue(STARTER_CORE_FILES.contains("nestopia_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("snes9x_libretro_android.so"))
+        assertTrue(STARTER_CORE_FILES.contains("mednafen_pce_libretro_android.so"))
+        assertTrue(STARTER_CORE_FILES.contains("mednafen_pce_fast_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("mupen64plus_next_gles3_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("melondsds_libretro_android.so"))
         assertTrue(STARTER_CORE_FILES.contains("scummvm_libretro_android.so"))

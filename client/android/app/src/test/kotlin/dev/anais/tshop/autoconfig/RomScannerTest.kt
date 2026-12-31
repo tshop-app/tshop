@@ -90,6 +90,18 @@ class RomScannerTest {
     }
 
     @Test
+    fun detectsTg16AndTgCdFoldersAsPcEngineSystems() {
+        val root = tempFolder.newFolder("ROMs_tg")
+        createFile(root, "tg16/Bonk.zip")
+        createFile(root, "tg-cd/Rondo.chd")
+
+        assertEquals(
+            listOf("pcengine", "pcenginecd"),
+            scanner.scanRomSystems(root.path),
+        )
+    }
+
+    @Test
     fun emptyScaffoldAndRomNamedDirectoriesDoNotCount() {
         val root = tempFolder.newFolder("ROMs")
         RomLayoutResolver().scaffoldRomsFolder(root.path)
