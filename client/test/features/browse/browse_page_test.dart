@@ -868,6 +868,27 @@ void main() {
       );
     });
 
+    test('Browse orders populated shelves by ID and skips empty categories', () {
+      final sample = _buildSampleCatalog();
+      final catalog = CatalogDocument(
+        schemaVersion: sample.schemaVersion,
+        generatedAt: sample.generatedAt,
+        apkBaseUrl: sample.apkBaseUrl,
+        capabilityTags: sample.capabilityTags,
+        categories: [
+          for (final (index, id) in ['utilities', 'frontends', 'recomps', 'companions'].indexed)
+            CatalogCategoryFrame(
+              id: id,
+              name: LocalizedText({'en': id}),
+              entries: index < sample.entries.length ? [sample.entries[index].packageName] : [],
+            ),
+        ],
+        entries: sample.entries,
+      );
+
+      expect(buildBrowseShelves(catalog).map((shelf) => shelf.id), ['recomps', 'frontends', 'utilities']);
+    });
+
     test(
       'matches search queries against localized category display names',
       () {

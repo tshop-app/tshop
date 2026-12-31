@@ -95,8 +95,19 @@ final class BrowseDownloadSummary {
   int get hashCode => Object.hash(label, progress, go);
 }
 
-/// Groups [catalog] entries into non-empty [BrowseCategoryShelf]s in catalog
-/// order, optionally filtered by [query].
+const _browseCategoryOrder = <String>{
+  'emulators',
+  'recomps',
+  'frontends',
+  'companions',
+  'pc-gaming',
+  'utilities',
+  'cloud-gaming',
+  'info-reference',
+};
+
+/// Groups [catalog] entries into non-empty shelves, optionally filtered by [query].
+/// New categories follow the preferred shelves in catalog order.
 ///
 /// Entries with unmet device capabilities (compared against [metCapabilities])
 /// are placed at the end of their shelf while preserving relative catalog order
@@ -182,7 +193,10 @@ List<BrowseCategoryShelf> buildBrowseShelves(
     );
   }
 
-  return shelves;
+  return [
+    for (final id in _browseCategoryOrder) ...shelves.where((shelf) => shelf.id == id),
+    ...shelves.where((shelf) => !_browseCategoryOrder.contains(shelf.id)),
+  ];
 }
 
 List<CatalogEntry> _orderDisabledLast(
