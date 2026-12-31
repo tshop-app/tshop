@@ -635,7 +635,7 @@ the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
        Right`, which Azahar Android does not currently expose in `Hotkey.smali`
        — silently omitted.)*
      - `[Layout]`: when `device.isDualScreen` (e.g. AYN Thor), writes
-       `layout_option = 2` (single screen on top display),
+       `layout_option = 1` (Single Screen Only on top display),
        `secondary_display_layout = 2` (`SecondaryDisplayLayout.BOTTOM_SCREEN`),
        and `enable_secondary_display = true`.
 
