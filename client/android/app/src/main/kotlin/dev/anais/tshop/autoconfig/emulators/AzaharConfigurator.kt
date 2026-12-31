@@ -146,7 +146,7 @@ private fun buildConfigIni(device: DeviceProfile): String {
     return buildString {
         if (device.isDualScreen) {
             appendLine("[Layout]")
-            appendLine("layout_option = 2")
+            appendLine("layout_option = 1")
             appendLine("secondary_display_layout = 2")
             appendLine("enable_secondary_display = true")
             appendLine()
