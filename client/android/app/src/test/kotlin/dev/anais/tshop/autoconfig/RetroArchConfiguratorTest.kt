@@ -529,7 +529,7 @@ class RetroArchConfiguratorTest {
         assertEquals("15", dsRmp["input_player1_btn_r2"])
 
         // Spot-check remaining starter core baseline .rmp files
-        for (core in listOf("Nestopia", "Snes9x", "Gambatte", "mGBA", "SwanStation", "Flycast", "ScummVM", "Stella", "Opera")) {
+        for (core in listOf("Nestopia", "Snes9x", "Gambatte", "mGBA", "Beetle PCE", "Beetle PCE Fast", "SwanStation", "Flycast", "ScummVM", "Stella", "Opera")) {
             val rmpPath = "$RETROARCH_REMAPS_ROOT/$core/$core.rmp"
             assertNotNull("Missing remap $rmpPath", rootFs.filesByPath[rmpPath])
         }

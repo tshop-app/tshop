@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 class RomLayoutResolverTest {
     @get:Rule
@@ -26,7 +27,12 @@ class RomLayoutResolverTest {
         for (folder in ESDE_SCAFFOLD_FOLDERS) {
             val child = File(romsRoot, folder)
             assertTrue("Expected directory $folder", child.exists() && child.isDirectory)
+            assertFalse("Expected real directory, not symlink: $folder", Files.isSymbolicLink(child.toPath()))
         }
+        assertTrue(File(romsRoot, "pcengine").isDirectory)
+        assertTrue(File(romsRoot, "pcenginecd").isDirectory)
+        assertTrue(File(romsRoot, "tg16").isDirectory)
+        assertTrue(File(romsRoot, "tg-cd").isDirectory)
 
         val secondCreated = resolver.scaffoldRomsFolder(romsRoot.absolutePath)
         assertEquals(0, secondCreated)
@@ -205,6 +211,43 @@ class RomLayoutResolverTest {
         )
         assertEquals(File(romsRoot, "gc").absolutePath, createdGc.posixPath)
         assertTrue(createdGc.exists)
+    }
+
+    @Test
+    fun recognizesAndResolvesTg16AndTgCdFoldersAlongsidePcEngine() {
+        val cocoonOnly = tempFolder.newFolder("cocoon_tgcd")
+        val tgCdOnly = File(cocoonOnly, "tg-cd").apply { mkdir() }
+        assertTrue(resolver.hasRecognizedRomSubfolders(cocoonOnly))
+        val resolvedOnly = resolver.resolveSystem(
+            romsRootPath = cocoonOnly.absolutePath,
+            volumeId = PRIMARY_VOLUME_ID,
+            systemId = SystemId.PCENGINECD,
+        )
+        assertEquals(tgCdOnly.absolutePath, resolvedOnly.posixPath)
+        assertTrue(resolvedOnly.exists)
+
+        // After scaffolding, empty pcengine/ and pcenginecd/ coexist with tg16/ and tg-cd/.
+        // Putting ROMs in tg16/ or tg-cd/ resolves to those populated folders.
+        val scaffolded = tempFolder.newFolder("scaffolded_tg")
+        resolver.scaffoldRomsFolder(scaffolded.absolutePath)
+        val tg16Dir = File(scaffolded, "tg16")
+        val tgCdDir = File(scaffolded, "tg-cd")
+        File(tg16Dir, "Bonk.pce").writeText("rom")
+        File(tgCdDir, "Rondo.chd").writeText("rom")
+
+        val resolvedTg16 = resolver.resolveSystem(
+            romsRootPath = scaffolded.absolutePath,
+            volumeId = PRIMARY_VOLUME_ID,
+            systemId = SystemId.PCENGINE,
+        )
+        assertEquals(tg16Dir.absolutePath, resolvedTg16.posixPath)
+
+        val resolvedTgCd = resolver.resolveSystem(
+            romsRootPath = scaffolded.absolutePath,
+            volumeId = PRIMARY_VOLUME_ID,
+            systemId = SystemId.PCENGINECD,
+        )
+        assertEquals(tgCdDir.absolutePath, resolvedTgCd.posixPath)
     }
 
     @Test

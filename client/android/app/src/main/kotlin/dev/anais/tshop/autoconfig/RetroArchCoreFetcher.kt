@@ -35,6 +35,7 @@ val STARTER_CORE_FILES: List<String> = listOf(
     "genesis_plus_gx_libretro_android.so",
     "picodrive_libretro_android.so",
     "mednafen_pce_libretro_android.so",
+    "mednafen_pce_fast_libretro_android.so",
     "fbneo_libretro_android.so",
     "mame2003_plus_libretro_android.so",
     "mednafen_vb_libretro_android.so",

@@ -290,8 +290,8 @@ layout inside `<ROMs>` (so ES-DE and other frontends recognize it immediately):
   n3ds/         n64/          nds/          neogeo/       nes/
   pcengine/     pcenginecd/   pico8/        ps2/          ps3/
   psp/          psvita/       psx/          saturn/       scummvm/
-  sega32x/      segacd/       snes/         switch/       virtualboy/
-  wii/          wiiu/
+  sega32x/      segacd/       snes/         switch/       tg16/
+  tg-cd/        virtualboy/   wii/          wiiu/
 ```
 
 **Frontend naming notes (Cocoon vs. ES-DE):**
@@ -760,7 +760,7 @@ the universal standard Xbox button set (`A`, `B`, `X`, `Y`, `D-Pad`, `L1`,
 | Game Boy Advance | `mgba_libretro_android.so` |
 | Master System / Genesis / Sega CD / Game Gear | `genesis_plus_gx_libretro_android.so` |
 | Sega 32X | `picodrive_libretro_android.so` |
-| PC Engine / TurboGrafx-16 / CD | `mednafen_pce_libretro_android.so` |
+| PC Engine / TurboGrafx-16 / CD | `mednafen_pce_libretro_android.so`, `mednafen_pce_fast_libretro_android.so` |
 | Arcade / Neo Geo | `fbneo_libretro_android.so` |
 | Arcade (all-around) | `mame2003_plus_libretro_android.so` |
 | Virtual Boy | `mednafen_vb_libretro_android.so` |

@@ -67,6 +67,7 @@ private val STANDARD_RETROPAD_CORE_NAMES: List<String> = listOf(
     "mGBA",
     "PicoDrive",
     "Beetle PCE",
+    "Beetle PCE Fast",
     "FinalBurn Neo",
     "MAME 2003-Plus",
     "Beetle VB",
