@@ -94,6 +94,9 @@ describe("/faq, /security-faq, /privacy, and /impressum SSR pages", () => {
 
     expect(html).toContain("Frequently Asked Questions");
     expect(html).toContain("Quick Questions");
+    expect(html).toContain("ROM Folders &amp; Frontends");
+    expect(html).toContain("Cocoon");
+    expect(html).toContain("tg-cd");
     expect(html).toContain(
       "What criteria does an app have to meet in order to be included in tShop?",
     );

@@ -294,6 +294,18 @@ layout inside `<ROMs>` (so ES-DE and other frontends recognize it immediately):
   wii/          wiiu/
 ```
 
+**Frontend naming notes (Cocoon vs. ES-DE):**
+- **`arcade`:** ES-DE uses a catch-all `arcade/` folder, whereas Cocoon splits
+  arcade ROMs by emulator/board (`mame`, `fbneo`, `cps1`, etc.) with no generic
+  `arcade` folder. tShop keeps ES-DE's layout (which already includes `mame`,
+  `fbneo`, and `neogeo` alongside `arcade`) and documents the mapping for
+  Cocoon users in `server/content/faq.md`.
+- **PC Engine / TurboGrafx (`pcengine` / `pcenginecd` vs. `tg16` / `tg-cd`):**
+  Android internal shared storage (FUSE) and exFAT/FAT32 microSD cards do not
+  support symlinks. Following EmuDeck / ES-DE (decision on #161), tShop keeps
+  `pcengine` and `pcenginecd` and also scaffolds and accepts `tg16` and `tg-cd`
+  as separate folders/aliases rather than symlinking.
+
 ### ROM subfolder alias resolution (`RomLayoutResolver`)
 
 Users who already have a ROMs folder may not follow ES-DE's exact directory
