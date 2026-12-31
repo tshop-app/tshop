@@ -60,6 +60,22 @@ tShop distributes standard Android `.apk` apps only. Split-APK containers (`.xap
 
 Besides keeping the catalog curated and actively maintained (see the inclusion criteria below), one common technical limit is **package ID collisions**: Android identifies apps by their package ID (like `org.dolphinemu.dolphin`). If a fork reuses the same package ID as the upstream app, tShop can only carry one of them so they don't overwrite each other.
 
+## ROM Folders & Frontends
+
+### How do tShop's ROM folders work with ES-DE and Cocoon?
+
+When tShop sets up an empty ROMs folder, it uses **ES-DE**'s standard lowercase folder names (`n3ds`, `ps2`, `snes`, `mame`, `fbneo`, `neogeo`, etc.), which work out of the box with ES-DE and most other Android frontends.
+
+If you use **Cocoon**, there are two naming differences to keep in mind:
+
+| System                       | ES-DE default        | Cocoon expects                                       | What to do in Cocoon                                                                                                                                                                        |
+| ---------------------------- | -------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arcade                       | `arcade` (catch-all) | Per-emulator / board (`mame`, `fbneo`, `cps1`, etc.) | Put arcade ROMs in the specific emulator or board folder instead of `arcade`. tShop already creates `mame`, `fbneo`, and `neogeo`; create extra board folders like `cps1` if you need them. |
+| PC Engine / TurboGrafx-16    | `pcengine`           | `tg16`                                               | Use `tg16` (see below).                                                                                                                                                                     |
+| PC Engine CD / TurboGrafx-CD | `pcenginecd`         | `tg-cd`                                              | Use `tg-cd` (see below).                                                                                                                                                                    |
+
+**Why both `pcengine`/`pcenginecd` and `tg16`/`tg-cd` exist:** Android internal shared storage (FUSE) and exFAT/FAT32 SD cards don't support symlinks, so tShop can't symlink one name to the other. Following EmuDeck and ES-DE's convention, tShop keeps `pcengine` and `pcenginecd` and also scaffolds and accepts `tg16` and `tg-cd` as separate folders so both Japanese and US/Cocoon setups work without manual renaming.
+
 ## Apps
 
 ### Why do certain apps send me to GitHub rather than just installing?
