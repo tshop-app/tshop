@@ -46,6 +46,8 @@ val STARTER_CORE_FILES: List<String> = listOf(
     "dosbox_pure_libretro_android.so",
     "puae_libretro_android.so",
     "scummvm_libretro_android.so",
+    "stella_libretro_android.so",
+    "opera_libretro_android.so",
 )
 
 private val defaultCoreFetchExecutor: ExecutorService =

@@ -49,6 +49,8 @@ private val playlists = mapOf(
     SystemId.DOS to Playlist("DOS", "dosbox_pure", "DOS (DOSBox-Pure)", "zip|dosz|iso|chd|cue|m3u"),
     SystemId.AMIGA to Playlist("Commodore - Amiga", "puae", "Commodore - Amiga (PUAE)", "adf|adz|dms|ipf|hdf|lha|m3u|zip|7z"),
     SystemId.SCUMMVM to Playlist("ScummVM", "scummvm", "ScummVM", "scummvm"),
+    SystemId.ATARI2600 to Playlist("Atari - 2600", "stella", "Atari - 2600 (Stella)", "a26|bin|zip|7z"),
+    SystemId.THREE_DO to Playlist("The 3DO Company - 3DO", "opera", "The 3DO Company - 3DO (Opera)", "iso|chd|cue"),
 )
 
 internal fun stageRetroArchPlaylists(romsRoot: String, stageDir: File): List<StagedFile> {
