@@ -1760,7 +1760,10 @@ export function resolveAppGitHubRepo(app: {
   homepageUrl: string;
 }): ResolvedAppGitHubRepo | null {
   const configuredRepo = app.sourceConfig.repo;
-  if (typeof configuredRepo === "string") {
+  if (
+    app.sourceType !== "gitlab_release" &&
+    typeof configuredRepo === "string"
+  ) {
     const parsed = parseGitHubRepo(configuredRepo);
     if (parsed !== null) {
       return { repo: parsed, origin: "sourceConfig" };

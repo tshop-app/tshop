@@ -2098,4 +2098,38 @@ describe("Admin Console API additions: overview, tags PATCH, assets reorder, rej
     expect(syncAudit.status).toBe(200);
     expect(syncAudit.body.entries).toHaveLength(2);
   });
+
+  it("accepts gitlab_release as a valid sourceType", async () => {
+    const harness = createAuthedHarness();
+    const createRes = await apiJson<MutateAppResponse>(
+      harness,
+      "POST",
+      "/api/admin/apps",
+      {
+        packageName: "com.droiddeck.launcher",
+        slug: "droiddeck",
+        rehostMode: "rehost",
+        name: { en: "DroidDeck" },
+        summary: { en: "SteamOS experience for Android handhelds" },
+        description: { en: ["Big Picture launcher for Android."] },
+        publisher: "DroidDeck",
+        homepageUrl: "https://gitlab.com/droiddeck/DroidDeck",
+        primaryCategory: "utilities",
+        backdropColors: ["#070809", "#1B1C20"],
+        seedRank: 140,
+        sourceType: "gitlab_release",
+        sourceConfig: {
+          repo: "droiddeck/DroidDeck",
+          assetRegex: String.raw`^DroidDeck-\d+\.\d+\.\d+\.apk$`,
+        },
+        licenseSpdx: "GPL-3.0-only",
+      },
+    );
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.app.sourceType).toBe("gitlab_release");
+    expect(createRes.body.app.sourceConfig).toEqual({
+      repo: "droiddeck/DroidDeck",
+      assetRegex: String.raw`^DroidDeck-\d+\.\d+\.\d+\.apk$`,
+    });
+  });
 });

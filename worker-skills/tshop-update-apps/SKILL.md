@@ -1,6 +1,6 @@
 ---
 name: tshop-update-apps
-description: Check all rehosted tShop catalog entries against upstream releases (GitHub and non-GitHub sources), download and inspect updated APKs, handle validation gates and quarantines (including version_retag, cert rotation, and archive containers), promote new releases, fix drifted sourceConfig entries, publish the signed catalog once per sweep, and verify every live URL. Use when asked to check for app updates, refresh/update store entries, or run a catalog update sweep against local, staging, or production tShop.
+description: Check all rehosted tShop catalog entries against upstream releases (GitHub, GitLab, and other sources), download and inspect updated APKs, handle validation gates and quarantines (including version_retag, cert rotation, and archive containers), promote new releases, fix drifted sourceConfig entries, publish the signed catalog once per sweep, and verify every live URL. Use when asked to check for app updates, refresh/update store entries, or run a catalog update sweep against local, staging, or production tShop.
 ---
 
 # Update apps in tShop
@@ -13,7 +13,7 @@ Supporting material:
 
 | Path | Contents |
 |---|---|
-| `scripts/check-updates.ts` | Check all rehosted listings against GitHub releases; report out-of-date, non-GitHub, and error entries |
+| `scripts/check-updates.ts` | Check all rehosted listings against GitHub and GitLab releases; report out-of-date, other-source, and error entries |
 | `../tshop-onboard-app/scripts/verify_publish.py` | HEAD every art and APK URL in the live catalog and verify byte sizes |
 | `../tshop-onboard-app/references/publish-and-recovery.md` | Signing key ids, quarantine overrides, rollback, and GC behavior |
 
@@ -29,8 +29,10 @@ Supporting material:
    ./tshop --url <ADMIN_URL> whoami
    gh auth status
    ```
-   `check-updates.ts` uses the same tShop credentials as `./tshop` and calls
-   `gh api` for GitHub lookups so rate limits stay out of the way.
+   `check-updates.ts` uses the same tShop credentials as `./tshop`, calls
+   `gh api` for GitHub lookups so rate limits stay out of the way, and queries
+   the GitLab v4 Releases API directly (public projects need no token; set
+   `GITLAB_TOKEN` or `GL_TOKEN` if needed).
 
 3. **Android build-tools** (`aapt2`, `apksigner` >= 30 and != 33.x) are required
    for `apps releases inspect` and `apps releases add`. If `ANDROID_HOME` is not
@@ -58,17 +60,18 @@ What the checker inspects:
 
 - Includes only `rehostMode === "rehost"` apps (`landing` entries link out and
   host no binaries, so they are skipped).
-- Flags GitHub-backed entries as out-of-date for four reasons:
-  `no_approved_release`, `newer_tag`, `newer_release`, and
+- Flags GitHub- and GitLab-backed entries (`sourceType: "github_release"`,
+  `"gitlab_release"`, or `"none"` with a GitHub/GitLab URL) as out-of-date for
+  four reasons: `no_approved_release`, `newer_tag`, `newer_release`, and
   `rolling_asset_updated` (same tag whose APK digest/size or container
   `updated_at` changed after ingestion).
-- Lists non-GitHub apps separately for Step 2, and surfaces any GitHub lookup
-  errors (renamed/deleted repos, missing releases, API failures).
+- Lists other-source apps separately for Step 2, and surfaces any upstream
+  lookup errors (renamed/deleted repos, missing releases, API failures).
 
-## Step 2: Check every non-GitHub listing
+## Step 2: Check every non-GitHub/GitLab listing
 
-Every entry under `=== Not backed by GitHub ===` must be checked manually before
-you declare a sweep clean.
+Every entry under `=== Not backed by GitHub/GitLab ===` must be checked manually
+before you declare a sweep clean.
 
 **Never judge freshness from `versionName` alone.** Some APKs embed a git commit
 hash or stale string in `AndroidManifest.xml` (for example, Eden's manifest
@@ -114,7 +117,12 @@ gh api repos/<owner>/<repo>/releases/tags/<tag>
 gh release download <tag> --repo <owner>/<repo> \
   --pattern "<asset>" --dir /tmp/tshop-update-<slug> --clobber
 
-# Non-GitHub direct/feed URL
+# GitLab release (use direct_asset_url from assets.links, plus SHA256SUMS.txt if present)
+curl -fsSL "https://gitlab.com/api/v4/projects/<url-encoded-project-path>/releases/<tag>"
+curl -fSL -o /tmp/tshop-update-<slug>/<file>.apk \
+  "https://gitlab.com/<project-path>/-/releases/<tag>/downloads/<file>.apk"
+
+# Non-GitHub/GitLab direct/feed URL
 curl -fSL -o /tmp/tshop-update-<slug>/<file>.apk "<official_url>"
 ```
 

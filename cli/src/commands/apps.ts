@@ -55,6 +55,7 @@ const VALID_REHOST_MODES: ReadonlySet<string> = new Set<RehostMode>([
 ]);
 const VALID_SOURCE_TYPES: ReadonlySet<string> = new Set<SourceType>([
   "github_release",
+  "gitlab_release",
   "json_feed",
   "html_links",
   "direct_url",
@@ -1039,11 +1040,12 @@ function parseRehostMode(value: string): RehostMode {
 function parseSourceType(value: string): SourceType {
   if (!VALID_SOURCE_TYPES.has(value)) {
     throw new CliUsageError(
-      `Invalid sourceType "${value}". Expected github_release, json_feed, html_links, direct_url, custom, or none.`,
+      `Invalid sourceType "${value}". Expected github_release, gitlab_release, json_feed, html_links, direct_url, custom, or none.`,
     );
   }
   switch (value) {
     case "github_release":
+    case "gitlab_release":
     case "json_feed":
     case "html_links":
     case "direct_url":

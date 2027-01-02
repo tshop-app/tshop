@@ -239,6 +239,7 @@ export function NewAppScreen() {
                 onChange={(val) => setSourceType(parseSourceType(val))}
                 data={[
                   { label: "GitHub Release", value: "github_release" },
+                  { label: "GitLab Release", value: "gitlab_release" },
                   { label: "JSON Feed", value: "json_feed" },
                   { label: "HTML Links", value: "html_links" },
                   { label: "Direct URL", value: "direct_url" },
@@ -371,6 +372,7 @@ export function NewAppScreen() {
 function parseSourceType(value: string | null): SourceType {
   switch (value) {
     case "github_release":
+    case "gitlab_release":
     case "json_feed":
     case "html_links":
     case "direct_url":

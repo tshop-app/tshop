@@ -191,8 +191,8 @@ APP METADATA FLAGS (for "apps add" and "apps set"):
     --clear-pin                  Clear editorial pin (sets editorialPin to null) [set only]
     --github-stars <int>         Non-negative cached GitHub star count (null = no GitHub repo)
     --clear-github-stars         Clear GitHub star count (sets githubStars to null) [set only]
-    --source-type <type>         Upstream check source: github_release | json_feed |
-                                 html_links | direct_url | custom | none (default: none)
+    --source-type <type>         Upstream check source: github_release | gitlab_release |
+                                 json_feed | html_links | direct_url | custom | none (default: none)
     --source-config <json>       JSON object with source-specific config (default: {})
     --license-notes <text>       Optional extra licensing notes
     --reason <text>              Audit log reason [set, apply, edit, publish, delist, delete]

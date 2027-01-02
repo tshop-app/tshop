@@ -56,6 +56,7 @@ export type ReleaseState =
 
 export type SourceType =
   | "github_release"
+  | "gitlab_release"
   | "json_feed"
   | "html_links"
   | "direct_url"

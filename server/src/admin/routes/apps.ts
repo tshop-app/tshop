@@ -1617,6 +1617,7 @@ function parseRehostMode(value: unknown): ParseResult<RehostMode> {
 function parseSourceType(value: unknown): ParseResult<SourceType> {
   switch (value) {
     case "github_release":
+    case "gitlab_release":
     case "json_feed":
     case "html_links":
     case "direct_url":
@@ -1628,7 +1629,7 @@ function parseSourceType(value: unknown): ParseResult<SourceType> {
         ok: false,
         response: adminError(
           "bad_request",
-          'Field "sourceType" must be one of: github_release, json_feed, html_links, direct_url, custom, none.',
+          'Field "sourceType" must be one of: github_release, gitlab_release, json_feed, html_links, direct_url, custom, none.',
           400,
         ),
       };

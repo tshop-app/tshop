@@ -726,6 +726,14 @@ describe("GitHub repo parsing helpers", () => {
 
     expect(
       resolveAppGitHubRepo({
+        sourceType: "gitlab_release",
+        sourceConfig: { repo: "droiddeck/DroidDeck" },
+        homepageUrl: "https://gitlab.com/droiddeck/DroidDeck",
+      }),
+    ).toBeNull();
+
+    expect(
+      resolveAppGitHubRepo({
         sourceType: "none",
         sourceConfig: {},
         homepageUrl: "https://es-de.org",
